@@ -1,4 +1,4 @@
-# SUPER DRIFT 3D (3D 오픈월드 레이싱 & 샌드박스 게임)
+# Drift and Go (3D 오픈월드 레이싱 & 샌드박스 게임)
 
 Three.js + Vite + Web Audio API로 제작된 브라우저 기반 3D 오픈월드 드라이빙·레이싱·샌드박스 게임입니다.
 
@@ -23,20 +23,20 @@ npm run dev
 
 ### 1. GitHub에서 새 저장소(Repository) 만들기
 1. [GitHub New Repository](https://github.com/new)로 이동합니다.
-2. Repository name 입력 (예: `super-drift-3d`), **Public** 선택 후 **Create repository** 클릭 (**Add a README / .gitignore 체크 해제**).
+2. Repository name 입력 (예: `drift-and-go`), **Public** 선택 후 **Create repository** 클릭 (**Add a README / .gitignore 체크 해제**).
 
 ### 2. 터미널에서 GitHub로 푸시하기
 ```bash
-cd /Users/paulkim/Project/VellyAI/seoul-drift-3d
-git remote add origin https://github.com/<본인_깃허브_아이디>/<저장소_이름>.git
+cd /Users/paulkim/Project/VellyAI/drift-and-go
+git remote add origin https://github.com/<본인_깃허브_아이디>/drift-and-go.git
 git push -u origin main
 ```
 
 ### 3. GitHub Pages 켜기 (1분 뒤 웹 주소 자동 생성!)
 1. 방금 올린 GitHub 저장소의 **Settings → Pages**로 이동합니다.
 2. **Build and deployment → Source**를 **`GitHub Actions`**로 변경합니다.
-3. 잠시 후 **Actions** 탭에서 `Deploy SUPER DRIFT 3D to GitHub Pages`가 완료되면 아래 주소에서 누구나 브라우저로 바로 플레이할 수 있습니다:
-   `https://<본인_깃허브_아이디>.github.io/<저장소_이름>/`
+3. 잠시 후 **Actions** 탭에서 `Deploy Drift and Go to GitHub Pages`가 완료되면 아래 주소에서 누구나 브라우저로 바로 플레이할 수 있습니다:
+   `https://<본인_깃허브_아이디>.github.io/drift-and-go/`
 
 > **Vercel / Netlify 배포도 가능**: GitHub 저장소 연결 후 Build Command `npm run build`, Output Directory `dist`만 지정하면 바로 배포됩니다.
 
