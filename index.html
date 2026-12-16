@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="SUPER DRIFT 3D — Three.js 기반 3D 오픈월드 드라이빙 & 샌드박스 게임 (23개 월드, 44종 차량, 7종 전투기, F1 서킷, 드래그 서킷, 스키장, 우리집)" />
+  <meta property="og:title" content="SUPER DRIFT 3D — 3D 오픈월드 레이싱 & 샌드박스" />
+  <meta property="og:description" content="23개 오픈월드 맵, 44종 차량, 7종 전투기, F1 그랑프리 서킷 & 피트스톱, 샌즈 도보 모드를 브라우저에서 바로 플레이하세요!" />
+  <meta property="og:type" content="website" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38'%3E%F0%9F%8F%8E%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+  <title>SUPER DRIFT 3D — 오픈월드 자동차 · F1 서킷 · 드래그 · 우리집 · 스키장</title>
+  <link rel="stylesheet" href="./src/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Speed lines overlay during boost -->
+    <canvas id="speedlines-canvas"></canvas>
+
+    <!-- Damage screen flash / vignette -->
+    <div id="impact-flash"></div>
+
+    <!-- Start / Title Screen Overlay -->
+    <div id="start-screen" class="overlay">
+      <div class="start-card">
+        <div class="badge">OPEN WORLD 3D DRIFT • PORTALS • SANS WALK MODE • AUTO-SAVE</div>
+        <h1 class="title">SUPER DRIFT <span class="accent">3D</span></h1>
+        <p class="subtitle">서울 · 바다 · 이집트 사막 · 건설현장 · 우리집 고카트장 · 6차선 고속도로</p>
+
+        <div class="time-row">
+          <span class="row-label">차량 선택</span>
+          <div class="time-buttons wrap-btns" id="car-buttons">
+            <button class="time-btn active" data-car="cybermonster">🛻 사이버몬스터</button>
+            <button class="time-btn" data-car="megamonster">🔥👑 5배 블랙불꽃 몬스터</button>
+            <button class="time-btn" data-car="customcube">🔫🔥 내 창작 8륜 큐브샷건 몬스터</button>
+            <button class="time-btn" data-car="militarycube">🪖🔫 밀리터리 무한궤도 큐브샷건</button>
+            <button class="time-btn" data-car="railcube">🛤️🚙 오프로드 레일 큐브카</button>
+            <button class="time-btn" data-car="onewheelcube">🟨 2m×2m×2m 골드 히든 1륜 큐브</button>
+            <button class="time-btn" data-car="railcar">🚆🚗 마을 전용 철도 레일카</button>
+            <button class="time-btn" data-car="limousine">🎩🚘 시장님 리무진</button>
+            <button class="time-btn" data-car="policecar">🚓⚡ 람보르기니 레부엘토 경찰차</button>
+            <button class="time-btn" data-car="policebike">🏍️👮 경찰 오토바이</button>
+            <button class="time-btn" data-car="policeplane">✈️🚨 경찰 비행기</button>
+            <button class="time-btn" data-car="huracansto">🏎️🧡 람보르기니 우라칸 STO</button>
+            <button class="time-btn" data-car="aventadorgold">🏆🏎️ 골든 람보르기니 아벤타도르</button>
+            <button class="time-btn" data-car="thiefcar">🦹‍♂️🖤 도둑 블랙 스포츠카</button>
+            <button class="time-btn" data-car="cybertruck">📐 사이버트럭</button>
+            <button class="time-btn" data-car="monsterbus">🚌 8륜 파란버스 몬스터</button>
+            <button class="time-btn" data-car="trackedbus">🚜 무한궤도 산악몬스터</button>
+            <button class="time-btn" data-car="citybus">🚌 2층 시티투어버스</button>
+            <button class="time-btn" data-car="taxi">🚕 서울 총알택시</button>
+            <button class="time-btn" data-car="customjet">⚡ 제트사이버i8</button>
+            <button class="time-btn" data-car="hovercar">🛸 골드호버카</button>
+            <button class="time-btn" data-car="bugatti">🏎️ 부가티</button>
+            <button class="time-btn" data-car="rollsroyce">💎👑 롤스로이스 팬텀</button>
+            <button class="time-btn" data-car="bentley">👑 벤틀리</button>
+            <button class="time-btn" data-car="tesla">🚀 테슬라</button>
+            <button class="time-btn" data-car="bmwi8">⚡ BMW i8</button>
+            <button class="time-btn" data-car="porsche911">🏎️ 포르쉐911</button>
+            <button class="time-btn" data-car="tank">🪖 탱크</button>
+            <button class="time-btn" data-car="apc">🛡️ 8륜 장갑차</button>
+            <button class="time-btn" data-car="buggy">🏜️ 버기</button>
+            <button class="time-btn" data-car="drone">🛸 드론</button>
+            <button class="time-btn" data-car="excavator">🏗️ 포크레인</button>
+            <button class="time-btn" data-car="towercrane">🏗️ 타워크레인</button>
+            <button class="time-btn" data-car="dumptruck">🚚 덤프트럭</button>
+            <button class="time-btn" data-car="hauler">🚛 몬스터 수송트럭</button>
+            <button class="time-btn" data-car="pickup">🛻 픽업트럭</button>
+            <button class="time-btn" data-car="jeep">🚙 지프 랭글러</button>
+            <button class="time-btn" data-car="gokart">🏎️ 엔진고카트</button>
+            <button class="time-btn" data-car="airportcart">♿ 공항 전동카트</button>
+            <button class="time-btn" data-car="indoorquad">🛵 실내4륜바이크</button>
+            <button class="time-btn" data-car="amphibious">🚤 수륙양용</button>
+            <button class="time-btn" data-car="rv">🚐 캠핑카RV</button>
+            <button class="time-btn" data-car="dragracer">🏁 4x4 핑크·블루 V12 드래그</button>
+            <button class="time-btn" data-car="f1car">🏎️ F1 포뮬러카</button>
+            <button class="time-btn" data-car="motorcycle">🏍️ 오토바이</button>
+            <button class="time-btn" data-car="dirtbike">🏁 오프로드바이크</button>
+          </div>
+        </div>
+
+        <div class="time-row">
+          <span class="row-label">전투기 기종</span>
+          <div class="time-buttons" id="jet-buttons">
+            <button class="time-btn active" data-jet="f22">✈️ F-22</button>
+            <button class="time-btn" data-jet="f35">⚡ F-35</button>
+            <button class="time-btn" data-jet="sr71">🖤 SR-71</button>
+            <button class="time-btn" data-jet="b2">🦇 B-2</button>
+            <button class="time-btn" data-jet="b52">☢️ B-52 수직핵폭격</button>
+            <button class="time-btn" data-jet="privatejet">👑 내 전용기</button>
+            <button class="time-btn" data-jet="policejet">✈️🚨 경찰 비행기</button>
+          </div>
+        </div>
+
+        <div class="time-row">
+          <span class="row-label">맵 선택</span>
+          <div class="time-buttons wrap-btns" id="map-buttons">
+            <button class="time-btn active" data-map="seoul">🌉 서울</button>
+            <button class="time-btn" data-map="ocean">🌊 바다</button>
+            <button class="time-btn" data-map="egypt">🏜️ 이집트</button>
+            <button class="time-btn" data-map="construction">🚧 건설현장</button>
+            <button class="time-btn" data-map="junkyard">♻️ 정크야드 폐차장</button>
+            <button class="time-btn" data-map="house">🏠 우리집</button>
+            <button class="time-btn" data-map="housevillage">🏠🌉 우리집·강다리·마을</button>
+            <button class="time-btn" data-map="village">🏘️ 초대형 마을</button>
+            <button class="time-btn" data-map="mountain">⛰️ 산악 오프로드</button>
+            <button class="time-btn" data-map="snowmountain">🏔️❄️ 눈산 오프로드·등산</button>
+            <button class="time-btn" data-map="skiresort">⛷️❄️ 알파인 스키장</button>
+            <button class="time-btn" data-map="monsterarena">🏟️ 몬스터 스타디움</button>
+            <button class="time-btn" data-map="monsterpark">🏆 몬스터 페스티벌</button>
+            <button class="time-btn" data-map="driftpark">🎡 공원</button>
+            <button class="time-btn" data-map="highway">🛣️ 일반 고속도로</button>
+            <button class="time-btn" data-map="widehighway">🌌 무인 초광폭 고속도로</button>
+            <button class="time-btn" data-map="racetrack">🏁 텍사스 GP 서킷</button>
+            <button class="time-btn" data-map="f1circuit">🏎️🏁 F1 그랑프리 서킷 &amp; 피트</button>
+            <button class="time-btn" data-map="dragstrip">🔥🏁 드래그 서킷</button>
+            <button class="time-btn" data-map="military">⚔️ 리얼 전쟁터</button>
+            <button class="time-btn" data-map="mountainwar">⛰️⚔️ 산악 전쟁터</button>
+            <button class="time-btn" data-map="busminigame">🚌 블루버스 미니게임</button>
+            <button class="time-btn" data-map="moon">🌙 무중력 달 우주</button>
+          </div>
+        </div>
+
+        <div class="car-color-row">
+          <span class="row-label">차량 컬러</span>
+          <div class="color-swatches" id="color-swatches">
+            <button class="swatch active" data-color="#0077ff" style="background:#0077ff" title="프렌치 블루"></button>
+            <button class="swatch" data-color="#dc2626" style="background:#dc2626" title="로드스터 레드"></button>
+            <button class="swatch" data-color="#065f46" style="background:#065f46" title="벤틀리 그린"></button>
+            <button class="swatch" data-color="#f8f9fa" style="background:#f8f9fa" title="펄 화이트"></button>
+            <button class="swatch" data-color="#7c3aed" style="background:#7c3aed" title="미드나잇 퍼플"></button>
+            <button class="swatch" data-color="#facc15" style="background:#facc15" title="레이싱 골드"></button>
+          </div>
+        </div>
+
+        <div class="time-row">
+          <span class="row-label">시간대</span>
+          <div class="time-buttons" id="time-buttons">
+            <button class="time-btn active" data-time="sunset">🌅 노을</button>
+            <button class="time-btn" data-time="night">🌃 야경</button>
+            <button class="time-btn" data-time="day">☀️ 맑은 낮</button>
+          </div>
+        </div>
+
+        <button id="start-btn" class="primary-btn">🏁 주행 시작 (START DRIVE)</button>
+
+        <div class="controls-grid">
+          <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 주행 / 요트 / 샌즈 걷기·수영</div>
+          <div><kbd>F</kbd> 💀 샌즈 하차 · <kbd>B</kbd> 🤏 스내치 · <kbd>클릭</kbd>/<kbd>G</kbd> 🔫 피스톨</div>
+          <div><kbd>2</kbd>+<kbd>3</kbd> ⛽ 수동 주유 노즐 · <kbd>B</kbd> 🏪 편의점</div>
+          <div><kbd>8</kbd>+<kbd>9</kbd> 🚐 RV 실내 · <kbd>6</kbd>+<kbd>7</kbd> 🛏️ 침대 잠자기</div>
+          <div><kbd>M</kbd> 🛥️ 요트 · <kbd>O</kbd>/<kbd>5</kbd> ✈️ 전투기 · <kbd>1</kbd>/<kbd>0</kbd> ☢️ 핵</div>
+          <div><kbd>P</kbd> 🖨️ 내 방 PC 3D 프린터 · <kbd>H</kbd> 맵 전환</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud" class="hidden">
+      <!-- Top Left -->
+      <div class="hud-top-left">
+        <div class="road-sign race-sector-badge">
+          <div class="road-sign-route">88</div>
+          <div class="road-sign-text">
+            <div class="road-sign-main" id="zone-name">서울 올림픽대로 (강남 구간)</div>
+            <div class="road-sign-sub" id="zone-sub">SEOUL HAN RIVER EXPRESSWAY</div>
+          </div>
+        </div>
+
+        <div class="score-panel race-panel">
+          <div class="score-item">
+            <span class="label">DISTANCE</span>
+            <span class="value time-text" id="distance-km">0.00 KM</span>
+          </div>
+          <div class="score-item">
+            <span class="label">TOP SPEED</span>
+            <span class="value rank-text" id="top-speed">0</span>
+          </div>
+          <div class="score-item">
+            <span class="label">NEAR MISS</span>
+            <span class="value accent-text" id="near-miss">0</span>
+          </div>
+        </div>
+
+        <div class="score-panel compact-drift-scores">
+          <div class="score-item">
+            <span class="label">🪙 DRIFT COINS</span>
+            <span class="value coin-text" id="coin-balance">100</span>
+          </div>
+          <div class="score-item">
+            <span class="label">DRIFT SCORE</span>
+            <span class="value accent-text" id="total-score">0</span>
+          </div>
+          <div class="score-item">
+            <span class="label">BEST DRIFT</span>
+            <span class="value" id="best-drift">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Center -->
+      <div class="hud-top-center">
+        <div id="drift-banner" class="drift-banner hidden">
+          <div class="drift-title" id="drift-grade">DRIFT!</div>
+          <div class="drift-points-row">
+            <span id="live-drift-points">+0</span>
+            <span class="drift-mult" id="drift-mult">x1.0</span>
+          </div>
+          <div class="drift-angle" id="drift-angle">0° ANGLE · +0 🪙</div>
+        </div>
+        <div id="store-prompt" class="mode-prompt store-prompt hidden">
+          🏪 24시 편의점 앞! <kbd>B</kbd> 키를 눌러 드리프트 코인으로 쇼핑하기!
+        </div>
+        <div id="excavator-prompt" class="mode-prompt store-prompt hidden">
+          🚜 포크레인 굴착기 — <kbd>SPACE</kbd>/<kbd>G</kbd>/클릭 자갈·흙 파기 &amp; 쏟기 · <kbd>6</kbd> 붐 · <kbd>7</kbd> 스틱 · <kbd>8</kbd> 버킷 · <kbd>9</kbd> 회전!
+        </div>
+        <div id="rv-prompt" class="mode-prompt store-prompt hidden">
+          🚐 캠핑카 RV 탑승 중! <kbd>8</kbd>+<kbd>9</kbd> 키를 동시에 눌러 <strong>RV 실내 맵</strong> 안으로 들어가세요!
+        </div>
+        <div id="reststop-prompt" class="mode-prompt reststop-prompt hidden">
+          ⛽ 휴게소! <kbd>2</kbd>+<kbd>3</kbd> 동시 입력으로 수동 주유 노즐 잡기 · <kbd>B</kbd> 편의점 · <kbd>Y</kbd> 차량 교체
+        </div>
+        <div id="sans-prompt" class="mode-prompt sans-prompt hidden">
+          💀 샌즈 도보 모드 — <kbd>B</kbd> 🤏 스내치 · <kbd>클릭</kbd>/<kbd>G</kbd> 🔫 피스톨 · <kbd>WASD</kbd> 걷기/수영 · <kbd>P</kbd> 🖨️ 3D프린터 · <kbd>F</kbd> 탑승
+        </div>
+        <div id="flight-prompt" class="mode-prompt flight-prompt hidden">
+          ✈️ 비행 가능! <kbd>Q</kbd>/<kbd>SPACE</kbd> 이륙·상승 · <kbd>E</kbd> 하강 · <kbd>SHIFT</kbd> 공중 제트 부스터
+        </div>
+        <div id="jet-prompt" class="mode-prompt flight-prompt hidden">
+          ✈️ <span id="jet-name-banner">F-22 랩터</span> — <kbd>J</kbd>/<kbd>Y</kbd> 기종 변경 · <kbd>1</kbd>/<kbd>0</kbd> ☢️핵미사일 · <kbd>Q</kbd>/<kbd>E</kbd> 상승·하강 · <kbd>O</kbd> 차량 복귀
+        </div>
+        <div id="drivethru-prompt" class="mode-prompt reststop-prompt hidden"></div>
+        <div id="event-toast" class="event-toast hidden"></div>
+      </div>
+
+      <!-- Top Right: Controls & Minimap -->
+      <div class="hud-top-right">
+        <div class="quick-actions">
+          <button id="btn-shop" class="hud-chip chip-shop" title="24시 편의점 상점 열기 (B)">🏪 편의점 [B]</button>
+          <button id="btn-inventory" class="hud-chip" title="인벤토리 열기 (9+0 동시 입력)">🎒 인벤 [9+0]</button>
+          <button id="btn-refuel" class="hud-chip chip-fuel" title="수동 주유 노즐 잡기 (2+3 동시 입력)">⛽ 노즐 [2+3]</button>
+          <button id="btn-rv" class="hud-chip" title="캠핑카 RV 실내 들어가기/나오기 (8+9 동시 입력)">🏠 RV실내 [8+9]</button>
+          <button id="btn-yacht" class="hud-chip" title="차량 엔진 켜기/끄기 (M)">🔑 엔진 ON [M]</button>
+          <button id="btn-nuke" class="hud-chip" title="핵미사일 발사 (1 / 0)">☢️ 핵 [1/0]</button>
+          <button id="btn-private-jet" class="hud-chip" title="나만의 VIP 개인 전용기 소환 & 비행">👑 내 전용기</button>
+          <button id="btn-music" class="hud-chip" title="신나는 노래 틀기 / 다음 곡 / 끄기 (P)">🎵 노래 [P]</button>
+          <button id="btn-jet-interior" class="hud-chip" title="내 전용기 실내(침실·라운지·조종석) 들어가기 (I)">🛋️ 전용기실내 [I]</button>
+          <button id="btn-autotrain" class="hud-chip" title="자동 운전 고속기차 탑승/하차 (L)">🚆 자동기차 [L]</button>
+          <button id="btn-jet" class="hud-chip" title="전투기 변신 (O / 5)">✈️ 전투기 [O]</button>
+          <button id="btn-swap-jet" class="hud-chip" title="전투기 기종 변경 (J)">🛩️ 기종 [J]</button>
+          <button id="btn-sans" class="hud-chip" title="샌즈 하차/탑승 (F)">💀 하차 [F]</button>
+          <button id="btn-swap-car" class="hud-chip" title="차량 교체 (Y)">🚗 차 [Y]</button>
+          <button id="btn-world" class="hud-chip" title="맵 전환 (H)">🗺️ 맵 [H]</button>
+          <button id="btn-time" class="hud-chip" title="시간대 (T)">🌅</button>
+          <button id="btn-cam" class="hud-chip" title="카메라 (C)">📷</button>
+          <button id="btn-repair" class="hud-chip" title="수리 (R)">🔧</button>
+          <button id="btn-mute" class="hud-chip" title="소리 켜기/끄기 (U)">🔊</button>
+        </div>
+        <div class="minimap-wrap">
+          <canvas id="minimap-canvas" width="168" height="168"></canvas>
+          <div class="minimap-label" id="minimap-label">서울 한강 서킷 MAP</div>
+        </div>
+      </div>
+
+      <!-- Bottom Left: Vehicle Damage Diagram -->
+      <div class="hud-bottom-left">
+        <div class="damage-panel">
+          <div class="damage-header">
+            <span id="car-name-label">사이버 몬스터 트럭</span>
+            <span id="overall-health">100%</span>
+          </div>
+          <div class="damage-body">
+            <svg id="car-damage-svg" viewBox="0 0 120 190" width="84" height="132">
+              <rect x="26" y="16" width="68" height="158" rx="18" fill="rgba(255,255,255,0.04)" stroke="rgba(255,255,255,0.22)" stroke-width="2" />
+              <path id="dmg-front" d="M30 24 Q60 12 90 24 L86 58 L34 58 Z" fill="#22c55e" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5"/>
+              <path id="dmg-left" d="M26 58 L38 58 L38 136 L26 136 Z" fill="#22c55e" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5"/>
+              <path id="dmg-right" d="M82 58 L94 58 L94 136 L82 136 Z" fill="#22c55e" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5"/>
+              <rect id="dmg-cabin" x="39" y="60" width="42" height="54" rx="8" fill="rgba(148,163,184,0.3)" stroke="#ffffff" stroke-opacity="0.4" stroke-width="1.2"/>
+              <rect id="dmg-engine" x="45" y="118" width="30" height="22" rx="4" fill="#22c55e" stroke="#fff" stroke-opacity="0.6" stroke-width="1.2"/>
+              <path id="dmg-rear" d="M32 142 L88 142 L90 166 Q60 176 30 166 Z" fill="#22c55e" fill-opacity="0.72" stroke="#ffffff" stroke-opacity="0.35" stroke-width="1.5"/>
+              <rect x="17" y="34" width="8" height="24" rx="3" fill="#cbd5e1" opacity="0.8"/>
+              <rect x="95" y="34" width="8" height="24" rx="3" fill="#cbd5e1" opacity="0.8"/>
+              <rect x="17" y="130" width="8" height="24" rx="3" fill="#cbd5e1" opacity="0.8"/>
+              <rect x="95" y="130" width="8" height="24" rx="3" fill="#cbd5e1" opacity="0.8"/>
+            </svg>
+            <div class="damage-stats">
+              <div class="stat-row"><span>전면</span><span id="hp-front">100%</span></div>
+              <div class="stat-row"><span>엔진</span><span id="hp-engine">100%</span></div>
+              <div class="stat-row"><span>좌측</span><span id="hp-left">100%</span></div>
+              <div class="stat-row"><span>우측</span><span id="hp-right">100%</span></div>
+              <div class="stat-row"><span>후면</span><span id="hp-rear">100%</span></div>
+              <div class="parts-lost" id="parts-lost">파손 부품: 없음</div>
+            </div>
+          </div>
+          <div class="repair-hint hidden" id="repair-hint">⚠️ 차량 손상 심함 — [R] 키로 즉시 수리</div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Fuel above Gear, Tachometer, Speedometer, Nitro Boost -->
+      <div class="hud-bottom-right">
+        <div class="nitro-bar-container">
+          <div class="nitro-label">
+            <span>LONG NITRO BOOST [SHIFT]</span>
+            <span id="nitro-pct">100%</span>
+          </div>
+          <div class="nitro-track">
+            <div id="nitro-fill" class="nitro-fill" style="width:100%"></div>
+          </div>
+        </div>
+
+        <div id="turn-brake-strip" style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;padding:4px 10px;border-radius:10px;background:rgba(10,14,26,0.72);border:1px solid rgba(255,255,255,0.14);font-size:11px;font-weight:800;letter-spacing:0.5px;">
+          <span id="hud-blink-left" style="color:rgba(148,163,184,0.45);transition:color 0.06s,text-shadow 0.06s;">◀ [8]</span>
+          <span id="hud-brake-lamp" style="color:rgba(248,113,113,0.35);transition:color 0.06s,text-shadow 0.06s;">● BRAKE</span>
+          <span id="hud-rev-lamp" style="color:rgba(226,232,240,0.3);transition:color 0.06s,text-shadow 0.06s;">○ REV</span>
+          <span id="hud-blink-right" style="color:rgba(148,163,184,0.45);transition:color 0.06s,text-shadow 0.06s;">[9] ▶</span>
+        </div>
+
+        <div class="cluster">
+          <div class="rpm-bar-wrap">
+            <div id="rpm-fill" class="rpm-fill"></div>
+          </div>
+          <div class="cluster-main">
+            <div class="gear-col">
+              <div class="fuel-above-gear" id="fuel-above-gear" title="클릭하거나 2+3 동시 입력으로 수동 주유 노즐 잡기!">
+                <div class="fuel-top-row">
+                  <span class="fuel-icon">⛽</span>
+                  <span id="fuel-pct" class="fuel-pct">100%</span>
+                </div>
+                <div class="fuel-mini-track">
+                  <div id="fuel-fill" class="fuel-mini-fill" style="width:100%"></div>
+                </div>
+                <span id="fuel-timer" class="fuel-timer">[2+3] 노즐잡기</span>
+              </div>
+              <div class="gear-box">
+                <span class="gear-label">GEAR</span>
+                <span id="gear-val" class="gear-val">1</span>
+              </div>
+            </div>
+            <div class="speed-box">
+              <span id="speed-val" class="speed-val">0</span>
+              <span class="speed-unit" id="speed-unit">KM/H</span>
+            </div>
+            <div class="rpm-box">
+              <span id="rpm-val" class="rpm-val">900</span>
+              <span class="rpm-unit" id="rpm-unit">RPM</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Control Hint Footer -->
+      <div class="hud-bottom-center">
+        <span>WASD: 이동</span> · <span>B: 🤏스내치/🏪편의점</span> · <span>4: 🐢10km/h·🔨스무시</span> · <span>5: 🚀무제한속도</span> · <span>6: 🚨사이렌</span> · <span>M: 🔑엔진</span> · <span>O: ✈️전투기</span> · <span>F: 💀샌즈</span>
+      </div>
+    </div>
+
+    <!-- 24H Convenience Store Modal ([B]) -->
+    <div id="shop-modal" class="shop-modal hidden">
+      <div class="shop-card">
+        <div class="shop-header">
+          <div class="shop-title-wrap">
+            <span class="shop-badge">24H OPEN</span>
+            <h2>🏪 24시 드리프트 편의점</h2>
+          </div>
+          <div class="shop-wallet">
+            <span>보유 코인</span>
+            <strong id="shop-coin-val">🪙 100</strong>
+          </div>
+          <button id="shop-close-btn" class="shop-close-btn" title="닫기 (B / ESC)">✕</button>
+        </div>
+        <p class="shop-tip">💡 <strong>드리프트</strong>할 때마다 코인이 실시간으로 쌓입니다! 아래 아이템을 클릭해 바로 구매하세요.</p>
+        <div class="shop-grid">
+          <button class="shop-item" data-item="energy">
+            <span class="item-icon">🥤</span>
+            <span class="item-name">초강력 에너지 드링크</span>
+            <span class="item-desc">니트로 100% + 20초 부스터 절약</span>
+            <span class="item-price">🪙 40</span>
+          </button>
+          <button class="shop-item" data-item="snack">
+            <span class="item-icon">🍙</span>
+            <span class="item-name">삼각김밥 &amp; 컵라면</span>
+            <span class="item-desc">샌즈 30초 초고속 대시 + 슈퍼점프!</span>
+            <span class="item-price">🪙 60</span>
+          </button>
+          <button class="shop-item" data-item="fuelcan">
+            <span class="item-icon">⛽</span>
+            <span class="item-name">고급 주유 팩</span>
+            <span class="item-desc">연료 100% + 니트로 100% 풀충전</span>
+            <span class="item-price">🪙 50</span>
+          </button>
+          <button class="shop-item" data-item="repairkit">
+            <span class="item-icon">🔧</span>
+            <span class="item-name">프리미엄 수리 키트</span>
+            <span class="item-desc">차량 파손 100% 즉시 완전 복구</span>
+            <span class="item-price">🪙 80</span>
+          </button>
+          <button class="shop-item" data-item="goldpistol">
+            <span class="item-icon">🔫</span>
+            <span class="item-name">샌즈 황금 속사 피스톨</span>
+            <span class="item-desc">권총 황금 업그레이드 + 3배 연사!</span>
+            <span class="item-price" id="price-goldpistol">🪙 150</span>
+          </button>
+          <button class="shop-item" data-item="nukepack">
+            <span class="item-icon">☢️</span>
+            <span class="item-name">메가 핵미사일 럭키박스</span>
+            <span class="item-desc">메가 핵 즉시 발사 + 3,000점 보너스!</span>
+            <span class="item-price">🪙 120</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- My Room PC Custom 3D Modeling & 3D Printer Studio ([P]!) -->
+    <div id="printer-modal" class="shop-modal hidden">
+      <div class="shop-card">
+        <div class="shop-header">
+          <div class="shop-title-wrap">
+            <span class="shop-badge">MY PC 3D STUDIO</span>
+            <h2>🖥️ 컴퓨터 3D 모델링 &amp; 🖨️ 3D 프린터</h2>
+          </div>
+          <button id="printer-close-btn" class="shop-close-btn" title="닫기 (P / ESC)">✕</button>
+        </div>
+        <p class="shop-tip">💡 마우스 클릭 &amp; 슬라이더(스크롤)로 크기·색상·모양을 직접 설계해 내 방 3D 프린터로 출력하세요! (+30 🪙)</p>
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px;flex-wrap:wrap;background:rgba(255,255,255,0.06);padding:10px 12px;border-radius:12px;">
+          <label style="font-size:12px;font-weight:800;">크기: <input id="print-scale" type="range" min="0.6" max="1.8" step="0.1" value="1.1" /></label>
+          <label style="font-size:12px;font-weight:800;">높이: <input id="print-height" type="range" min="0.6" max="2.0" step="0.1" value="1.0" /></label>
+          <label style="font-size:12px;font-weight:800;">필라멘트 색: <input id="print-color" type="color" value="#38bdf8" /></label>
+        </div>
+        <div class="shop-grid">
+          <button class="shop-item print-choice" data-print="buggy">
+            <span class="item-icon">🏜️</span>
+            <span class="item-name">오프로드 버기 피규어</span>
+            <span class="item-desc">롤케이지 사막 버기 3D 출력</span>
+          </button>
+          <button class="shop-item print-choice" data-print="car">
+            <span class="item-icon">🏎️</span>
+            <span class="item-name">미니 슈퍼카 피규어</span>
+            <span class="item-desc">네온 스포츠카 3D 출력</span>
+          </button>
+          <button class="shop-item print-choice" data-print="jet">
+            <span class="item-icon">✈️</span>
+            <span class="item-name">미니 전투기 피규어</span>
+            <span class="item-desc">초음속 스텔스 전투기 3D 출력</span>
+          </button>
+          <button class="shop-item print-choice" data-print="robot">
+            <span class="item-icon">🤖</span>
+            <span class="item-name">미니 로봇 피규어</span>
+            <span class="item-desc">미래형 로봇 3D 출력</span>
+          </button>
+          <button class="shop-item print-choice" data-print="crown">
+            <span class="item-icon">👑</span>
+            <span class="item-name">황금 왕관 트로피</span>
+            <span class="item-desc">루비 보석 왕관 3D 출력</span>
+          </button>
+          <button class="shop-item print-choice" data-print="diamond">
+            <span class="item-icon">💎</span>
+            <span class="item-name">초대형 다이아몬드</span>
+            <span class="item-desc">빛나는 크리스탈 3D 출력</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <!-- 🤖 EOD Bomb Disposal Robot Tactical Control Screen Overlay ([S] when deployed from Pickup Truck!) -->
+    <div id="robot-hud" class="hidden" style="position:fixed;inset:0;pointer-events:none;z-index:40;border:4px solid rgba(34,197,94,0.65);box-shadow:inset 0 0 80px rgba(16,185,129,0.22);background:repeating-linear-gradient(0deg,rgba(16,185,129,0.03) 0px,rgba(16,185,129,0.03) 2px,transparent 2px,transparent 5px);">
+      <div style="position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(2,6,23,0.85);border:2px solid #22c55e;border-radius:14px;padding:10px 22px;color:#86efac;font-weight:900;text-align:center;font-family:monospace;">
+        <div style="font-size:15px;letter-spacing:1.5px;">🤖 EOD 폭탄 제거 로봇 조종 화면 · LIVE CAM</div>
+        <div id="robot-bomb-status" style="font-size:13px;color:#facc15;margin-top:4px;">💣 목표 폭탄 탐지 중...</div>
+      </div>
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:56px;height:56px;border:2px solid rgba(34,197,94,0.75);border-radius:50%;">
+        <div style="position:absolute;top:50%;left:-14px;right:-14px;height:1px;background:rgba(34,197,94,0.75);"></div>
+        <div style="position:absolute;left:50%;top:-14px;bottom:-14px;width:1px;background:rgba(34,197,94,0.75);"></div>
+      </div>
+      <div style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:rgba(2,6,23,0.88);border:2px solid #38bdf8;border-radius:14px;padding:10px 20px;color:#e0f2fe;font-size:13px;font-weight:800;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-family:monospace;">
+        <span>⬆️⬇️⬅️➡️ 로봇 주행</span>
+        <span style="color:#facc15;">[B] 회전</span>
+        <span style="color:#facc15;">[V] 하부 붐</span>
+        <span style="color:#facc15;">[C] 팔꿈치</span>
+        <span style="color:#facc15;">[X] 손목</span>
+        <span style="color:#4ade80;">[G] 폭탄 잡기</span>
+        <span style="color:#38bdf8;">[1] 트럭 적재(미션완료)</span>
+        <span style="color:#f87171;">[S] 화면 종료</span>
+      </div>
+    </div>
+
+    <!-- 3F Treasure Safe Vault Keypad Modal (Password: 9999!) -->
+    <div id="vault-modal" class="shop-modal hidden">
+      <div class="shop-card" style="max-width:360px;">
+        <div class="shop-header">
+          <div class="shop-title-wrap">
+            <span class="shop-badge">3F VAULT</span>
+            <h2>🔐 3층 보물 금고</h2>
+          </div>
+          <button id="vault-close-btn" class="shop-close-btn" title="닫기 (ESC)">✕</button>
+        </div>
+        <p class="shop-tip" id="vault-status">비밀번호 4자리를 입력하세요!</p>
+        <input id="vault-input" type="password" maxlength="4" placeholder="••••" style="width:100%;font-size:28px;font-weight:900;text-align:center;letter-spacing:10px;padding:10px;border-radius:12px;border:2px solid #facc15;background:#0f172a;color:#facc15;margin-bottom:12px;" />
+        <button id="vault-submit-btn" class="primary-btn" style="width:100%;">🔓 금고 열기 (UNLOCK)</button>
+      </div>
+    </div>
+
+    <!-- 🍔 Drive-Thru Computer Order Kiosk Modal ([SPACE] at Drive-Thru Computer!) -->
+    <div id="drivethru-modal" class="shop-modal hidden">
+      <div class="shop-card">
+        <div class="shop-header">
+          <div class="shop-title-wrap">
+            <span class="shop-badge">DRIVE-THRU KIOSK</span>
+            <h2>📺 드라이브스루 주문 컴퓨터</h2>
+          </div>
+          <button id="drivethru-close-btn" class="shop-close-btn" title="닫기 (ESC)">✕</button>
+        </div>
+        <p class="shop-tip">원하는 메뉴를 고르면 주문이 완료됩니다! 주문 후 <b>앞쪽 픽업 창구(황금 구역)</b>로 이동해 아이템을 받으세요!</p>
+        <div class="shop-grid">
+          <button class="shop-item dt-menu-btn" data-item="burger">
+            <span class="item-icon">🍔</span>
+            <span class="item-name">[1] 불고기 빅버거 세트</span>
+            <span class="item-desc">사용 시 연료 100% + 니트로 100%</span>
+            <span class="item-price">무료 주문</span>
+          </button>
+          <button class="shop-item dt-menu-btn" data-item="fries">
+            <span class="item-icon">🍟</span>
+            <span class="item-name">[2] 황금 감자튀김 & 콜라</span>
+            <span class="item-desc">사용 시 슈퍼 부스트 에너지 버프!</span>
+            <span class="item-price">무료 주문</span>
+          </button>
+          <button class="shop-item dt-menu-btn" data-item="chicken">
+            <span class="item-icon">🍗</span>
+            <span class="item-name">[3] 바삭 크리스피 치킨 박스</span>
+            <span class="item-desc">사용 시 차량 100% 완벽 수리!</span>
+            <span class="item-price">무료 주문</span>
+          </button>
+          <button class="shop-item dt-menu-btn" data-item="icecream">
+            <span class="item-icon">🍦</span>
+            <span class="item-name">[4] 레인보우 소프트 아이스크림</span>
+            <span class="item-desc">사용 시 보너스 +100 🪙 획득!</span>
+            <span class="item-price">무료 주문</span>
+          </button>
+          <button class="shop-item dt-menu-btn" data-item="pizza">
+            <span class="item-icon">🍕</span>
+            <span class="item-name">[5] 특대 치즈 피자 박스</span>
+            <span class="item-desc">사용 시 연료·니트로·수리 올인원!</span>
+            <span class="item-price">무료 주문</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🎒 Sans & Driver Inventory Modal ([9+0] simultaneously!) -->
+    <div id="inventory-modal" class="shop-modal hidden">
+      <div class="shop-card">
+        <div class="shop-header">
+          <div class="shop-title-wrap">
+            <span class="shop-badge">INVENTORY [9+0]</span>
+            <h2>🎒 샌즈 인벤토리</h2>
+          </div>
+          <button id="inventory-close-btn" class="shop-close-btn" title="닫기 (ESC / 9+0)">✕</button>
+        </div>
+        <p class="shop-tip" id="inventory-tip">드라이브스루 픽업 창구에서 받은 아이템이 여기에 저장됩니다! 클릭해서 바로 사용할 수 있어요.</p>
+        <div id="inventory-grid" class="shop-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
