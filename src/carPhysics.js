@@ -102,7 +102,7 @@ export class CarPhysics {
 
   resetOnTrack(fullRepair = true) {
     if (this.carModel && this.carModel.carType === 'railcar') {
-      this.pos.set(0, 14.66, 148.0);
+      this.pos.set(24, 14.66, 148.0);
       this.vy = 0;
       this.airborne = false;
       this.flying = false;
@@ -273,7 +273,8 @@ export class CarPhysics {
     this.forwardSpeed = this.vel.dot(forward);
     this.lateralSpeed = this.vel.dot(right);
     this.speed = Math.hypot(this.vel.x, this.vel.z);
-    const dispScale = (this.carModel.spec && this.carModel.spec.speedDisplayScale) || 1.0;
+    const spec = this.carModel.spec || { topSpeedNormal: 95, topSpeedBoost: 118, accelPower: 42, canFly: false };
+    const dispScale = spec.speedDisplayScale || 1.0;
     this.speedKmh = this.speed * 3.6 * dispScale;
 
     // Input extraction ([Q] dedicated strong Brake + [S/Down] brake/reverse; Engine OFF [M] locks all; Rail Cube [3] Ski Mode disables W/S front/back so you only slide left/right!)
@@ -418,7 +419,6 @@ export class CarPhysics {
 
     // Engine performance factor (damaged engine slightly reduces peak power; 0% fuel enters limp mode)
     const engineFactor = (0.72 + 0.28 * (this.carModel.health.engine / 100)) * (hasFuel ? 1.0 : 0.26);
-    const spec = this.carModel.spec || { topSpeedNormal: 95, topSpeedBoost: 118, accelPower: 42, canFly: false };
 
     // Dynamic Car Specs OR Controlled-Velocity Fighter Jet Specs!
     const globalSpeedMult = this.unlimitedTopSpeed && !this.jetMode && this.carModel.carType !== 'customjet' ? 2.55 : 1.95;

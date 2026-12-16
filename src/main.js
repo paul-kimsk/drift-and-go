@@ -4181,9 +4181,9 @@ function selectCar(carId, keepCustomColor = false) {
   physics.nitro = 100;
   if (carId === 'railcar') {
     if (typeof villageMap._updateEndlessRailChunks === 'function') {
-      villageMap._updateEndlessRailChunks(0, 0);
+      villageMap._updateEndlessRailChunks(24, 24);
     }
-    physics.pos.set(0, 14.66, 148.0);
+    physics.pos.set(24, 14.66, 148.0);
     physics.yaw = Math.PI / 2;
     physics.vel.set(0, 0, 0);
     physics.forwardSpeed = 0;
@@ -4191,6 +4191,7 @@ function selectCar(carId, keepCustomColor = false) {
     physics.vy = 0;
     physics.airborne = false;
     physics._syncTransform();
+    camSnapNextFrame = true;
     if (gameStarted) {
       showToast('🚄 초대형 마을 전용 KTX 고속열차! 철로 위에서 직선으로만 고속 주행합니다 (W/↑ 전진 · S/↓ 후진 · SHIFT 니트로)!');
     }
@@ -5822,8 +5823,9 @@ function updateCamera(dt, elapsed) {
   const fwd = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
   const right = new THREE.Vector3(Math.cos(physics.yaw), 0, -Math.sin(physics.yaw));
 
+  const isKtxActive = carModel.carType === 'railcar' && !physics.jetMode;
   const velDir = physics.speed > 5 ? physics.vel.clone().setY(0).normalize() : fwd.clone();
-  const chaseDir = fwd.clone().lerp(velDir, 0.38).normalize();
+  const chaseDir = isKtxActive ? fwd.clone() : fwd.clone().lerp(velDir, 0.38).normalize();
 
   const targetPos = new THREE.Vector3();
   const targetLook = new THREE.Vector3();
@@ -5833,14 +5835,14 @@ function updateCamera(dt, elapsed) {
     const isMech = !!(carModel.carType === 'gokart' && carModel.mechMode && !physics.jetMode);
     const isMegaTitan = carModel.carType === 'megamonster' && !physics.jetMode;
     const isGoldCube = carModel.carType === 'onewheelcube' && !physics.jetMode;
-    const isKtxTrain = carModel.carType === 'railcar' && !physics.jetMode;
+    const isKtxTrain = isKtxActive;
     const jetDist = carModel.jetSpec ? carModel.jetSpec.camDist : 14.2;
     const dist = physics.jetMode
       ? jetDist
       : isMegaTitan
         ? (physics.boosting ? 42 : 35)
         : isKtxTrain
-          ? (physics.boosting ? 20.5 : 18.5)
+          ? (physics.boosting ? 26.0 : 24.0)
           : isGoldCube
             ? (physics.boosting ? 9.0 : 7.8)
             : isMech
@@ -5852,16 +5854,16 @@ function updateCamera(dt, elapsed) {
                   : physics.airborne
                     ? 9.2
                     : 7.4;
-    const height = physics.jetMode ? 4.8 : isMegaTitan ? 17.5 : isKtxTrain ? 4.2 : isGoldCube ? 2.8 : isMech ? 4.55 : physics.flying ? 3.8 : physics.airborne ? 3.4 : 2.85;
+    const height = physics.jetMode ? 4.8 : isMegaTitan ? 17.5 : isKtxTrain ? 4.6 : isGoldCube ? 2.8 : isMech ? 4.55 : physics.flying ? 3.8 : physics.airborne ? 3.4 : 2.85;
     targetPos.copy(physics.pos).addScaledVector(chaseDir, -dist);
     targetPos.y = physics.pos.y + height;
-    targetLook.copy(physics.pos).addScaledVector(fwd, physics.jetMode ? 12.0 : isMegaTitan ? 16.0 : isKtxTrain ? 10.0 : isGoldCube ? 4.5 : isMech ? 10.0 : 7.0);
-    targetLook.y = physics.pos.y + (physics.jetMode ? 1.5 : isMegaTitan ? 9.2 : isKtxTrain ? 2.0 : isGoldCube ? 1.15 : isMech ? 3.1 : 1.15);
+    targetLook.copy(physics.pos).addScaledVector(fwd, physics.jetMode ? 12.0 : isMegaTitan ? 16.0 : isKtxTrain ? 14.0 : isGoldCube ? 4.5 : isMech ? 10.0 : 7.0);
+    targetLook.y = physics.pos.y + (physics.jetMode ? 1.5 : isMegaTitan ? 9.2 : isKtxTrain ? 2.1 : isGoldCube ? 1.15 : isMech ? 3.1 : 1.15);
     targetFov = 64 + Math.min(16, physics.speed * 0.12) + (physics.boosting || physics.flying ? 12 : 0);
   } else if (mode === 'hood') {
     const isMegaTitan = carModel.carType === 'megamonster' && !physics.jetMode;
     const isGoldCube = carModel.carType === 'onewheelcube' && !physics.jetMode;
-    const isKtxTrain = carModel.carType === 'railcar' && !physics.jetMode;
+    const isKtxTrain = isKtxActive;
     if (isGoldCube) {
       // 🟨 Character's Driver View INSIDE the higher 2m×2m×2m Gold Cube: rock-steady view over the spinning single wheel!
       targetPos.copy(physics.pos).addScaledVector(fwd, -0.78);
@@ -5871,7 +5873,7 @@ function updateCamera(dt, elapsed) {
       targetFov = 84;
     } else if (isKtxTrain) {
       // 🚄 KTX Engineer Front Cab View cleanly ahead of the aerodynamic bullet nose!
-      targetPos.copy(physics.pos).addScaledVector(fwd, 5.6);
+      targetPos.copy(physics.pos).addScaledVector(fwd, 5.8);
       targetPos.y = physics.pos.y + 2.65;
       targetLook.copy(physics.pos).addScaledVector(fwd, 48);
       targetLook.y = physics.pos.y + 1.8;
@@ -5885,11 +5887,11 @@ function updateCamera(dt, elapsed) {
     }
   } else {
     const isMegaTitan = carModel.carType === 'megamonster' && !physics.jetMode;
-    const isKtxTrain = carModel.carType === 'railcar' && !physics.jetMode;
-    targetPos.copy(physics.pos).addScaledVector(chaseDir, isMegaTitan ? -48 : isKtxTrain ? -22 : -11.5).addScaledVector(right, isKtxTrain ? 0 : physics.lateralSpeed * 0.08);
-    targetPos.y = physics.pos.y + (isMegaTitan ? 24 : isKtxTrain ? 4.4 : 5.2);
-    targetLook.copy(physics.pos).addScaledVector(fwd, isMegaTitan ? 14 : isKtxTrain ? 12 : 5.5);
-    targetLook.y = physics.pos.y + (isMegaTitan ? 7.5 : isKtxTrain ? 1.8 : 1.0);
+    const isKtxTrain = isKtxActive;
+    targetPos.copy(physics.pos).addScaledVector(chaseDir, isMegaTitan ? -48 : isKtxTrain ? -28 : -11.5).addScaledVector(right, isKtxTrain ? 0 : physics.lateralSpeed * 0.08);
+    targetPos.y = physics.pos.y + (isMegaTitan ? 24 : isKtxTrain ? 4.9 : 5.2);
+    targetLook.copy(physics.pos).addScaledVector(fwd, isMegaTitan ? 14 : isKtxTrain ? 14 : 5.5);
+    targetLook.y = physics.pos.y + (isMegaTitan ? 7.5 : isKtxTrain ? 2.0 : 1.0);
     targetFov = 60 + (physics.boosting ? 9 : 0);
   }
 
@@ -5899,8 +5901,10 @@ function updateCamera(dt, elapsed) {
     camLook.copy(targetLook);
     camSnapNextFrame = false;
   } else {
-    camPos.lerp(targetPos, Math.min(1, dt * 11));
-    camLook.lerp(targetLook, Math.min(1, dt * 14));
+    const posLerp = isKtxActive ? 22 : 11;
+    const lookLerp = isKtxActive ? 24 : 14;
+    camPos.lerp(targetPos, Math.min(1, dt * posLerp));
+    camLook.lerp(targetLook, Math.min(1, dt * lookLerp));
   }
 
   const noShakeMode = mode === 'hood' || carModel.carType === 'onewheelcube';
