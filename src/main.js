@@ -4030,7 +4030,7 @@ function toggleSansWalkMode() {
     exitAutoTrainMode();
     return;
   }
-  if (activeWorld === 'village' && isWalking && villageMap.isNearAutoTrainOrStation(sansChar.pos)) {
+  if (activeWorld === 'village' && isWalking && carModel.carType !== 'railcar' && villageMap.isNearAutoTrainOrStation(sansChar.pos)) {
     toggleAutoTrainMode();
     return;
   }
@@ -4111,6 +4111,11 @@ function toggleSansWalkMode() {
     physics.lateralSpeed = 0;
     physics.isDrifting = false;
     sansChar.spawnBesideCar(physics.pos, physics.yaw);
+    if (carModel.carType === 'railcar') {
+      // Step out on the south (+Z) station platform side of the KTX instead of off the north viaduct edge!
+      sansChar.pos.set(physics.pos.x, 14.55, physics.pos.z + 3.2);
+      sansChar.root.position.copy(sansChar.pos);
+    }
 
     // 🚪 Smooth Get-Out-of-Car Animation: swing out of driver seat & hop down beside the car door!
     carDoorAnim.active = true;
@@ -4180,6 +4185,10 @@ function selectCar(carId, keepCustomColor = false) {
   physics.flying = false;
   physics.nitro = 100;
   if (carId === 'railcar') {
+    if (physics.jetMode) physics.toggleJetMode();
+    autoTrainMode = false;
+    if (btnAutoTrain) btnAutoTrain.textContent = '🚆 자동기차 [L]';
+    physics.engineOff = false;
     if (typeof villageMap._updateEndlessRailChunks === 'function') {
       villageMap._updateEndlessRailChunks(24, 24);
     }
@@ -4462,6 +4471,10 @@ jetInteriorMap.setVisible(false);
     carModel.root.visible = true;
     if (isWalking) {
       sansChar.spawnBesideCar(physics.pos, physics.yaw);
+      if (carModel.carType === 'railcar') {
+        sansChar.pos.set(physics.pos.x, 14.55, physics.pos.z + 3.2);
+        sansChar.root.position.copy(sansChar.pos);
+      }
     }
   }
   if (gameStarted) {
@@ -7997,7 +8010,7 @@ updateCoinHUD();
   };
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (!gameStarted || e.pointerType !== 'touch') return;
+    if (!gameStarted || (e.pointerType !== 'touch' && e.pointerType !== 'pen')) return;
     if (shopOpen || printerOpen || vaultOpen || driveThruOpen || inventoryOpen) return;
     e.preventDefault();
     unlockMobileAudio();
