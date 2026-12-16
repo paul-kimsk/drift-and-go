@@ -4183,7 +4183,7 @@ function selectCar(carId, keepCustomColor = false) {
     physics.airborne = false;
     physics._syncTransform();
     if (gameStarted) {
-      showToast('🚆 초대형 마을 전용 철도 레일카! 철로 위에서 직선으로만 고속 주행합니다 (W/↑ 전진 · S/↓ 후진 · SHIFT 니트로)!');
+      showToast('🚄 초대형 마을 전용 KTX 고속열차! 철로 위에서 직선으로만 고속 주행합니다 (W/↑ 전진 · S/↓ 후진 · SHIFT 니트로)!');
     }
   }
   updateCarUI();
@@ -5823,27 +5823,30 @@ function updateCamera(dt, elapsed) {
     const isMech = !!(carModel.carType === 'gokart' && carModel.mechMode && !physics.jetMode);
     const isMegaTitan = carModel.carType === 'megamonster' && !physics.jetMode;
     const isGoldCube = carModel.carType === 'onewheelcube' && !physics.jetMode;
+    const isKtxTrain = carModel.carType === 'railcar' && !physics.jetMode;
     const jetDist = carModel.jetSpec ? carModel.jetSpec.camDist : 14.2;
     const dist = physics.jetMode
       ? jetDist
       : isMegaTitan
         ? (physics.boosting ? 42 : 35)
-        : isGoldCube
-          ? (physics.boosting ? 9.0 : 7.8)
-          : isMech
-            ? 10.6
-            : physics.flying
-              ? 10.2
-              : physics.boosting
-                ? 8.3
-                : physics.airborne
-                  ? 9.2
-                  : 7.4;
-    const height = physics.jetMode ? 4.8 : isMegaTitan ? 17.5 : isGoldCube ? 2.8 : isMech ? 4.55 : physics.flying ? 3.8 : physics.airborne ? 3.4 : 2.85;
+        : isKtxTrain
+          ? (physics.boosting ? 23.5 : 21.0)
+          : isGoldCube
+            ? (physics.boosting ? 9.0 : 7.8)
+            : isMech
+              ? 10.6
+              : physics.flying
+                ? 10.2
+                : physics.boosting
+                  ? 8.3
+                  : physics.airborne
+                    ? 9.2
+                    : 7.4;
+    const height = physics.jetMode ? 4.8 : isMegaTitan ? 17.5 : isKtxTrain ? 5.6 : isGoldCube ? 2.8 : isMech ? 4.55 : physics.flying ? 3.8 : physics.airborne ? 3.4 : 2.85;
     targetPos.copy(physics.pos).addScaledVector(chaseDir, -dist);
     targetPos.y = physics.pos.y + height;
-    targetLook.copy(physics.pos).addScaledVector(fwd, physics.jetMode ? 12.0 : isMegaTitan ? 16.0 : isGoldCube ? 4.5 : isMech ? 10.0 : 7.0);
-    targetLook.y = physics.pos.y + (physics.jetMode ? 1.5 : isMegaTitan ? 9.2 : isGoldCube ? 1.15 : isMech ? 3.1 : 1.15);
+    targetLook.copy(physics.pos).addScaledVector(fwd, physics.jetMode ? 12.0 : isMegaTitan ? 16.0 : isKtxTrain ? 8.0 : isGoldCube ? 4.5 : isMech ? 10.0 : 7.0);
+    targetLook.y = physics.pos.y + (physics.jetMode ? 1.5 : isMegaTitan ? 9.2 : isKtxTrain ? 2.0 : isGoldCube ? 1.15 : isMech ? 3.1 : 1.15);
     targetFov = 64 + Math.min(16, physics.speed * 0.12) + (physics.boosting || physics.flying ? 12 : 0);
   } else if (mode === 'hood') {
     const isMegaTitan = carModel.carType === 'megamonster' && !physics.jetMode;
@@ -7864,21 +7867,34 @@ updateCoinHUD();
     window.matchMedia('(pointer: coarse)').matches ||
     window.innerWidth <= 960;
 
-  let touchUIEnabled = isTouchDevice;
+  // Touch UI modes: 'gesture' (full-screen slide to drive + compact action buttons), 'buttons' (full pedals + slide), 'off'
+  const touchModes = ['gesture', 'buttons', 'off'];
+  let touchMode = isTouchDevice ? 'gesture' : 'off';
 
   function syncTouchVisibility() {
-    const showNow = touchUIEnabled && gameStarted;
-    elMobileControls.classList.toggle('hidden', !showNow);
+    const showControls = touchMode !== 'off' && gameStarted;
+    elMobileControls.classList.toggle('hidden', !showControls);
+    elMobileControls.classList.toggle('gesture-mode', touchMode === 'gesture');
     if (btnTouchToggle) {
-      btnTouchToggle.classList.toggle('active', touchUIEnabled);
-      btnTouchToggle.textContent = touchUIEnabled ? '📱 터치 ON' : '📱 터치';
+      btnTouchToggle.classList.toggle('active', touchMode !== 'off');
+      btnTouchToggle.textContent =
+        touchMode === 'gesture' ? '👆 제스처' : touchMode === 'buttons' ? '📱 버튼' : '📱 터치';
     }
   }
 
   if (btnTouchToggle) {
     btnTouchToggle.addEventListener('click', () => {
-      touchUIEnabled = !touchUIEnabled;
+      touchMode = touchModes[(touchModes.indexOf(touchMode) + 1) % touchModes.length];
       syncTouchVisibility();
+      if (gameStarted) {
+        showToast(
+          touchMode === 'gesture'
+            ? '👆 터치 슬라이드 제스처 모드! 화면 어디서나 위(가속)·아래(후진)·좌/우(조향)로 드래그하세요!'
+            : touchMode === 'buttons'
+              ? '📱 터치 버튼 + 슬라이드 제스처 모드 ON!'
+              : '⌨️ 터치 조작판 OFF'
+        );
+      }
     });
   }
 
@@ -7890,6 +7906,104 @@ updateCoinHUD();
   };
   window.addEventListener('pointerdown', unlockMobileAudio, { once: true, passive: true });
   window.addEventListener('touchstart', unlockMobileAudio, { once: true, passive: true });
+
+  // 👆 FULL-SCREEN TOUCH SLIDE GESTURE CONTROLLER (Slide Up = Gas, Far Up = Nitro, Down = Rev, Left/Right = Steer!)
+  const gestureRing = document.getElementById('touch-gesture-ring');
+  const gesturePuck = document.getElementById('touch-gesture-puck');
+  const gestureLabel = document.getElementById('touch-gesture-label');
+  let gesturePointerId = null;
+  let gestureOriginX = 0;
+  let gestureOriginY = 0;
+  let gestureBoostActive = false;
+
+  const updateCanvasGesture = (clientX, clientY) => {
+    const dx = clientX - gestureOriginX;
+    const dy = clientY - gestureOriginY;
+    const maxR = 54;
+    const dist = Math.hypot(dx, dy);
+    const clampedX = dist > maxR ? (dx / dist) * maxR : dx;
+    const clampedY = dist > maxR ? (dy / dist) * maxR : dy;
+
+    const dead = 16;
+    const goUp = dy < -dead;
+    const goDown = dy > dead;
+    const goLeft = dx < -dead;
+    const goRight = dx > dead;
+    const goBoost = dy < -86;
+
+    input.up = goUp;
+    input.down = goDown;
+    input.left = goLeft;
+    input.right = goRight;
+    input.boost = goBoost;
+    gestureBoostActive = goBoost;
+
+    if (gesturePuck) {
+      gesturePuck.style.transform = `translate(${clampedX}px, ${clampedY}px)`;
+    }
+    if (gestureRing) {
+      gestureRing.classList.toggle('boost', goBoost);
+    }
+    if (gestureLabel) {
+      const parts = [];
+      if (goBoost) parts.push('🔥 NITRO');
+      else if (goUp) parts.push('▲ GAS');
+      else if (goDown) parts.push('▼ REV');
+      if (goLeft) parts.push('◀ LEFT');
+      else if (goRight) parts.push('▶ RIGHT');
+      gestureLabel.textContent = parts.length > 0 ? parts.join(' · ') : 'SLIDE';
+    }
+  };
+
+  const endCanvasGesture = () => {
+    if (gesturePointerId === null) return;
+    gesturePointerId = null;
+    input.up = false;
+    input.down = false;
+    input.left = false;
+    input.right = false;
+    if (gestureBoostActive) {
+      input.boost = false;
+      gestureBoostActive = false;
+    }
+    if (gestureRing) {
+      gestureRing.classList.add('hidden');
+      gestureRing.classList.remove('boost');
+    }
+    if (gesturePuck) gesturePuck.style.transform = 'translate(0px, 0px)';
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!gameStarted || e.pointerType !== 'touch') return;
+    if (shopOpen || printerOpen || vaultOpen || driveThruOpen || inventoryOpen) return;
+    e.preventDefault();
+    unlockMobileAudio();
+    if (gesturePointerId !== null) return;
+    gesturePointerId = e.pointerId;
+    gestureOriginX = e.clientX;
+    gestureOriginY = e.clientY;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    if (gestureRing) {
+      gestureRing.style.left = `${gestureOriginX}px`;
+      gestureRing.style.top = `${gestureOriginY}px`;
+      gestureRing.classList.remove('hidden');
+    }
+    updateCanvasGesture(e.clientX, e.clientY);
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== gesturePointerId) return;
+    e.preventDefault();
+    updateCanvasGesture(e.clientX, e.clientY);
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    if (e.pointerId === gesturePointerId) endCanvasGesture();
+  });
+  canvas.addEventListener('pointercancel', (e) => {
+    if (e.pointerId === gesturePointerId) endCanvasGesture();
+  });
+  canvas.addEventListener('lostpointercapture', endCanvasGesture);
 
   // Multi-touch slide steering on the left ◀ / ▶ pad (slide your left thumb left/right smoothly without lifting!)
   if (steerPad && btnTouchLeft && btnTouchRight) {
@@ -7980,7 +8094,7 @@ updateCoinHUD();
     });
   }
   window.addEventListener('resize', () => {
-    if (window.innerWidth <= 960) touchUIEnabled = true;
+    if (window.innerWidth <= 960 && touchMode === 'off') touchMode = 'gesture';
     syncTouchVisibility();
   });
   syncTouchVisibility();

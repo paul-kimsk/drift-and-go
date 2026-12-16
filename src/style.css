@@ -1052,6 +1052,80 @@ html, body, #game-container, #game-canvas {
   display: none !important;
 }
 
+/* Gesture-only mode: hides heavy bottom pedal/steer buttons while keeping compact action buttons + full-screen slide! */
+.mobile-controls.gesture-mode .touch-steer-pad,
+.mobile-controls.gesture-mode .touch-pedal-row {
+  display: none !important;
+}
+
+.touch-gesture-ring {
+  position: fixed;
+  width: 132px;
+  height: 132px;
+  margin-left: -66px;
+  margin-top: -66px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(56, 189, 248, 0.72);
+  background: radial-gradient(circle, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.56) 100%);
+  box-shadow: 0 0 28px rgba(56, 189, 248, 0.35);
+  pointer-events: none;
+  z-index: 16;
+  transition: border-color 0.08s ease, box-shadow 0.08s ease;
+}
+
+.touch-gesture-ring.hidden {
+  display: none !important;
+}
+
+.touch-gesture-ring.boost {
+  border-color: #facc15;
+  box-shadow: 0 0 36px rgba(250, 204, 21, 0.7);
+}
+
+.touch-gesture-puck {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  margin-top: -24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #e0f2fe, #38bdf8);
+  border: 2px solid #ffffff;
+  box-shadow: 0 4px 16px rgba(56, 189, 248, 0.65);
+}
+
+.touch-gesture-ring.boost .touch-gesture-puck {
+  background: radial-gradient(circle at 35% 35%, #fef9c3, #f59e0b);
+}
+
+.gesture-arrow {
+  position: absolute;
+  font-size: 11px;
+  font-weight: 900;
+  color: rgba(248, 250, 252, 0.55);
+}
+.ga-up { top: 6px; left: 50%; transform: translateX(-50%); }
+.ga-down { bottom: 6px; left: 50%; transform: translateX(-50%); }
+.ga-left { left: 8px; top: 50%; transform: translateY(-50%); }
+.ga-right { right: 8px; top: 50%; transform: translateY(-50%); }
+
+.touch-gesture-label {
+  position: absolute;
+  top: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 900;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.8);
+  padding: 2px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+}
+
 .touch-zone {
   pointer-events: auto;
   display: flex;

@@ -251,9 +251,9 @@ export const CAR_SPECS = {
   },
   railcar: {
     id: 'railcar',
-    nameKr: '🚆🚗 마을 전용 철도 레일카',
-    nameEn: 'HUGE VILLAGE EXPRESS RAILROAD CAR',
-    defaultColor: '#dc2626',
+    nameKr: '🚄 마을 전용 KTX 고속열차',
+    nameEn: 'HUGE VILLAGE KTX HIGH-SPEED BULLET TRAIN',
+    defaultColor: '#f8fafc',
     canFly: false,
     isArmored: true,
     topSpeedNormal: 84,
@@ -4948,101 +4948,168 @@ export class SportsCarModel {
     this.cubeJumpAnimTimer = 0.55;
   }
 
-  // ==================== 🚆🚗 HUGE VILLAGE EXCLUSIVE EXPRESS RAILROAD CAR ====================
+  // ==================== 🚄 HUGE VILLAGE EXCLUSIVE KTX HIGH-SPEED BULLET TRAIN ====================
   _buildRailCarBody() {
-    const silverMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.78, roughness: 0.22 });
+    const ktxWhiteMat = new THREE.MeshPhysicalMaterial({
+      color: '#f8fafc',
+      metalness: 0.22,
+      roughness: 0.16,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+    });
+    const ktxBlueMat = new THREE.MeshPhysicalMaterial({
+      color: '#1d4ed8',
+      metalness: 0.45,
+      roughness: 0.2,
+      clearcoat: 0.9,
+    });
+    const ktxSkyMat = new THREE.MeshStandardMaterial({ color: '#0ea5e9', metalness: 0.4, roughness: 0.25 });
+    const silverMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.8, roughness: 0.22 });
     const darkSteelMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.75, roughness: 0.35 });
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', metalness: 0.88, roughness: 0.08, clearcoat: 1.0 });
-    const hazardMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.35, metalness: 0.25 });
-    const hlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 5.0 });
-    const tlMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1122', emissiveIntensity: 3.5 });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: '#090d16', metalness: 0.92, roughness: 0.06, clearcoat: 1.0 });
+    const cabinGlowWinMat = new THREE.MeshStandardMaterial({
+      color: '#0f172a',
+      emissive: '#38bdf8',
+      emissiveIntensity: 0.55,
+      roughness: 0.12,
+      metalness: 0.75,
+    });
+    const hlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 6.0 });
+    const tlMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1122', emissiveIntensity: 4.5 });
+
+    // Bold KTX Side Branding Texture ("KTX · KORAIL EXPRESS")
+    const ktxCanvas = document.createElement('canvas');
+    ktxCanvas.width = 512;
+    ktxCanvas.height = 128;
+    const kctx = ktxCanvas.getContext('2d');
+    kctx.fillStyle = '#f8fafc';
+    kctx.fillRect(0, 0, 512, 128);
+    kctx.fillStyle = '#1d4ed8';
+    kctx.fillRect(0, 86, 512, 42);
+    kctx.fillStyle = '#0ea5e9';
+    kctx.fillRect(0, 74, 512, 12);
+    kctx.fillStyle = '#1d4ed8';
+    kctx.font = 'italic 900 68px sans-serif';
+    kctx.textAlign = 'center';
+    kctx.textBaseline = 'middle';
+    kctx.fillText('KTX', 256, 44);
+    const ktxLogoMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(ktxCanvas) });
 
     const g = new THREE.Group();
 
-    // Heavy Steel Railway Underframe + Front & Rear Cowcatcher Bumpers
-    const underframe = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.34, 6.2), darkSteelMat);
-    underframe.position.set(0, 0.72, 0);
-    const frontCowcatcher = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.44, 0.52), hazardMat);
-    frontCowcatcher.position.set(0, 0.52, 3.22);
-    frontCowcatcher.rotation.x = 0.28;
-    const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.36, 0.35), darkSteelMat);
-    rearBumper.position.set(0, 0.62, -3.18);
+    // 1. LEAD KTX BULLET POWER CAR (Streamlined Pearl-White & Royal-Blue Shark Nose!)
+    const leadUnder = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.36, 9.2), darkSteelMat);
+    leadUnder.position.set(0, 0.68, 0.2);
 
-    // Aerodynamic Express Railcar Body (paintable crimson/custom color + silver side racing stripe!)
-    const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(2.62, 1.05, 6.1), this.paintMat);
-    lowerBody.position.set(0, 1.38, 0);
-    const silverStripe = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.24, 6.14), silverMat);
-    silverStripe.position.set(0, 1.38, 0);
-    const upperCab = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.96, 5.65), this.paintMat);
-    upperCab.position.set(0, 2.34, -0.08);
-    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.22, 5.5), silverMat);
-    roofCap.position.set(0, 2.9, -0.08);
+    const leadSkirt = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.72, 8.8), ktxBlueMat);
+    leadSkirt.position.set(0, 1.18, 0.0);
 
-    // Sloped Express Nose & Panoramic Conductor Windshield + Side Passenger Windows
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.96, 0.75), this.paintMat);
-    nose.position.set(0, 1.56, 3.05);
-    nose.rotation.x = 0.22;
-    const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.78, 0.14), glassMat);
-    windshield.position.set(0, 2.34, 2.75);
-    windshield.rotation.x = -0.24;
-    const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.66, 0.12), glassMat);
-    rearGlass.position.set(0, 2.32, -2.9);
+    const leadUpper = new THREE.Mesh(new THREE.BoxGeometry(2.72, 1.48, 8.4), ktxWhiteMat);
+    leadUpper.position.set(0, 2.26, -0.2);
 
-    [-1.29, 1.29].forEach((sx) => {
-      for (let w = 0; w < 3; w++) {
-        const win = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 1.32), glassMat);
-        win.position.set(sx, 2.34, 1.45 - w * 1.55);
-        g.add(win);
-      }
+    const leadBlueStripe = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.16, 8.6), ktxSkyMat);
+    leadBlueStripe.position.set(0, 1.62, -0.05);
+
+    const leadRoof = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.34, 8.0), silverMat);
+    leadRoof.position.set(0, 3.12, -0.4);
+
+    // Iconic Multi-Section Pointed Aerodynamic KTX Bullet Nose Cone!
+    const noseMid = new THREE.Mesh(new THREE.BoxGeometry(2.54, 1.24, 2.4), ktxWhiteMat);
+    noseMid.position.set(0, 1.68, 4.95);
+    noseMid.rotation.x = 0.24;
+
+    const noseBlueLower = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.58, 2.7), ktxBlueMat);
+    noseBlueLower.position.set(0, 1.06, 5.15);
+    noseBlueLower.rotation.x = 0.08;
+
+    const noseTipGeo = new THREE.ConeGeometry(1.15, 3.2, 20);
+    noseTipGeo.rotateX(Math.PI / 2);
+    const noseTip = new THREE.Mesh(noseTipGeo, ktxWhiteMat);
+    noseTip.scale.set(1.06, 0.62, 1.0);
+    noseTip.position.set(0, 1.24, 6.85);
+
+    const noseChin = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.34, 1.9), ktxBlueMat);
+    noseChin.position.set(0, 0.84, 6.65);
+
+    // Swept Panoramic Black KTX Cockpit Visor Windshield
+    const cockpitGlass = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.78, 1.75), glassMat);
+    cockpitGlass.position.set(0, 2.48, 4.45);
+    cockpitGlass.rotation.x = 0.42;
+
+    // Slanted Glowing KTX LED Headlamps on Both Cheeks of the Bullet Nose!
+    [-0.86, 0.86].forEach((lx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.42), hlMat);
+      hl.position.set(lx, 1.38, 5.95);
+      hl.rotation.y = lx < 0 ? -0.35 : 0.35;
+      hl.rotation.z = lx < 0 ? 0.18 : -0.18;
+      g.add(hl);
     });
 
-    // Glowing Cyan LED Destination Board above Windshield
-    const destCanvas = document.createElement('canvas');
-    destCanvas.width = 512;
-    destCanvas.height = 96;
-    const dctx = destCanvas.getContext('2d');
-    dctx.fillStyle = '#020617';
-    dctx.fillRect(0, 0, 512, 96);
-    dctx.fillStyle = '#38bdf8';
-    dctx.font = '900 40px sans-serif';
-    dctx.textAlign = 'center';
-    dctx.textBaseline = 'middle';
-    dctx.fillText('VILLAGE RAIL EXPRESS', 256, 48);
-    const destBoard = new THREE.Mesh(
-      new THREE.PlaneGeometry(1.9, 0.34),
-      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(destCanvas) })
-    );
-    destBoard.position.set(0, 2.86, 2.72);
-    g.add(destBoard);
+    // Side KTX Branding Plaques + Sleek Continuous Black Passenger Window Band on Lead Car
+    [-1.375, 1.375].forEach((sx) => {
+      const sideSign = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.72), ktxLogoMat);
+      sideSign.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+      sideSign.position.set(sx, 1.56, 2.2);
+      g.add(sideSign);
 
-    // Folding Steel Overhead Pantograph reaching up to the Village Railway Catenary Wire!
-    const pBase = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.16, 1.1), darkSteelMat);
-    pBase.position.set(0, 3.08, -0.8);
-    const pArm1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.55, 0.08), silverMat);
-    pArm1.position.set(0, 3.72, -1.15);
+      const winBand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.64, 6.4), cabinGlowWinMat);
+      winBand.position.set(sx, 2.38, -0.75);
+      g.add(winBand);
+    });
+
+    // Folding Overhead KTX Pantograph contacting the Village Railway Catenary Wire!
+    const pBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 1.15), darkSteelMat);
+    pBase.position.set(0, 3.34, -2.5);
+    const pArm1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.45, 0.08), silverMat);
+    pArm1.position.set(0, 3.92, -2.85);
     pArm1.rotation.x = -0.45;
-    const pArm2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.55, 0.08), silverMat);
-    pArm2.position.set(0, 4.78, -0.82);
+    const pArm2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.45, 0.08), silverMat);
+    pArm2.position.set(0, 4.92, -2.52);
     pArm2.rotation.x = 0.45;
-    const pCollector = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.08, 0.16), hazardMat);
-    pCollector.position.set(0, 5.42, -0.5);
+    const pCollector = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.08, 0.16), ktxBlueMat);
+    pCollector.position.set(0, 5.46, -2.2);
 
-    // Flashing Amber Railway Roof Beacon + Bright Twin Locomotive Headlamps + Red Rear Markers
-    const beaconMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#f59e0b', emissiveIntensity: 3.5 });
-    const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.24, 12), beaconMat);
-    beacon.position.set(0, 3.12, 1.75);
-    this.railCarBeaconMat = beaconMat;
+    // 2. ARTICULATED ACCORDION GANGWAY + 2ND KTX PASSENGER COACH TRAILING BEHIND!
+    const bellows = new THREE.Mesh(new THREE.BoxGeometry(2.32, 2.35, 0.95), darkSteelMat);
+    bellows.position.set(0, 1.98, -4.85);
 
-    [-0.78, 0.78].forEach((lx) => {
-      const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.12, 16), hlMat);
-      hl.rotation.x = Math.PI / 2;
-      hl.position.set(lx, 1.24, 3.36);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.08), tlMat);
-      tl.position.set(lx, 1.24, -3.1);
-      g.add(hl, tl);
+    const coachUnder = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.36, 9.4), darkSteelMat);
+    coachUnder.position.set(0, 0.68, -10.0);
+    const coachSkirt = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.72, 9.4), ktxBlueMat);
+    coachSkirt.position.set(0, 1.18, -10.0);
+    const coachUpper = new THREE.Mesh(new THREE.BoxGeometry(2.72, 1.48, 9.4), ktxWhiteMat);
+    coachUpper.position.set(0, 2.26, -10.0);
+    const coachStripe = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.16, 9.44), ktxSkyMat);
+    coachStripe.position.set(0, 1.62, -10.0);
+    const coachRoof = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.34, 9.0), silverMat);
+    coachRoof.position.set(0, 3.12, -10.0);
+
+    // Rear Streamlined KTX Tail Cone + Glowing Red LED Tail Lights!
+    const tailTipGeo = new THREE.ConeGeometry(1.12, 2.8, 20);
+    tailTipGeo.rotateX(-Math.PI / 2);
+    const tailTip = new THREE.Mesh(tailTipGeo, ktxWhiteMat);
+    tailTip.scale.set(1.06, 0.65, 1.0);
+    tailTip.position.set(0, 1.32, -16.0);
+    const tailGlass = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.74, 1.5), glassMat);
+    tailGlass.position.set(0, 2.42, -14.85);
+    tailGlass.rotation.x = -0.38;
+
+    [-0.86, 0.86].forEach((lx) => {
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.36), tlMat);
+      tl.position.set(lx, 1.36, -15.3);
+      g.add(tl);
     });
 
-    // 4 Flanged Steel Railway Wheels aligned at EXACTLY x = ±1.12m (matching Village twin steel rails!)
+    [-1.375, 1.375].forEach((sx) => {
+      const coachWin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.64, 8.2), cabinGlowWinMat);
+      coachWin.position.set(sx, 2.38, -10.0);
+      const coachSign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.68), ktxLogoMat);
+      coachSign.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+      coachSign.position.set(sx, 1.56, -10.0);
+      g.add(coachWin, coachSign);
+    });
+
+    // 8 Flanged Steel KTX Railway Wheels aligned at EXACTLY x = ±1.12m (matching Village twin steel rails!)
     const steelWheelMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.92, roughness: 0.18 });
     const flangeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.9, roughness: 0.22 });
     const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.22, 22);
@@ -5053,8 +5120,8 @@ export class SportsCarModel {
     axleGeo.rotateZ(Math.PI / 2);
 
     this.railCarWheels = [];
-    [2.1, -2.1].forEach((wz) => {
-      const bogie = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.34, 1.25), darkSteelMat);
+    [3.1, -3.1, -6.9, -13.1].forEach((wz) => {
+      const bogie = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.34, 1.35), darkSteelMat);
       bogie.position.set(0, 0.52, wz);
       const axle = new THREE.Mesh(axleGeo, darkSteelMat);
       axle.position.set(0, 0.46, wz);
@@ -5075,7 +5142,30 @@ export class SportsCarModel {
       });
     });
 
-    g.add(underframe, frontCowcatcher, rearBumper, lowerBody, silverStripe, upperCab, roofCap, nose, windshield, rearGlass, pBase, pArm1, pArm2, pCollector, beacon);
+    g.add(
+      leadUnder,
+      leadSkirt,
+      leadUpper,
+      leadBlueStripe,
+      leadRoof,
+      noseMid,
+      noseBlueLower,
+      noseTip,
+      noseChin,
+      cockpitGlass,
+      pBase,
+      pArm1,
+      pArm2,
+      pCollector,
+      bellows,
+      coachUnder,
+      coachSkirt,
+      coachUpper,
+      coachStripe,
+      coachRoof,
+      tailTip,
+      tailGlass
+    );
     this.bodyGroup.add(g);
   }
 

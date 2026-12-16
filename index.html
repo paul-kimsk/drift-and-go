@@ -37,7 +37,7 @@
             <button class="time-btn" data-car="militarycube">🪖🔫 밀리터리 무한궤도 큐브샷건</button>
             <button class="time-btn" data-car="railcube">🛤️🚙 오프로드 레일 큐브카</button>
             <button class="time-btn" data-car="onewheelcube">🟨 2m×2m×2m 골드 히든 1륜 큐브</button>
-            <button class="time-btn" data-car="railcar">🚆🚗 마을 전용 철도 레일카</button>
+            <button class="time-btn" data-car="railcar">🚄 마을 전용 KTX 고속열차</button>
             <button class="time-btn" data-car="limousine">🎩🚘 시장님 리무진</button>
             <button class="time-btn" data-car="policecar">🚓⚡ 람보르기니 레부엘토 경찰차</button>
             <button class="time-btn" data-car="policebike">🏍️👮 경찰 오토바이</button>
@@ -546,7 +546,17 @@
       </div>
     </div>
 
-    <!-- 📱 Mobile Multi-Touch Driving, Flight & Sans Controls (Auto-shown on touch/mobile or via [📱 터치] toggle) -->
+    <!-- 👆 Floating Full-Screen Touch Slide Gesture Ring (Slide Up=Gas, Down=Rev, Left/Right=Steer, Far Up=Nitro!) -->
+    <div id="touch-gesture-ring" class="touch-gesture-ring hidden" aria-hidden="true">
+      <span class="gesture-arrow ga-up">▲</span>
+      <span class="gesture-arrow ga-down">▼</span>
+      <span class="gesture-arrow ga-left">◀</span>
+      <span class="gesture-arrow ga-right">▶</span>
+      <div id="touch-gesture-puck" class="touch-gesture-puck"></div>
+      <div id="touch-gesture-label" class="touch-gesture-label">SLIDE</div>
+    </div>
+
+    <!-- 📱 Mobile Multi-Touch Driving, Flight & Sans Controls (Auto-shown on touch/mobile or via [📱 제스처/버튼] toggle) -->
     <div id="mobile-controls" class="mobile-controls hidden" aria-label="모바일 터치 조작판">
       <!-- Left Side: Steering / Turning Pad + Special Action Keys -->
       <div class="touch-zone touch-left">
