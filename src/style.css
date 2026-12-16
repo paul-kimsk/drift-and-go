@@ -1022,3 +1022,283 @@ kbd {
   padding: 2px 8px;
   border-radius: 6px;
 }
+
+/* ==================== 📱 MOBILE MULTI-TOUCH CONTROLS & RESPONSIVE HUD ==================== */
+html, body, #game-container, #game-canvas {
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  overscroll-behavior: none;
+}
+
+.start-card, .shop-card, .quick-actions {
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.mobile-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+.mobile-controls.hidden {
+  display: none !important;
+}
+
+.touch-zone {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  touch-action: none;
+}
+
+.touch-left {
+  align-items: flex-start;
+}
+
+.touch-right {
+  align-items: flex-end;
+}
+
+.touch-skill-row,
+.touch-action-row,
+.touch-pedal-row,
+.touch-steer-pad {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  touch-action: none;
+}
+
+.touch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  background: rgba(10, 15, 30, 0.62);
+  color: #f8fafc;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+  touch-action: none;
+  cursor: pointer;
+  transition: transform 0.06s ease, background 0.08s ease, border-color 0.08s ease;
+}
+
+.touch-btn.active {
+  transform: scale(0.93);
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.42);
+}
+
+.touch-steer-btn {
+  width: 78px;
+  height: 78px;
+  font-size: 28px;
+  border-radius: 22px;
+}
+
+.touch-gas-btn {
+  width: 88px;
+  height: 92px;
+  font-size: 16px;
+  background: rgba(22, 163, 74, 0.56);
+  border-color: rgba(74, 222, 128, 0.72);
+}
+
+.touch-gas-btn.active {
+  background: rgba(34, 197, 94, 0.85);
+  border-color: #bbf7d0;
+}
+
+.touch-rev-btn {
+  width: 74px;
+  height: 76px;
+  font-size: 14px;
+  background: rgba(220, 38, 38, 0.52);
+  border-color: rgba(248, 113, 113, 0.72);
+}
+
+.touch-rev-btn.active {
+  background: rgba(239, 68, 68, 0.85);
+  border-color: #fecaca;
+}
+
+.touch-nitro-btn {
+  width: 78px;
+  height: 50px;
+  font-size: 12px;
+  border-radius: 14px;
+  background: rgba(2, 132, 199, 0.58);
+  border-color: rgba(56, 189, 248, 0.78);
+}
+
+.touch-nitro-btn.active {
+  background: rgba(14, 165, 233, 0.9);
+  border-color: #e0f2fe;
+}
+
+.touch-space-btn {
+  width: 84px;
+  height: 50px;
+  font-size: 11.5px;
+  line-height: 1.1;
+  border-radius: 14px;
+  background: rgba(217, 119, 6, 0.58);
+  border-color: rgba(250, 204, 21, 0.78);
+}
+
+.touch-space-btn small {
+  font-size: 9px;
+  opacity: 0.9;
+  font-weight: 800;
+}
+
+.touch-space-btn.active {
+  background: rgba(245, 158, 11, 0.9);
+  border-color: #fef08a;
+}
+
+.touch-mini-btn {
+  min-width: 44px;
+  height: 38px;
+  padding: 0 9px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: rgba(15, 23, 42, 0.66);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 800;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  touch-action: none;
+  cursor: pointer;
+}
+
+.touch-mini-btn.active {
+  transform: scale(0.92);
+  background: rgba(56, 189, 248, 0.55);
+  border-color: #7dd3fc;
+}
+
+/* Mobile & Landscape Phone Responsive HUD Adjustments */
+@media (max-width: 960px), (pointer: coarse) {
+  .start-card {
+    width: min(94vw, 680px);
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 18px 14px;
+  }
+
+  .start-card .title {
+    font-size: clamp(28px, 7vw, 44px);
+  }
+
+  .time-btn {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .hud-top-right {
+    max-width: 58vw;
+  }
+
+  .quick-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    max-width: 56vw;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+  }
+
+  .quick-actions::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-chip {
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 6px 9px;
+    font-size: 11px;
+  }
+
+  .minimap-wrap {
+    width: 108px;
+    padding: 4px;
+  }
+
+  #minimap-canvas {
+    width: 98px;
+    height: 98px;
+  }
+
+  .hud-bottom-left {
+    display: none;
+  }
+
+  .hud-bottom-right {
+    bottom: auto;
+    top: 66px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%) scale(0.74);
+    transform-origin: top center;
+    pointer-events: none;
+  }
+
+  .road-sign {
+    transform: scale(0.84);
+    transform-origin: top left;
+  }
+
+  .score-panel {
+    transform: scale(0.82);
+    transform-origin: top left;
+  }
+}
+
+@media (max-width: 540px) {
+  .touch-steer-btn {
+    width: 66px;
+    height: 66px;
+    font-size: 24px;
+  }
+
+  .touch-gas-btn {
+    width: 74px;
+    height: 80px;
+    font-size: 14px;
+  }
+
+  .touch-rev-btn {
+    width: 64px;
+    height: 66px;
+    font-size: 12px;
+  }
+
+  .touch-nitro-btn,
+  .touch-space-btn {
+    width: 68px;
+    height: 44px;
+    font-size: 10.5px;
+  }
+
+  .touch-mini-btn {
+    min-width: 36px;
+    height: 34px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+}

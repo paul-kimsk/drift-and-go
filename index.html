@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="description" content="Drift and Go — Three.js 기반 3D 오픈월드 드라이빙 & 샌드박스 게임 (23개 월드, 46종 차량, 7종 전투기, F1 서킷, 드래그 서킷, 스키장, 우리집)" />
   <meta property="og:title" content="Drift and Go — 3D 오픈월드 레이싱 & 샌드박스" />
   <meta property="og:description" content="23개 오픈월드 맵, 46종 차량, 7종 전투기, F1 그랑프리 서킷 & 피트스톱, 샌즈 도보 모드를 브라우저에서 바로 플레이하세요!" />
@@ -256,6 +256,7 @@
           <button id="btn-cam" class="hud-chip" title="카메라 (C)">📷</button>
           <button id="btn-repair" class="hud-chip" title="수리 (R)">🔧</button>
           <button id="btn-mute" class="hud-chip" title="소리 켜기/끄기 (U)">🔊</button>
+          <button id="btn-touch-toggle" class="hud-chip" title="모바일 터치 조작판 켜기/끄기">📱 터치</button>
         </div>
         <div class="minimap-wrap">
           <canvas id="minimap-canvas" width="168" height="168"></canvas>
@@ -545,6 +546,37 @@
       </div>
     </div>
 
+    <!-- 📱 Mobile Multi-Touch Driving, Flight & Sans Controls (Auto-shown on touch/mobile or via [📱 터치] toggle) -->
+    <div id="mobile-controls" class="mobile-controls hidden" aria-label="모바일 터치 조작판">
+      <!-- Left Side: Steering / Turning Pad + Special Action Keys -->
+      <div class="touch-zone touch-left">
+        <div class="touch-skill-row">
+          <button class="touch-mini-btn" data-key="Digit7" title="제트엔진 / 등산모드 [7]">✈️ 7</button>
+          <button class="touch-mini-btn" data-key="Digit8" title="점프 / 매연방출 [8]">⬆️ 8</button>
+          <button class="touch-mini-btn" data-key="Digit9" title="낙하산 / 매연저장 [9]">🪂 9</button>
+          <button class="touch-mini-btn" data-key="Digit2" title="앉기 / 윌리 [2]">🪑 2</button>
+          <button class="touch-mini-btn" data-key="Digit3" title="먹기 / 스키 [3]">🍣 3</button>
+        </div>
+        <div id="touch-steer-pad" class="touch-steer-pad">
+          <button id="touch-left" class="touch-btn touch-steer-btn" data-hold="left" aria-label="왼쪽">◀</button>
+          <button id="touch-right" class="touch-btn touch-steer-btn" data-hold="right" aria-label="오른쪽">▶</button>
+        </div>
+      </div>
+
+      <!-- Right Side: Nitro, Space (Brake/Drift/Jump/Fly Up), Down (Fly Down), Reverse & Gas Pedals -->
+      <div class="touch-zone touch-right">
+        <div class="touch-action-row">
+          <button id="touch-flydown" class="touch-mini-btn touch-down-btn" data-hold="flyDown" data-key="KeyE">⬇️ E</button>
+          <button id="touch-nitro" class="touch-btn touch-nitro-btn" data-hold="boost">🔥 NITRO</button>
+          <button id="touch-space" class="touch-btn touch-space-btn" data-hold="handbrake" data-key="Space">⚡ BRAKE<small>JUMP / UP</small></button>
+        </div>
+        <div class="touch-pedal-row">
+          <button id="touch-rev" class="touch-btn touch-rev-btn" data-hold="down">▼ REV</button>
+          <button id="touch-gas" class="touch-btn touch-gas-btn" data-hold="up">▲ GAS</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 🎒 Sans & Driver Inventory Modal ([9+0] simultaneously!) -->
     <div id="inventory-modal" class="shop-modal hidden">
       <div class="shop-card">
@@ -561,6 +593,6 @@
     </div>
   </div>
 
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>

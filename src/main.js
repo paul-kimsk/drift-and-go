@@ -7848,4 +7848,142 @@ updateCarUI();
 updateDamageHUD();
 updateFuelHUD();
 updateCoinHUD();
+
+// ==================== 📱 MOBILE MULTI-TOUCH CONTROLS & VIRTUAL STEERING PAD ====================
+(function setupMobileTouchControls() {
+  const elMobileControls = document.getElementById('mobile-controls');
+  const btnTouchToggle = document.getElementById('btn-touch-toggle');
+  const steerPad = document.getElementById('touch-steer-pad');
+  const btnTouchLeft = document.getElementById('touch-left');
+  const btnTouchRight = document.getElementById('touch-right');
+  if (!elMobileControls) return;
+
+  const isTouchDevice =
+    'ontouchstart' in window ||
+    (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
+    window.matchMedia('(pointer: coarse)').matches ||
+    window.innerWidth <= 960;
+
+  let touchUIEnabled = isTouchDevice;
+
+  function syncTouchVisibility() {
+    const showNow = touchUIEnabled && gameStarted;
+    elMobileControls.classList.toggle('hidden', !showNow);
+    if (btnTouchToggle) {
+      btnTouchToggle.classList.toggle('active', touchUIEnabled);
+      btnTouchToggle.textContent = touchUIEnabled ? '📱 터치 ON' : '📱 터치';
+    }
+  }
+
+  if (btnTouchToggle) {
+    btnTouchToggle.addEventListener('click', () => {
+      touchUIEnabled = !touchUIEnabled;
+      syncTouchVisibility();
+    });
+  }
+
+  // Unlock Web Audio cleanly on the very first touch on iOS Safari / Android Chrome!
+  const unlockMobileAudio = () => {
+    try {
+      audio.init();
+    } catch (_) {}
+  };
+  window.addEventListener('pointerdown', unlockMobileAudio, { once: true, passive: true });
+  window.addEventListener('touchstart', unlockMobileAudio, { once: true, passive: true });
+
+  // Multi-touch slide steering on the left ◀ / ▶ pad (slide your left thumb left/right smoothly without lifting!)
+  if (steerPad && btnTouchLeft && btnTouchRight) {
+    let steerPointerId = null;
+    const applySteerFromClientX = (clientX) => {
+      const rect = steerPad.getBoundingClientRect();
+      const mid = rect.left + rect.width * 0.5;
+      const dead = rect.width * 0.06;
+      const goLeft = clientX < mid - dead;
+      const goRight = clientX > mid + dead;
+      input.left = goLeft;
+      input.right = goRight;
+      btnTouchLeft.classList.toggle('active', goLeft);
+      btnTouchRight.classList.toggle('active', goRight);
+    };
+    const clearSteer = () => {
+      steerPointerId = null;
+      input.left = false;
+      input.right = false;
+      btnTouchLeft.classList.remove('active');
+      btnTouchRight.classList.remove('active');
+    };
+
+    steerPad.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      unlockMobileAudio();
+      steerPointerId = e.pointerId;
+      try { steerPad.setPointerCapture(e.pointerId); } catch (_) {}
+      applySteerFromClientX(e.clientX);
+    });
+    steerPad.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== steerPointerId) return;
+      e.preventDefault();
+      applySteerFromClientX(e.clientX);
+    });
+    steerPad.addEventListener('pointerup', (e) => {
+      if (e.pointerId === steerPointerId) clearSteer();
+    });
+    steerPad.addEventListener('pointercancel', (e) => {
+      if (e.pointerId === steerPointerId) clearSteer();
+    });
+    steerPad.addEventListener('lostpointercapture', clearSteer);
+  }
+
+  // Bind all multi-touch hold pedals (GAS, REV, NITRO, SPACE, E) & special key triggers ([7], [8], [9], [2], [3])!
+  const holdPointers = new Map();
+  elMobileControls.querySelectorAll('button[data-hold], button[data-key]').forEach((btn) => {
+    const holdProp = btn.dataset.hold;
+    const keyCode = btn.dataset.key;
+    if (holdProp === 'left' || holdProp === 'right') return; // Handled by smooth slide steerPad above
+
+    const pressStart = (e) => {
+      e.preventDefault();
+      unlockMobileAudio();
+      if (holdPointers.has(btn)) return;
+      holdPointers.set(btn, e.pointerId);
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+      btn.classList.add('active');
+      if (holdProp) input[holdProp] = true;
+      if (keyCode) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code: keyCode, bubbles: true }));
+      }
+    };
+
+    const pressEnd = (e) => {
+      const activeId = holdPointers.get(btn);
+      if (activeId === undefined) return;
+      if (e && e.pointerId !== undefined && e.pointerId !== activeId) return;
+      holdPointers.delete(btn);
+      btn.classList.remove('active');
+      if (holdProp) input[holdProp] = false;
+      if (keyCode) {
+        window.dispatchEvent(new KeyboardEvent('keyup', { code: keyCode, bubbles: true }));
+      }
+    };
+
+    btn.addEventListener('pointerdown', pressStart);
+    btn.addEventListener('pointerup', pressEnd);
+    btn.addEventListener('pointercancel', pressEnd);
+    btn.addEventListener('lostpointercapture', () => pressEnd());
+  });
+
+  // Sync mobile touch overlay cleanly whenever game starts or screen resizes!
+  const btnStartRef = document.getElementById('start-btn');
+  if (btnStartRef) {
+    btnStartRef.addEventListener('click', () => {
+      setTimeout(syncTouchVisibility, 20);
+    });
+  }
+  window.addEventListener('resize', () => {
+    if (window.innerWidth <= 960) touchUIEnabled = true;
+    syncTouchVisibility();
+  });
+  syncTouchVisibility();
+})();
+
 animate();
