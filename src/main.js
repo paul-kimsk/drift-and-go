@@ -4163,9 +4163,15 @@ function selectCar(carId, keepCustomColor = false) {
   }
   if (carId === 'railcar' && activeWorld !== 'village') {
     switchWorld('village', false);
+    document.querySelectorAll('#map-buttons .time-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.map === 'village');
+    });
   }
   activeCarIdx = Math.max(0, carOrder.indexOf(carId));
   carModel.setCarType(carId, keepCustomColor);
+  if (typeof villageMap.setAutoTrainVisible === 'function') {
+    villageMap.setAutoTrainVisible(carId !== 'railcar');
+  }
   const canKeepSiren = carId === 'railcube' || carId === 'policecar' || carId === 'policebike' || carId === 'policeplane';
   if (!canKeepSiren && policeSirenOn) {
     policeSirenOn = false;
@@ -4174,6 +4180,9 @@ function selectCar(carId, keepCustomColor = false) {
   physics.flying = false;
   physics.nitro = 100;
   if (carId === 'railcar') {
+    if (typeof villageMap._updateEndlessRailChunks === 'function') {
+      villageMap._updateEndlessRailChunks(0, 0);
+    }
     physics.pos.set(0, 14.66, 148.0);
     physics.yaw = Math.PI / 2;
     physics.vel.set(0, 0, 0);
@@ -4244,6 +4253,7 @@ function switchWorld(target, preserveSpeed = true) {
   if (carModel && carModel.carType === 'railcar' && target !== 'village') {
     activeCarIdx = Math.max(0, carOrder.indexOf('cybermonster'));
     carModel.setCarType('cybermonster', false);
+    if (typeof villageMap.setAutoTrainVisible === 'function') villageMap.setAutoTrainVisible(true);
     updateCarUI();
     if (gameStarted) {
       showToast('🚆 철도 레일카는 초대형 마을 철로 전용이라 다른 맵에서는 일반 차량으로 전환됩니다!');
@@ -5830,7 +5840,7 @@ function updateCamera(dt, elapsed) {
       : isMegaTitan
         ? (physics.boosting ? 42 : 35)
         : isKtxTrain
-          ? (physics.boosting ? 23.5 : 21.0)
+          ? (physics.boosting ? 20.5 : 18.5)
           : isGoldCube
             ? (physics.boosting ? 9.0 : 7.8)
             : isMech
@@ -5842,15 +5852,16 @@ function updateCamera(dt, elapsed) {
                   : physics.airborne
                     ? 9.2
                     : 7.4;
-    const height = physics.jetMode ? 4.8 : isMegaTitan ? 17.5 : isKtxTrain ? 5.6 : isGoldCube ? 2.8 : isMech ? 4.55 : physics.flying ? 3.8 : physics.airborne ? 3.4 : 2.85;
+    const height = physics.jetMode ? 4.8 : isMegaTitan ? 17.5 : isKtxTrain ? 4.2 : isGoldCube ? 2.8 : isMech ? 4.55 : physics.flying ? 3.8 : physics.airborne ? 3.4 : 2.85;
     targetPos.copy(physics.pos).addScaledVector(chaseDir, -dist);
     targetPos.y = physics.pos.y + height;
-    targetLook.copy(physics.pos).addScaledVector(fwd, physics.jetMode ? 12.0 : isMegaTitan ? 16.0 : isKtxTrain ? 8.0 : isGoldCube ? 4.5 : isMech ? 10.0 : 7.0);
+    targetLook.copy(physics.pos).addScaledVector(fwd, physics.jetMode ? 12.0 : isMegaTitan ? 16.0 : isKtxTrain ? 10.0 : isGoldCube ? 4.5 : isMech ? 10.0 : 7.0);
     targetLook.y = physics.pos.y + (physics.jetMode ? 1.5 : isMegaTitan ? 9.2 : isKtxTrain ? 2.0 : isGoldCube ? 1.15 : isMech ? 3.1 : 1.15);
     targetFov = 64 + Math.min(16, physics.speed * 0.12) + (physics.boosting || physics.flying ? 12 : 0);
   } else if (mode === 'hood') {
     const isMegaTitan = carModel.carType === 'megamonster' && !physics.jetMode;
     const isGoldCube = carModel.carType === 'onewheelcube' && !physics.jetMode;
+    const isKtxTrain = carModel.carType === 'railcar' && !physics.jetMode;
     if (isGoldCube) {
       // 🟨 Character's Driver View INSIDE the higher 2m×2m×2m Gold Cube: rock-steady view over the spinning single wheel!
       targetPos.copy(physics.pos).addScaledVector(fwd, -0.78);
@@ -5858,6 +5869,13 @@ function updateCamera(dt, elapsed) {
       targetLook.copy(physics.pos).addScaledVector(fwd, 4.5);
       targetLook.y = physics.pos.y + 0.42;
       targetFov = 84;
+    } else if (isKtxTrain) {
+      // 🚄 KTX Engineer Front Cab View cleanly ahead of the aerodynamic bullet nose!
+      targetPos.copy(physics.pos).addScaledVector(fwd, 5.6);
+      targetPos.y = physics.pos.y + 2.65;
+      targetLook.copy(physics.pos).addScaledVector(fwd, 48);
+      targetLook.y = physics.pos.y + 1.8;
+      targetFov = 74;
     } else {
       targetPos.copy(physics.pos).addScaledVector(fwd, isMegaTitan ? 3.8 : 0.75);
       targetPos.y = physics.pos.y + (isMegaTitan ? 14.5 : 1.48);
@@ -5867,10 +5885,11 @@ function updateCamera(dt, elapsed) {
     }
   } else {
     const isMegaTitan = carModel.carType === 'megamonster' && !physics.jetMode;
-    targetPos.copy(physics.pos).addScaledVector(chaseDir, isMegaTitan ? -48 : -11.5).addScaledVector(right, physics.lateralSpeed * 0.08);
-    targetPos.y = physics.pos.y + (isMegaTitan ? 24 : 5.2);
-    targetLook.copy(physics.pos).addScaledVector(fwd, isMegaTitan ? 14 : 5.5);
-    targetLook.y = physics.pos.y + (isMegaTitan ? 7.5 : 1.0);
+    const isKtxTrain = carModel.carType === 'railcar' && !physics.jetMode;
+    targetPos.copy(physics.pos).addScaledVector(chaseDir, isMegaTitan ? -48 : isKtxTrain ? -22 : -11.5).addScaledVector(right, isKtxTrain ? 0 : physics.lateralSpeed * 0.08);
+    targetPos.y = physics.pos.y + (isMegaTitan ? 24 : isKtxTrain ? 4.4 : 5.2);
+    targetLook.copy(physics.pos).addScaledVector(fwd, isMegaTitan ? 14 : isKtxTrain ? 12 : 5.5);
+    targetLook.y = physics.pos.y + (isMegaTitan ? 7.5 : isKtxTrain ? 1.8 : 1.0);
     targetFov = 60 + (physics.boosting ? 9 : 0);
   }
 
@@ -6195,7 +6214,7 @@ function animate() {
       const events = physics.update(dt, input);
       if (!physics.flying && !physics.jetMode) {
         let hitSolid = false;
-        if (activeWorld === 'village' && typeof villageMap.resolveRailRampCollision === 'function') {
+        if (activeWorld === 'village' && carModel.carType !== 'railcar' && typeof villageMap.resolveRailRampCollision === 'function') {
           if (villageMap.resolveRailRampCollision(physics.pos, prevCarX, prevCarZ, 1.8)) {
             physics.vel.x *= -0.15;
             hitSolid = true;

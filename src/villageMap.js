@@ -2898,6 +2898,13 @@ export class VillageMap {
     this._updateAutonomousTrain(0.016, 0);
   }
 
+  setAutoTrainVisible(visible) {
+    if (!this.autoTrain || !this.autoTrain.cars) return;
+    for (const car of this.autoTrain.cars) {
+      car.visible = visible;
+    }
+  }
+
   _updateAutonomousTrain(dt, elapsed, playerPos = null) {
     const tr = this.autoTrain;
     if (!tr || !tr.cars || tr.cars.length === 0) return;
