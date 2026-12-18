@@ -178,11 +178,11 @@ export const CAR_SPECS = {
     defaultColor: '#cbd5e1', // Brushed Stainless Steel Exoskeleton!
     canFly: false,
     isArmored: true,
-    topSpeedNormal: 76,  // ~274 km/h beastly electric torque
-    topSpeedBoost: 105,  // ~378 km/h rocket monster boost!
-    accelPower: 46,
-    gears: 5,
-    gearMaxSpeeds: [0, 20, 38, 58, 80, 105],
+    topSpeedNormal: 86,  // ~310 km/h beastly electric torque
+    topSpeedBoost: 122,  // ~440 km/h rocket monster boost!
+    accelPower: 68,
+    gears: 6,
+    gearMaxSpeeds: [0, 20, 40, 62, 84, 104, 122],
   },
   megamonster: {
     id: 'megamonster',
@@ -191,11 +191,11 @@ export const CAR_SPECS = {
     defaultColor: '#0b0f19', // Sleek Jet Black with Blazing Side Flames!
     canFly: false,
     isArmored: true,
-    topSpeedNormal: 86,
-    topSpeedBoost: 122,
-    accelPower: 52,
+    topSpeedNormal: 92,
+    topSpeedBoost: 132,
+    accelPower: 72,
     gears: 6,
-    gearMaxSpeeds: [0, 20, 40, 62, 84, 104, 122],
+    gearMaxSpeeds: [0, 22, 44, 68, 92, 112, 132],
   },
   customcube: {
     id: 'customcube',
@@ -204,11 +204,11 @@ export const CAR_SPECS = {
     defaultColor: '#0b0f19', // Jet-Black & Flame 2x2x3 Cube Frame + 8 Monster Bus Wheels + Colossal Shotgun!
     canFly: false,
     isArmored: true,
-    topSpeedNormal: 90,
-    topSpeedBoost: 128,
-    accelPower: 56,
+    topSpeedNormal: 94,
+    topSpeedBoost: 135,
+    accelPower: 74,
     gears: 6,
-    gearMaxSpeeds: [0, 22, 44, 66, 88, 108, 128],
+    gearMaxSpeeds: [0, 24, 48, 72, 96, 116, 135],
   },
   militarycube: {
     id: 'militarycube',
@@ -217,11 +217,11 @@ export const CAR_SPECS = {
     defaultColor: '#4b5b3a', // Tactical Military Olive-Drab Camo — No Flames, Conveyor-Belt Tank Treads!
     canFly: false,
     isArmored: true,
-    topSpeedNormal: 88,
-    topSpeedBoost: 126,
-    accelPower: 56,
+    topSpeedNormal: 92,
+    topSpeedBoost: 132,
+    accelPower: 72,
     gears: 6,
-    gearMaxSpeeds: [0, 22, 44, 66, 88, 108, 126],
+    gearMaxSpeeds: [0, 22, 44, 68, 92, 112, 132],
   },
   railcube: {
     id: 'railcube',
@@ -256,11 +256,11 @@ export const CAR_SPECS = {
     defaultColor: '#2563eb',
     canFly: false,
     isArmored: true,
-    topSpeedNormal: 78,
-    topSpeedBoost: 112,
-    accelPower: 62,
+    topSpeedNormal: 86,
+    topSpeedBoost: 124,
+    accelPower: 72,
     gears: 6,
-    gearMaxSpeeds: [0, 18, 38, 58, 78, 96, 112],
+    gearMaxSpeeds: [0, 20, 42, 64, 86, 106, 124],
   },
   rectcar: {
     id: 'rectcar',
@@ -274,6 +274,20 @@ export const CAR_SPECS = {
     accelPower: 58,
     gears: 6,
     gearMaxSpeeds: [0, 18, 36, 56, 76, 94, 108],
+  },
+  monsterbike: {
+    id: 'monsterbike',
+    nameKr: '🌈🏍️ 틸팅 렉탱글 몬스터 바이크 (2륜·무지개)',
+    nameEn: 'TILTING RECTANGLE MONSTER BIKE • 2x MONSTER WHEELS & RAINBOW LED',
+    defaultColor: '#0f172a',
+    canFly: false,
+    isBike: true,
+    isArmored: true,
+    topSpeedNormal: 92,
+    topSpeedBoost: 132,
+    accelPower: 76,
+    gears: 6,
+    gearMaxSpeeds: [0, 22, 46, 70, 94, 114, 132],
   },
   thrustssc: {
     id: 'thrustssc',
@@ -655,11 +669,11 @@ export const CAR_SPECS = {
     defaultColor: '#0284c7', // Alpine Expedition Cobalt Blue!
     canFly: false,
     isArmored: true,
-    topSpeedNormal: 88,
-    topSpeedBoost: 126,
-    accelPower: 62,
+    topSpeedNormal: 92,
+    topSpeedBoost: 132,
+    accelPower: 72,
     gears: 6,
-    gearMaxSpeeds: [0, 20, 40, 60, 82, 104, 126],
+    gearMaxSpeeds: [0, 22, 44, 68, 92, 112, 132],
   },
   citybus: {
     id: 'citybus',
@@ -910,6 +924,12 @@ export class SportsCarModel {
     this._prevSpeedForSusp = 0;
     this.rectSuspGroup = null;
     this.rectSuspLinks = [];
+    this.monsterBikeWheelTiltGroup = null;
+    this.monsterBikeHandlebar = null;
+    this.monsterBikeServoHorn = null;
+    this.monsterBikeTiltPistons = [];
+    this.rainbowLightMats = [];
+    this.rainbowRimMats = [];
 
     this._buildCurrentCar();
     this._buildDirtAndWaterOverlay();
@@ -926,6 +946,7 @@ export class SportsCarModel {
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
       this.carType === 'rectcar' ||
+      this.carType === 'monsterbike' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
@@ -2062,6 +2083,8 @@ export class SportsCarModel {
       this._buildRectMonsterBody();
     } else if (this.carType === 'rectcar') {
       this._buildRectCarBody();
+    } else if (this.carType === 'monsterbike') {
+      this._buildMonsterBikeBody();
     } else if (this.carType === 'thrustssc') {
       this._buildThrustSSCBody();
     } else if (this.carType === 'solarcar') {
@@ -2695,17 +2718,20 @@ export class SportsCarModel {
     const visorMat = new THREE.MeshBasicMaterial({ color: '#38bdf8' });
     const laserMat = new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.58 });
 
-    // 4 Heavy Axles + Low-Slung Suspension Struts matching the 8-Wheel Blue Monster Bus (z = ±3.15, ±1.05)!
-    [-3.15, -1.05, 1.05, 3.15].forEach((az) => {
-      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 3.6, 10), steelMat);
-      axle.rotation.z = Math.PI / 2;
-      axle.position.set(0, 1.18, az);
-      this.bodyGroup.add(axle);
-      [-1.08, 1.08].forEach((sx) => {
-        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.55, 8), flameMat);
-        strut.position.set(sx, 1.25, az);
-        this.bodyGroup.add(strut);
-      });
+    // 4 Heavy Solid Axles + Live-Connected Flame-Orange Suspension Struts anchored to the 8 Monster Wheels!
+    this._buildMonsterTruckConnectedSuspension({
+      axlesZ: [-3.15, -1.05, 1.05, 3.15],
+      axleY: 1.18,
+      axleLen: 3.68,
+      axleRadius: 0.16,
+      diffRadius: 0.25,
+      shockX: 1.18,
+      bodyShockX: 1.04,
+      bodyShockY: 1.72,
+      shockRadius: 0.105,
+      coilColor: '#f97316',
+      include4Link: false,
+      includePanhard: false,
     });
 
     // Low-Slung Armored Underbody Chassis Rail sitting right between the 8 tires!
@@ -4158,18 +4184,25 @@ export class SportsCarModel {
     const hlMat = new THREE.MeshStandardMaterial({ color: '#fef9c3', emissive: '#fef08a', emissiveIntensity: 3.8 });
     const tlMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1e42', emissiveIntensity: 3.5 });
 
-    // Heavy Lifted 8x8 Armored Steel Monster Frame + 8 Orange Coilover Suspension Shocks!
+    // Heavy Lifted 8x8 Armored Steel Monster Frame + Live-Connected Axles & 8 Orange Coil-Over Suspension Shocks!
     const underFrame = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.52, 8.6), darkSteel);
     underFrame.position.set(0, 1.52, 0);
     this.bodyGroup.add(underFrame);
 
-    [3.15, 1.05, -1.05, -3.15].forEach((sz) => {
-      [-1.38, 1.38].forEach((sx) => {
-        const shock = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 1.35, 8), springMat);
-        shock.position.set(sx, 1.72, sz);
-        shock.rotation.z = sx > 0 ? 0.2 : -0.2;
-        this.bodyGroup.add(shock);
-      });
+    this._buildMonsterTruckConnectedSuspension({
+      axlesZ: [3.15, 1.05, -1.05, -3.15],
+      axleY: 1.18,
+      axleLen: 3.68,
+      axleRadius: 0.15,
+      diffRadius: 0.26,
+      shockX: 1.32,
+      bodyShockX: 1.08,
+      bodyShockY: 1.98,
+      shockRadius: 0.11,
+      coilColor: '#f97316',
+      include4Link: false,
+      includePanhard: true,
+      panhardBodyY: 1.66,
     });
 
     // Long Iconic Seoul Blue City Bus Main Body (Lifted High Above All 8 Monster Tires!)
@@ -4508,35 +4541,26 @@ export class SportsCarModel {
     const whiteLedMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 4.5 });
     const redLedMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1e42', emissiveIntensity: 3.8 });
 
-    // Heavy Lifted Steel Monster Chassis & Axles (MASSIVE ground clearance for giant 80" Monster Tires!)
+    // Heavy Lifted Steel Monster Chassis + Live-Connected Solid Axles, Coil-Over Shocks & 4-Link Bars!
     const underFrame = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.45, 4.6), darkSteel);
     underFrame.position.set(0, 1.48, 0);
     this.bodyGroup.add(underFrame);
 
-    // 4 Oversized Soft Pneumatic Air-Suspension Bellows Struts!
-    const airBellowMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.72, metalness: 0.25 });
-    const airCollarMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.55, metalness: 0.65 });
-    [
-      [-1.32, 1.72],
-      [1.32, 1.72],
-      [-1.32, -1.72],
-      [1.32, -1.72],
-    ].forEach(([sx, sz]) => {
-      const airBag = new THREE.Group();
-      airBag.position.set(sx, 1.65, sz);
-      airBag.rotation.z = sx > 0 ? 0.18 : -0.18;
-      // Stacked rubber pneumatic air bellows cushions + cyan air collars
-      for (let b = -1; b <= 1; b++) {
-        const pillow = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.34, 14), airBellowMat);
-        pillow.position.y = b * 0.32;
-        airBag.add(pillow);
-      }
-      [-0.48, 0.48].forEach((cy) => {
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 12), airCollarMat);
-        cap.position.y = cy;
-        airBag.add(cap);
-      });
-      this.bodyGroup.add(airBag);
+    this._buildMonsterTruckConnectedSuspension({
+      axlesZ: [1.88, -1.88],
+      axleY: 1.18,
+      axleLen: 3.52,
+      axleRadius: 0.14,
+      diffRadius: 0.28,
+      shockX: 1.24,
+      bodyShockX: 1.02,
+      bodyShockY: 2.02,
+      shockRadius: 0.115,
+      coilColor: '#38bdf8',
+      include4Link: true,
+      linkBodyY: 1.54,
+      includePanhard: true,
+      panhardBodyY: 1.68,
     });
 
     // Iconic Angular Stainless-Steel Tesla Cybertruck Lower Wedge Body (Lifted High!)
@@ -4643,19 +4667,26 @@ export class SportsCarModel {
     liftGroup.scale.set(3.2, 3.1, 3.2);
     this.bodyGroup.add(liftGroup);
 
-    // Towering Steel Monster Axles & Air-Suspension Pillars connecting the 5x Giant Wheels (y=5.9, x=±5.8, z=±6.6) up to the Titan Pickup Frame!
-    const axleBeamGeo = new THREE.CylinderGeometry(0.45, 0.45, 11.6, 12);
-    axleBeamGeo.rotateZ(Math.PI / 2);
-    [6.6, -6.6].forEach((az) => {
-      const axle = new THREE.Mesh(axleBeamGeo, darkSteel);
-      axle.position.set(0, 5.9, az);
-      this.bodyGroup.add(axle);
-      [-2.8, 2.8].forEach((sx) => {
-        const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 4.2, 10), airCollarMat);
-        strut.position.set(sx, 7.6, az * 0.92);
-        strut.rotation.z = sx > 0 ? -0.18 : 0.18;
-        this.bodyGroup.add(strut);
-      });
+    // Towering Live-Connected Solid Axles, Colossal Flame-Orange Coil-Over Shocks & 4-Link Bars!
+    this._buildMonsterTruckConnectedSuspension({
+      axlesZ: [6.6, -6.6],
+      axleY: 5.9,
+      axleLen: 11.6,
+      axleRadius: 0.45,
+      diffRadius: 0.85,
+      shockX: 3.6,
+      bodyShockX: 2.85,
+      bodyShockY: 8.6,
+      shockRadius: 0.38,
+      coilColor: '#f97316',
+      include4Link: true,
+      linkBodyY: 7.4,
+      linkBodyZ: 1.4,
+      linkAxleX: 2.6,
+      linkBodyX: 2.1,
+      includePanhard: true,
+      panhardBodyY: 7.9,
+      panhardX: 3.2,
     });
 
     // Heavy Lifted Monster Pickup Underframe + 4 Pneumatic Air-Suspension Bellows!
@@ -5503,6 +5534,359 @@ export class SportsCarModel {
         link.mesh.scale.set(1, dist, 1);
       }
     }
+  }
+
+  // ==================== 🔩 UNIVERSAL LIVE-CONNECTED MONSTER TRUCK SUSPENSION ====================
+  _buildMonsterTruckConnectedSuspension(opts) {
+    const {
+      axlesZ = [1.88, -1.88],
+      axleY = 1.18,
+      axleLen = 3.52,
+      axleRadius = 0.14,
+      diffRadius = 0.28,
+      shockX = 1.24,
+      bodyShockX = 1.02,
+      bodyShockY = 2.02,
+      shockRadius = 0.115,
+      coilColor = '#38bdf8',
+      include4Link = true,
+      linkBodyY = 1.54,
+      linkBodyZ = 0.38,
+      linkAxleX = 0.92,
+      linkBodyX = 0.72,
+      includePanhard = true,
+      panhardBodyY = 1.68,
+      panhardX = 1.08,
+    } = opts;
+
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.85, roughness: 0.28 });
+    const armMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.82, roughness: 0.26 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', metalness: 0.96, roughness: 0.1 });
+    const coilMat = new THREE.MeshStandardMaterial({ color: coilColor, emissive: coilColor, emissiveIntensity: 0.28, metalness: 0.55, roughness: 0.22 });
+
+    const sg = new THREE.Group();
+    this.rectSuspGroup = sg;
+    this.rectSuspLinks = [];
+
+    const addLink = (wheelAnchor, bodyAnchor, radius, mat, isCoilOver = false) => {
+      const linkGroup = new THREE.Group();
+      if (isCoilOver) {
+        const rodGeo = new THREE.CylinderGeometry(radius * 0.44, radius * 0.44, 1.0, 10);
+        rodGeo.translate(0, 0.5, 0);
+        const rod = new THREE.Mesh(rodGeo, chromeMat);
+        const tubeGeo = new THREE.CylinderGeometry(radius * 0.88, radius * 0.82, 0.46, 12);
+        tubeGeo.translate(0, 0.77, 0);
+        const tube = new THREE.Mesh(tubeGeo, frameMat);
+        const coilCoreGeo = new THREE.CylinderGeometry(radius * 0.64, radius * 0.64, 0.54, 10);
+        coilCoreGeo.translate(0, 0.47, 0);
+        const coilCore = new THREE.Mesh(coilCoreGeo, coilMat);
+        linkGroup.add(rod, tube, coilCore);
+
+        const ringCount = 6;
+        for (let r = 0; r < ringCount; r++) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.95, radius * 0.22, 8, 16), coilMat);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 0.2 + (r / (ringCount - 1)) * 0.54;
+          linkGroup.add(ring);
+        }
+        const botCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.72, 10, 8), frameMat);
+        const topCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.78, 10, 8), frameMat);
+        topCap.position.y = 1.0;
+        linkGroup.add(botCap, topCap);
+      } else {
+        const barGeo = new THREE.CylinderGeometry(radius, radius, 1.0, 10);
+        barGeo.translate(0, 0.5, 0);
+        const bar = new THREE.Mesh(barGeo, mat);
+        const botJoint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.25, 8, 6), frameMat);
+        const topJoint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.25, 8, 6), frameMat);
+        topJoint.position.y = 1.0;
+        linkGroup.add(bar, botJoint, topJoint);
+      }
+      sg.add(linkGroup);
+      this.rectSuspLinks.push({
+        mesh: linkGroup,
+        wheelAnchor: wheelAnchor.clone(),
+        bodyAnchor: bodyAnchor.clone(),
+      });
+    };
+
+    axlesZ.forEach((wz) => {
+      const sz = wz >= 0 ? 1 : -1;
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(axleRadius, axleRadius, axleLen, 14), frameMat);
+      axle.rotation.z = Math.PI / 2;
+      axle.position.set(0, axleY, wz);
+      const diff = new THREE.Mesh(new THREE.SphereGeometry(diffRadius, 14, 12), frameMat);
+      diff.position.set(0, axleY, wz);
+      sg.add(axle, diff);
+
+      [-1, 1].forEach((sx) => {
+        addLink(
+          new THREE.Vector3(sx * shockX, axleY + axleRadius * 0.3, wz),
+          new THREE.Vector3(sx * bodyShockX, bodyShockY, wz),
+          shockRadius,
+          coilMat,
+          true
+        );
+        if (include4Link) {
+          addLink(
+            new THREE.Vector3(sx * linkAxleX, axleY - axleRadius * 0.45, wz),
+            new THREE.Vector3(sx * linkBodyX, linkBodyY, sz * linkBodyZ),
+            shockRadius * 0.52,
+            armMat,
+            false
+          );
+          addLink(
+            new THREE.Vector3(sx * diffRadius * 0.9, axleY + diffRadius * 0.6, wz),
+            new THREE.Vector3(sx * linkBodyX, linkBodyY + shockRadius * 1.2, sz * (linkBodyZ * 1.5)),
+            shockRadius * 0.44,
+            chromeMat,
+            false
+          );
+        }
+      });
+
+      if (includePanhard) {
+        addLink(
+          new THREE.Vector3(-panhardX, axleY + axleRadius * 0.35, wz),
+          new THREE.Vector3(panhardX * 0.82, panhardBodyY, wz),
+          shockRadius * 0.42,
+          chromeMat,
+          false
+        );
+      }
+    });
+
+    this.root.add(sg);
+    this._updateRectConnectedSuspension();
+  }
+
+  // ==================== 🌈🏍️ TILTING RECTANGLE MONSTER BIKE (2x MONSTER WHEELS · ACTIVE TILT · RAINBOW LEDs) ====================
+  _buildMonsterBikeBody() {
+    const bodyMat = new THREE.MeshPhysicalMaterial({
+      color: '#111827',
+      metalness: 0.58,
+      roughness: 0.16,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+    });
+    const whiteTrimMat = new THREE.MeshPhysicalMaterial({
+      color: '#f8fafc',
+      metalness: 0.22,
+      roughness: 0.16,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+    });
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.85, roughness: 0.28 });
+    const armMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.82, roughness: 0.24 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', metalness: 0.96, roughness: 0.1 });
+    const saddleMat = new THREE.MeshStandardMaterial({ color: '#0b0f19', roughness: 0.82, metalness: 0.08 });
+
+    // 🌈 7-Segment Animated Rainbow Emissive Materials (Continuously Flowing Full Spectrum!)
+    this.rainbowLightMats = [];
+    for (let i = 0; i < 7; i++) {
+      const c = new THREE.Color().setHSL(i / 7, 1.0, 0.54);
+      this.rainbowLightMats.push(
+        new THREE.MeshStandardMaterial({
+          color: c.clone(),
+          emissive: c.clone(),
+          emissiveIntensity: 5.8,
+          roughness: 0.12,
+        })
+      );
+    }
+
+    const g = new THREE.Group();
+
+    // 1. Crisp Bold RECTANGULAR Bike Monolith Body (1.12m W × 1.06m H × 3.74m L) perched above the 2 Giant Monster Wheels!
+    const lowerRect = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.52, 3.74), whiteTrimMat);
+    lowerRect.position.set(0, 1.92, 0);
+    lowerRect.castShadow = true;
+
+    const upperRect = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.52, 3.74), bodyMat);
+    upperRect.position.set(0, 2.46, 0);
+    upperRect.castShadow = true;
+
+    const spineRail = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.16, 3.52), frameMat);
+    spineRail.position.set(0, 1.58, 0);
+    g.add(lowerRect, upperRect, spineRail);
+
+    // 2. Sculpted Top Rider Saddle & Wide Motocross Tilting Handlebars!
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 1.24), saddleMat);
+    saddle.position.set(0, 2.8, -0.35);
+    g.add(saddle);
+
+    const hbPivot = new THREE.Group();
+    hbPivot.position.set(0, 2.82, 1.18);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.34, 10), chromeMat);
+    stem.position.set(0, 0.12, 0);
+    const crossBar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.38, 12), chromeMat);
+    crossBar.rotation.z = Math.PI / 2;
+    crossBar.position.set(0, 0.28, -0.05);
+    [-0.64, 0.64].forEach((gx) => {
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.24, 10), saddleMat);
+      grip.rotation.z = Math.PI / 2;
+      grip.position.set(gx, 0.28, -0.05);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.18), this.rainbowLightMats[gx > 0 ? 4 : 0]);
+      guard.position.set(gx * 1.12, 0.28, 0.05);
+      hbPivot.add(grip, guard);
+    });
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.2), this.rainbowLightMats[3]);
+    dash.position.set(0, 0.24, 0.12);
+    hbPivot.add(stem, crossBar, dash);
+    this.monsterBikeHandlebar = hbPivot;
+    g.add(hbPivot);
+
+    // 3. 🔩 DIRECTLY CONNECTED FRONT MONSTER FORKS (Bolted from Rectangle Body down to Front Monster Wheel Axle z = +1.84, y = 1.18!)
+    const frontAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.22, 12), chromeMat);
+    frontAxle.rotation.z = Math.PI / 2;
+    frontAxle.position.set(0, 1.18, 1.84);
+    const frontClamp = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.18, 0.34), frameMat);
+    frontClamp.position.set(0, 2.52, 1.56);
+    g.add(frontAxle, frontClamp);
+    [-0.54, 0.54].forEach((fx) => {
+      const pTop = new THREE.Vector3(fx, 2.52, 1.56);
+      const pBot = new THREE.Vector3(fx, 1.18, 1.84);
+      const dir = new THREE.Vector3().subVectors(pTop, pBot);
+      const len = dir.length();
+      const forkGroup = new THREE.Group();
+      forkGroup.position.copy(pBot);
+      forkGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      const lowerStanchion = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, len, 12), chromeMat);
+      lowerStanchion.position.y = len * 0.5;
+      const upperTube = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.082, len * 0.52, 12), frameMat);
+      upperTube.position.y = len * 0.74;
+      const forkAccent = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.16, 12), this.rainbowLightMats[fx > 0 ? 4 : 1]);
+      forkAccent.position.y = len * 0.56;
+      forkGroup.add(lowerStanchion, upperTube, forkAccent);
+      g.add(forkGroup);
+    });
+
+    // 4. 🔩 DIRECTLY CONNECTED REAR MONSTER SWINGARM & RAINBOW COIL-OVER MONOSHOCK (Rectangle -> Rear Monster Wheel Axle z = -1.84, y = 1.18!)
+    const rearAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.22, 12), chromeMat);
+    rearAxle.rotation.z = Math.PI / 2;
+    rearAxle.position.set(0, 1.18, -1.84);
+    g.add(rearAxle);
+    [-0.54, 0.54].forEach((rx) => {
+      const pPivot = new THREE.Vector3(rx * 0.88, 1.64, -0.45);
+      const pHub = new THREE.Vector3(rx, 1.18, -1.84);
+      const dir = new THREE.Vector3().subVectors(pPivot, pHub);
+      const len = dir.length();
+      const swingArm = new THREE.Group();
+      swingArm.position.copy(pHub);
+      swingArm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.12, len, 0.2), armMat);
+      beam.position.y = len * 0.5;
+      swingArm.add(beam);
+      g.add(swingArm);
+    });
+    const monoTop = new THREE.Vector3(0, 1.72, -0.78);
+    const monoBot = new THREE.Vector3(0, 1.24, -1.52);
+    const monoDir = new THREE.Vector3().subVectors(monoTop, monoBot);
+    const monoLen = monoDir.length();
+    const monoGroup = new THREE.Group();
+    monoGroup.position.copy(monoBot);
+    monoGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), monoDir.clone().normalize());
+    const monoRod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, monoLen, 10), chromeMat);
+    monoRod.position.y = monoLen * 0.5;
+    monoGroup.add(monoRod);
+    for (let r = 0; r < 6; r++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.026, 8, 16), this.rainbowLightMats[r % 7]);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = monoLen * (0.2 + (r / 5) * 0.6);
+      monoGroup.add(ring);
+    }
+    g.add(monoGroup);
+
+    // 5. ⚙️ PROBO LEVEL 7 SMART TILTING SERVO MOTOR & HYDRAULIC STABILIZER LINKAGES under the Rectangle!
+    const servoHousing = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.34, 0.56), new THREE.MeshStandardMaterial({ color: '#1d4ed8', metalness: 0.55, roughness: 0.28 }));
+    servoHousing.position.set(0, 1.46, 0.42);
+    const servoCap = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.6), frameMat);
+    servoCap.position.set(0, 1.62, 0.42);
+    const servoHornPivot = new THREE.Group();
+    servoHornPivot.position.set(0, 1.42, 0.72);
+    const servoDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16), chromeMat);
+    servoDisc.rotation.x = Math.PI / 2;
+    const servoArm = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.1, 0.08), chromeMat);
+    servoHornPivot.add(servoDisc, servoArm);
+    this.monsterBikeServoHorn = servoHornPivot;
+    g.add(servoHousing, servoCap, servoHornPivot);
+
+    // Probo Technic L-Bracket Side Trusses with Bolt Heads bolted along the Rectangle edges!
+    [-0.57, 0.57].forEach((bx) => {
+      const technicBar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 3.68), frameMat);
+      technicBar.position.set(bx, 1.72, 0);
+      g.add(technicBar);
+      for (let bz = -1.6; bz <= 1.61; bz += 0.4) {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.07, 8), chromeMat);
+        bolt.rotation.z = Math.PI / 2;
+        bolt.position.set(bx, 1.72, bz);
+        g.add(bolt);
+      }
+    });
+
+    this.monsterBikeTiltPistons = [];
+    [-0.42, 0.42].forEach((px, idx) => {
+      const pistonGroup = new THREE.Group();
+      pistonGroup.position.set(px, 1.56, 0.18);
+      const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.44, 12), frameMat);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.55, 10), chromeMat);
+      rod.position.y = -0.22;
+      const glowBand = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.1, 12), this.rainbowLightMats[idx === 0 ? 0 : 4]);
+      pistonGroup.add(housing, rod, glowBand);
+      g.add(pistonGroup);
+      this.monsterBikeTiltPistons.push({ group: pistonGroup, rod, side: px > 0 ? 1 : -1 });
+    });
+
+    // 6. 🌈 FULL VIBRANT RAINBOW LED LIGHT BARS (Front + Both Sides + Top Edges + Rear!)
+    const segCount = 7;
+    const frontBezel = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.34, 0.07), frameMat);
+    frontBezel.position.set(0, 2.22, 1.88);
+    g.add(frontBezel);
+    const fSegW = 0.96 / segCount;
+    for (let i = 0; i < segCount; i++) {
+      const x = -0.48 + (i + 0.5) * fSegW;
+      const fLed = new THREE.Mesh(new THREE.BoxGeometry(fSegW - 0.012, 0.2, 0.07), this.rainbowLightMats[i]);
+      fLed.position.set(x, 2.22, 1.92);
+      g.add(fLed);
+    }
+
+    const rearBezel = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.34, 0.07), frameMat);
+    rearBezel.position.set(0, 2.22, -1.88);
+    g.add(rearBezel);
+    for (let i = 0; i < segCount; i++) {
+      const x = -0.48 + (i + 0.5) * fSegW;
+      const rLed = new THREE.Mesh(new THREE.BoxGeometry(fSegW - 0.012, 0.2, 0.07), this.rainbowLightMats[(segCount - 1 - i) % segCount]);
+      rLed.position.set(x, 2.22, -1.92);
+      g.add(rLed);
+    }
+
+    const sSegL = 3.56 / segCount;
+    [-0.58, 0.58].forEach((sx) => {
+      for (let i = 0; i < segCount; i++) {
+        const z = 1.78 - (i + 0.5) * sSegL;
+        const sideLed = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, sSegL - 0.02), this.rainbowLightMats[i]);
+        sideLed.position.set(sx, 2.19, z);
+        const topLed = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.055, sSegL - 0.02), this.rainbowLightMats[(i + 2) % segCount]);
+        topLed.position.set(sx * 0.92, 2.74, z);
+        g.add(sideLed, topLed);
+      }
+    });
+
+    // 7. 💨 Twin Chrome Rear Exhaust Cannons tucked under the rear of the Rectangle!
+    const boreMat = new THREE.MeshBasicMaterial({ color: '#090d16' });
+    const pipeGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.46, 14);
+    pipeGeo.rotateX(Math.PI / 2);
+    const boreGeo = new THREE.CylinderGeometry(0.062, 0.062, 0.08, 12);
+    boreGeo.rotateX(Math.PI / 2);
+    [-0.34, 0.34].forEach((ex) => {
+      const pipe = new THREE.Mesh(pipeGeo, chromeMat);
+      pipe.position.set(ex, 1.66, -1.98);
+      const bore = new THREE.Mesh(boreGeo, boreMat);
+      bore.position.set(ex, 1.66, -2.2);
+      g.add(pipe, bore);
+    });
+
+    this.bodyGroup.add(g);
   }
 
   // ==================== 🚀🔥 THRUST SSC — WORLD FASTEST LAND VEHICLE (1,228 KM/H · MACH 1.02 TWIN-JET CAR) ====================
@@ -8011,11 +8395,12 @@ export class SportsCarModel {
       this.carType === 'motorcycle' ||
       this.carType === 'dirtbike' ||
       this.carType === 'policebike' ||
-      this.carType === 'yamaha';
+      this.carType === 'yamaha' ||
+      this.carType === 'monsterbike';
 
     const tireRadius = isMegaWheel
       ? 5.9 // EXACT 5x the current monster truck wheel radius (1.18 * 5 = 5.9m -> 11.8m TALL TIRES!)
-      : isMonster
+      : isMonster || this.carType === 'monsterbike'
         ? 1.18
         : isDump
           ? 0.66
@@ -8036,6 +8421,8 @@ export class SportsCarModel {
                   : 0.4;
     const tireWidth = isMegaWheel
       ? 3.2 // Colossal wide 5x monster treads!
+      : this.carType === 'monsterbike'
+        ? 0.78 // Chunky Giant Monster Bike Tires!
       : isMonster
         ? 0.94
         : isDragRacer
@@ -8078,8 +8465,8 @@ export class SportsCarModel {
 
     let configs;
     if (isBike) {
-      const zF = this.carType === 'dirtbike' ? 1.24 : 1.16;
-      const zR = this.carType === 'dirtbike' ? -1.16 : -1.08;
+      const zF = this.carType === 'monsterbike' ? 1.84 : this.carType === 'dirtbike' ? 1.24 : 1.16;
+      const zR = this.carType === 'monsterbike' ? -1.84 : this.carType === 'dirtbike' ? -1.16 : -1.08;
       // 2 real centerline wheels (plus 2 virtual rear contacts for drift particle parity)
       configs = [
         { x: 0, y: tireRadius, z: zF, front: true },
@@ -8198,6 +8585,18 @@ export class SportsCarModel {
           spinGroup.add(spoke);
         }
         spinGroup.add(tire, rim);
+        // 🌈 Glowing Rainbow LED Rim Halo Rings on BOTH sides of BOTH Giant Monster Bike Wheels!
+        if (this.carType === 'monsterbike' && this.rainbowLightMats && this.rainbowLightMats.length >= 7) {
+          [-1, 1].forEach((sideSign) => {
+            const halo = new THREE.Mesh(
+              new THREE.TorusGeometry(rimRadius * 0.96, 0.055, 8, 24),
+              this.rainbowLightMats[cfg.front ? (sideSign > 0 ? 0 : 2) : (sideSign > 0 ? 4 : 6)]
+            );
+            halo.rotation.y = Math.PI / 2;
+            halo.position.x = sideSign * (tireWidth * 0.5 + 0.025);
+            spinGroup.add(halo);
+          });
+        }
       }
       pivot.add(spinGroup);
 
@@ -8208,7 +8607,15 @@ export class SportsCarModel {
         this.brakeCalipers.push(caliper.material);
       }
 
-      this.root.add(pivot);
+      if (this.carType === 'monsterbike') {
+        if (!this.monsterBikeWheelTiltGroup) {
+          this.monsterBikeWheelTiltGroup = new THREE.Group();
+          this.root.add(this.monsterBikeWheelTiltGroup);
+        }
+        this.monsterBikeWheelTiltGroup.add(pivot);
+      } else {
+        this.root.add(pivot);
+      }
       this.wheels.push({
         pivot,
         spinGroup,
@@ -8233,7 +8640,8 @@ export class SportsCarModel {
       this.carType === 'motorcycle' ||
       this.carType === 'dirtbike' ||
       this.carType === 'policebike' ||
-      this.carType === 'yamaha';
+      this.carType === 'yamaha' ||
+      this.carType === 'monsterbike';
     const hasCustomFrontLights =
       isBike ||
       this.carType === 'passengercar' ||
@@ -8244,6 +8652,7 @@ export class SportsCarModel {
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
       this.carType === 'rectcar' ||
+      this.carType === 'monsterbike' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
@@ -8352,12 +8761,12 @@ export class SportsCarModel {
     const tailZ = isBike ? -1.45 : this.carType === 'dragracer' ? -3.12 : this.carType === 'rollsroyce' ? -2.85 : this.carType === 'bentley' ? -2.55 : this.carType === 'tesla' ? -2.31 : -2.38;
     const lampY = isBike ? 0.95 : this.carType === 'rollsroyce' ? 0.94 : 0.82;
 
-    if (isBike) {
+    if (isBike && this.carType !== 'monsterbike') {
       // Sleek compact motorcycle tail LED integrated directly on the bike tail — NO orange/white lights!
       const bikeTail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.08), this.taillightMat);
       bikeTail.position.set(0, this.carType === 'dirtbike' ? 1.38 : 1.18, -1.46);
       this.bodyGroup.add(bikeTail);
-    } else if (this.carType !== 'rollsroyce' && this.carType !== 'railcube' && this.carType !== 'onewheelcube' && this.carType !== 'rectmonster' && this.carType !== 'rectcar' && this.carType !== 'thrustssc' && this.carType !== 'railcar' && (!hasCustomFrontLights || this.carType === 'bmwi8')) {
+    } else if (!isBike && this.carType !== 'rollsroyce' && this.carType !== 'railcube' && this.carType !== 'onewheelcube' && this.carType !== 'rectmonster' && this.carType !== 'rectcar' && this.carType !== 'thrustssc' && this.carType !== 'railcar' && (!hasCustomFrontLights || this.carType === 'bmwi8')) {
       const tailBar = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.095, 0.1), this.taillightMat);
       tailBar.position.set(0, 0.82, tailZ);
       this.bodyGroup.add(tailBar);
@@ -8605,6 +9014,7 @@ export class SportsCarModel {
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
       this.carType === 'rectcar' ||
+      this.carType === 'monsterbike' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
@@ -8859,6 +9269,13 @@ export class SportsCarModel {
 
   getExhaustWorldPositions() {
     this.root.updateMatrixWorld(true);
+    if (this.carType === 'monsterbike') {
+      const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
+      return [
+        new THREE.Vector3(-0.34, 1.66, -2.24).applyMatrix4(m),
+        new THREE.Vector3(0.34, 1.66, -2.24).applyMatrix4(m),
+      ];
+    }
     if (this.carType === 'motorcycle' || this.carType === 'dirtbike' || this.carType === 'yamaha') {
       return [new THREE.Vector3(0.3, 0.72, -1.28).applyMatrix4(this.root.matrixWorld)];
     }
@@ -9179,7 +9596,7 @@ export class SportsCarModel {
       this.carType === 'rectcar';
     // 🏎️ Sleek Lowered Ride Height: Jet Cyber i8 sits extra low (-0.26m), 1m×1m×1m Cube sits flush at 0!
     const baseRideDropY =
-      this.carType === 'onewheelcube' || this.carType === 'railcar'
+      this.carType === 'onewheelcube' || this.carType === 'railcar' || this.carType === 'monsterbike'
         ? 0.0
         : this.carType === 'rectcar'
           ? -0.02
@@ -9199,30 +9616,30 @@ export class SportsCarModel {
         ? Math.sin(performance.now() * 0.014) * Math.min(0.11, state.speed * 0.0024) * this.offroadMorph
         : 0;
     if (isMonsterAirSusp) {
-      // 🎈 Balanced Pneumatic Air Suspension (or Extra-Stiff Hard Sport Suspension on Blue & White Rectangle Monster!)
+      // 🎈 Upgraded High-Performance Monster Truck Air Suspension (planted, crisp, zero wobble!)
       const isHardRect = this.carType === 'rectmonster' || this.carType === 'rectcar';
-      const rollCap = isHardRect ? 0.055 : 0.14;
-      const pitchCap = isHardRect ? 0.042 : 0.1;
-      const targetRoll = THREE.MathUtils.clamp(-state.lateralAccel * (isHardRect ? 0.0042 : 0.0105), -rollCap, rollCap);
-      const targetPitch = THREE.MathUtils.clamp(-state.longitudinalAccel * (isHardRect ? 0.0026 : 0.0062), -pitchCap, pitchCap);
-      const bumpMult = isHardRect ? 0.35 : 1.0;
+      const rollCap = isHardRect ? 0.055 : 0.095;
+      const pitchCap = isHardRect ? 0.042 : 0.072;
+      const targetRoll = THREE.MathUtils.clamp(-state.lateralAccel * (isHardRect ? 0.0042 : 0.0072), -rollCap, rollCap);
+      const targetPitch = THREE.MathUtils.clamp(-state.longitudinalAccel * (isHardRect ? 0.0026 : 0.0045), -pitchCap, pitchCap);
+      const bumpMult = isHardRect ? 0.35 : 0.65;
       const bumpExcite =
         (state.speed > 1.5
           ? Math.sin(performance.now() * 0.011) * Math.min(0.095, state.speed * 0.002) +
             Math.cos(performance.now() * 0.017) * Math.min(0.048, state.speed * 0.001)
           : Math.sin(performance.now() * 0.0032) * 0.015) * bumpMult;
-      const accelDip = THREE.MathUtils.clamp(-Math.abs(state.longitudinalAccel) * (isHardRect ? 0.0009 : 0.0024), isHardRect ? -0.04 : -0.11, 0);
+      const accelDip = THREE.MathUtils.clamp(-Math.abs(state.longitudinalAccel) * (isHardRect ? 0.0009 : 0.0016), isHardRect ? -0.04 : -0.075, 0);
       const targetY = bumpExcite + accelDip;
 
-      // Extra-firm hard suspension springs & heavy damping on rectmonster!
-      const kY = isHardRect ? 110 : 44;
-      const dY = isHardRect ? 16.5 : 7.4;
-      const yCap = isHardRect ? 0.075 : 0.2;
+      // Firm, well-damped monster suspension springs!
+      const kY = isHardRect ? 110 : 68;
+      const dY = isHardRect ? 16.5 : 11.8;
+      const yCap = isHardRect ? 0.075 : 0.14;
       this.airSuspVy += ((targetY - this.airSuspY) * kY - this.airSuspVy * dY) * dt;
       this.airSuspY = THREE.MathUtils.clamp(this.airSuspY + this.airSuspVy * dt, -yCap, yCap);
 
-      const kAng = isHardRect ? 95 : 38;
-      const dAng = isHardRect ? 15.0 : 6.9;
+      const kAng = isHardRect ? 95 : 62;
+      const dAng = isHardRect ? 15.0 : 10.8;
       this.airSuspRollVel += ((targetRoll - this.airSuspRoll) * kAng - this.airSuspRollVel * dAng) * dt;
       this.airSuspRoll = THREE.MathUtils.clamp(this.airSuspRoll + this.airSuspRollVel * dt, -(rollCap + 0.015), rollCap + 0.015);
 
@@ -9234,7 +9651,37 @@ export class SportsCarModel {
       this.bodyGroup.position.y = baseRideDropY + this.airSuspY + offroadLiftY + offroadBounce + (isHardRect ? this.rectMonsterLiftY : 0);
       this.bodyGroup.rotation.z = this.airSuspRoll;
       this.bodyGroup.rotation.x = this.airSuspPitch;
-      if (isHardRect) this._updateRectConnectedSuspension();
+      if (this.rectSuspLinks && this.rectSuspLinks.length > 0) this._updateRectConnectedSuspension();
+    } else if (this.carType === 'monsterbike') {
+      // 🌈🏍️ ACTIVE FULL-BIKE TILTING (Both Giant Monster Wheels + Rectangular Bike Body tilt together around the road contact patch!)
+      this.bodyGroup.position.y = offroadLiftY + offroadBounce;
+      const steerLean = -state.steerAngle * 0.95;
+      const latLean = -(state.lateralAccel || 0) * 0.014;
+      const targetTilt = THREE.MathUtils.clamp(steerLean + latLean, -0.68, 0.68);
+      const targetPitch = THREE.MathUtils.clamp(-state.longitudinalAccel * 0.0042, -0.08, 0.08);
+      this.bodyGroup.rotation.z = THREE.MathUtils.lerp(this.bodyGroup.rotation.z, targetTilt, Math.min(1, dt * 11));
+      this.bodyGroup.rotation.x = THREE.MathUtils.lerp(this.bodyGroup.rotation.x, targetPitch, Math.min(1, dt * 11));
+      if (this.monsterBikeWheelTiltGroup) {
+        this.monsterBikeWheelTiltGroup.rotation.z = this.bodyGroup.rotation.z;
+        this.monsterBikeWheelTiltGroup.rotation.x = this.bodyGroup.rotation.x * 0.3;
+      }
+      if (this.monsterBikeHandlebar) {
+        this.monsterBikeHandlebar.rotation.y = THREE.MathUtils.lerp(
+          this.monsterBikeHandlebar.rotation.y,
+          state.steerAngle * 0.75,
+          Math.min(1, dt * 14)
+        );
+      }
+      if (this.monsterBikeServoHorn) {
+        this.monsterBikeServoHorn.rotation.z = -this.bodyGroup.rotation.z * 1.4;
+      }
+      if (this.monsterBikeTiltPistons && this.monsterBikeTiltPistons.length > 0) {
+        const tiltNorm = this.bodyGroup.rotation.z / 0.68;
+        this.monsterBikeTiltPistons.forEach((p) => {
+          p.rod.position.y = -0.22 + p.side * tiltNorm * 0.14;
+          p.group.rotation.z = -tiltNorm * 0.25;
+        });
+      }
     } else if (this.carType === 'railcar') {
       // Strictly hug the curving Maglev guideway (never lift off the rails!)
       this.bodyGroup.position.y = 0;
@@ -9658,6 +10105,32 @@ export class SportsCarModel {
             );
           }
         }
+      }
+    }
+    // 🌈🏍️ Animate Flowing Rainbow LED Lights & Rainbow Underglow on Tilting Rectangle Monster Bike!
+    if (this.carType === 'monsterbike' && this.rainbowLightMats && this.rainbowLightMats.length > 0) {
+      const nowSec = performance.now() * 0.001;
+      const baseHue = (nowSec * 0.38) % 1.0;
+      const boostInt = state.boosting ? 8.5 : braking ? 7.8 : 5.8;
+      for (let i = 0; i < this.rainbowLightMats.length; i++) {
+        const h = (baseHue + i / this.rainbowLightMats.length) % 1.0;
+        this.rainbowLightMats[i].color.setHSL(h, 1.0, 0.56);
+        this.rainbowLightMats[i].emissive.setHSL(h, 1.0, 0.52);
+        this.rainbowLightMats[i].emissiveIntensity = boostInt;
+      }
+      if (this.headlightSpot) {
+        this.headlightSpot.position.set(0, 2.22, 1.98);
+        this.headlightSpot.color.setHSL(baseHue, 0.65, 0.78);
+        this.headlightSpot.intensity = 46;
+      }
+      if (this.underglowLight) {
+        this.underglowLight.color.setHSL((baseHue + 0.33) % 1.0, 1.0, 0.55);
+        this.underglowLight.intensity = state.boosting ? 8.5 : 5.8;
+      }
+      if (this.brakePointLight) {
+        this.brakePointLight.position.set(0, 2.22, -2.18);
+        this.brakePointLight.color.setHSL(braking ? 0.0 : (baseHue + 0.66) % 1.0, 1.0, 0.52);
+        this.brakePointLight.intensity = braking ? 24.0 : 8.5;
       }
     }
     // 🟨 Gold 2m Cube: FRONT headlights stay ON, while rear brake light, underglow & boost glow stay OFF!

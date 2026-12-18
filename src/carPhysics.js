@@ -1369,6 +1369,8 @@ export class CarPhysics {
         const canCrushThis = tc.isRivalMonsterTruck
           ? isFiveXMega
           : this.carModel.carType === 'cybermonster' ||
+            this.carModel.carType === 'rectmonster' ||
+            this.carModel.carType === 'monsterbike' ||
             this.carModel.carType === 'railcube' ||
             isFiveXMega ||
             this.carModel.carType === 'monsterbus' ||

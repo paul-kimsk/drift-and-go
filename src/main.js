@@ -111,6 +111,7 @@ const carOrder = [
   'onewheelcube',
   'rectmonster',
   'rectcar',
+  'monsterbike',
   'thrustssc',
   'solarcar',
   'passengercar',
@@ -599,7 +600,7 @@ window.addEventListener('keydown', (e) => {
       !input.key3 &&
       gameStarted &&
       !isWalking &&
-      (carModel.carType === 'motorcycle' || carModel.carType === 'dirtbike')
+      (carModel.carType === 'motorcycle' || carModel.carType === 'dirtbike' || carModel.carType === 'monsterbike')
     ) {
       showToast('🏍️ [2] 오토바이 윌리 발동!! (WHEELIE!)');
     }
@@ -6897,7 +6898,8 @@ function animate() {
         carModel.carType === 'militarycube' ||
         carModel.carType === 'monsterbus' ||
         carModel.carType === 'trackedbus' ||
-        carModel.carType === 'rectmonster';
+        carModel.carType === 'rectmonster' ||
+        carModel.carType === 'monsterbike';
       if (onWater) {
         particles.emitWaterWake(dt, wheelWorld, physics.vel, physics.speed, !physics.airborne && !physics.flying, isMonsterWader);
         if (
