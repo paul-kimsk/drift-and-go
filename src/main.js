@@ -7945,15 +7945,14 @@ updateCoinHUD();
   const btnTouchRight = document.getElementById('touch-right');
   if (!elMobileControls) return;
 
-  const isTouchDevice =
-    'ontouchstart' in window ||
-    (navigator.maxTouchPoints && navigator.maxTouchPoints > 0) ||
-    window.matchMedia('(pointer: coarse)').matches ||
-    window.innerWidth <= 960;
+  // Keep the classic notebook/desktop screen clean by default; only auto-enable touch gestures on small mobile phones!
+  const isSmallPhone =
+    window.matchMedia('(pointer: coarse) and (hover: none)').matches &&
+    Math.min(window.innerWidth, window.innerHeight) <= 540;
 
   // Touch UI modes: 'gesture' (full-screen slide to drive + compact action buttons), 'buttons' (full pedals + slide), 'off'
   const touchModes = ['gesture', 'buttons', 'off'];
-  let touchMode = isTouchDevice ? 'gesture' : 'off';
+  let touchMode = isSmallPhone ? 'gesture' : 'off';
 
   function syncTouchVisibility() {
     const showControls = touchMode !== 'off' && gameStarted;
@@ -8178,7 +8177,6 @@ updateCoinHUD();
     });
   }
   window.addEventListener('resize', () => {
-    if (window.innerWidth <= 960 && touchMode === 'off') touchMode = 'gesture';
     syncTouchVisibility();
   });
   syncTouchVisibility();
