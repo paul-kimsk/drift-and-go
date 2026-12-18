@@ -556,16 +556,17 @@ export const CAR_SPECS = {
   },
   customjet: {
     id: 'customjet',
-    nameKr: '⚡ 제트 사이버 i8 (180,000 km/h)',
-    nameEn: 'HYPERSONIC JET CYBER i8 • 180,000 KM/H',
+    nameKr: '⚡🔥 제트 사이버 i8 (광속 · 연료엔진)',
+    nameEn: 'LIGHT-SPEED JET CYBER i8 • FUEL ENGINE (1.0c)',
     defaultColor: '#e2e8f0', // Stainless Cyber Silver + Neon Cyan i8 Glow!
     canFly: true,            // Flies smoothly with [SPACE] & [E]!
-    topSpeedNormal: 260,     // Ultra-fast ~129,000 km/h hypersonic cruise!
-    topSpeedBoost: 360,      // Blistering 180,000 km/h max speed w/ Nitro!
-    speedDisplayScale: 71.225,
-    accelPower: 265,
+    fuelBurnMult: 1.35,      // Real high-thrust jet FUEL engine!
+    topSpeedNormal: 240,     // Blistering ~720,000,000 km/h (~0.67c) cruise!
+    topSpeedBoost: 360,      // Exact Speed of Light (1,079,252,848 km/h = 1.0c) w/ Nitro!
+    speedDisplayScale: 427054.7832,
+    accelPower: 340,
     gears: 7,
-    gearMaxSpeeds: [0, 80, 160, 250, 350, 460, 580, 710],
+    gearMaxSpeeds: [0, 90, 180, 280, 390, 500, 610, 702],
   },
   hovercar: {
     id: 'hovercar',

@@ -3993,7 +3993,7 @@ function exitAutoTrainMode() {
   if (btnSans) btnSans.textContent = '🏎️ 탑승 [F]';
   if (elSansPrompt) elSansPrompt.classList.remove('hidden');
   audio.playConeHit();
-  showToast('🚄 자동 운전 KTX 기차에서 내렸습니다! KTX는 계속 혼자서 달립니다!');
+  showToast('🚄 자동 운전 일본 L0 자기부상열차에서 내렸습니다! L0 열차는 계속 혼자서 달립니다!');
 }
 
 function toggleAutoTrainMode() {
@@ -4017,7 +4017,7 @@ function toggleAutoTrainMode() {
   if (btnAutoTrain) btnAutoTrain.textContent = '🚪 기차하차 [L]';
   if (elSansPrompt) elSansPrompt.classList.add('hidden');
   audio.playBoostPad();
-  showToast('🚄🤖 ENDLESS KTX HIGH-SPEED EXPRESS!! Self-driving over high bridges, rivers, tunnels & long KTX stations — [C] cab view, [L]/[F] exit!');
+  showToast('🚄⚡ ENDLESS JAPAN L0 MAGLEV EXPRESS!! Self-driving along curving tracks, river bridges & stations — [C] cab view, [L]/[F] exit!');
 }
 
 // ==================== SANS WALK MODE TOGGLE ([F]) ====================
@@ -6877,7 +6877,8 @@ function animate() {
       }
 
       // 🖤🔥 Monster Bus: [7] Underbody Flames, [9] Collect Smoke into Tank, [8] Release Mega Smoke Blast (REAR + BOTH SIDES!), or Normal Pitch-Black Coal Smoke!
-      const isElectric = ['tesla', 'cybermonster', 'cybertruck', 'airportcart', 'drone', 'customjet', 'hovercar', 'indoorquad'].includes(carModel.carType);
+      // Note: Jet Cyber i8 (customjet) is a FUEL ENGINE (not electric!) so it emits real exhaust smoke & fumes!
+      const isElectric = ['tesla', 'cybermonster', 'cybertruck', 'airportcart', 'drone', 'hovercar', 'indoorquad'].includes(carModel.carType);
       const isMonsterBusDriving = (carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus') && !physics.jetMode;
       // 💨 Exhaust smoke from exhaust pipes & stacks (ZERO exhaust when Engine is OFF with [M], OR while [9] Storing Exhaust Inside Engine!)
       if (!physics.engineOff && !isElectric && !isMonsterBusDriving && !physics.jetMode && !inRVInterior) {
@@ -7169,8 +7170,18 @@ function animate() {
         engineHealth: carModel.health.engine,
       });
 
-      elSpeedVal.textContent = Math.round(physics.speedKmh).toLocaleString();
-      if (elSpeedUnit) elSpeedUnit.textContent = physics.flying ? `ALT ${Math.round(physics.pos.y)}M` : 'KM/H';
+      const dispKmh = Math.round(physics.speedKmh);
+      elSpeedVal.textContent = dispKmh.toLocaleString();
+      elSpeedVal.style.fontSize = dispKmh >= 100000000 ? '18px' : dispKmh >= 1000000 ? '24px' : '';
+      if (elSpeedUnit) {
+        if (dispKmh >= 1070000000) {
+          elSpeedUnit.textContent = '⚡ LIGHT SPEED (1.0c)';
+        } else if (dispKmh >= 100000000) {
+          elSpeedUnit.textContent = `${(dispKmh / 1079252848).toFixed(2)}c · KM/H`;
+        } else {
+          elSpeedUnit.textContent = physics.flying ? `ALT ${Math.round(physics.pos.y)}M` : 'KM/H';
+        }
+      }
       elGearVal.textContent = `${physics.gear}`;
       elRpmVal.textContent = `${Math.round(physics.rpm)}`;
       if (elRpmUnit) elRpmUnit.textContent = 'RPM';
