@@ -178,23 +178,22 @@ export class ParticleSystem {
     const totalIntensity = Math.max(isDrifting ? Math.max(0.45, driftIntensity) : 0, tireSmokeIntensity);
     if (totalIntensity <= 0.04) return;
 
-    // 2. Emit thick, volumetric billowing tire smoke right where rubber meets the ground!
-    const emitRate = 24 + totalIntensity * 52; // puffs per second
+    // 2. Emit light, subtle, wispy tire smoke right behind the tires (never blocking your view!)
+    const emitRate = 6 + totalIntensity * 10; // light puffs per second
     this.tireSmokeAccum += dt * emitRate;
 
     while (this.tireSmokeAccum >= 1) {
       this.tireSmokeAccum -= 1;
       for (const wPos of smokeWheels) {
         const spawnPos = wPos.clone();
-        spawnPos.y = (groundY !== null ? groundY : spawnPos.y) + 0.24 * sizeScale;
-        spawnPos.x += (Math.random() - 0.5) * 0.36 * sizeScale;
-        spawnPos.z += (Math.random() - 0.5) * 0.36 * sizeScale;
+        spawnPos.y = (groundY !== null ? groundY : spawnPos.y) + 0.16 * sizeScale;
+        spawnPos.x += (Math.random() - 0.5) * 0.24 * sizeScale;
+        spawnPos.z += (Math.random() - 0.5) * 0.24 * sizeScale;
 
-        // Smoke billows HIGH up into the sky & lingers thickly behind spinning tires!
         const puffVel = new THREE.Vector3(
-          carVel.x * 0.14 + (Math.random() - 0.5) * (2.6 + totalIntensity * 2.4),
-          3.8 + Math.random() * (3.6 + totalIntensity * 2.8),
-          carVel.z * 0.14 + (Math.random() - 0.5) * (2.6 + totalIntensity * 2.4)
+          carVel.x * 0.12 + (Math.random() - 0.5) * (1.1 + totalIntensity * 1.1),
+          0.75 + Math.random() * (0.9 + totalIntensity * 0.8),
+          carVel.z * 0.12 + (Math.random() - 0.5) * (1.1 + totalIntensity * 1.1)
         );
 
         const shade = 228 + Math.floor(Math.random() * 26);
@@ -206,12 +205,12 @@ export class ParticleSystem {
           pos: spawnPos,
           vel: puffVel,
           color: col,
-          startSize: (1.05 + totalIntensity * 0.72) * sizeScale,
-          endSize: (6.2 + totalIntensity * 4.8) * sizeScale,
-          life: 3.4 + totalIntensity * 2.4, // Lingers 3x longer & towers high into the sky!
-          startOpacity: Math.min(0.95, 0.6 + totalIntensity * 0.35),
-          gravity: -1.65, // Strong upward buoyancy so tire smoke rises way higher!
-          drag: 0.962,
+          startSize: (0.42 + totalIntensity * 0.28) * sizeScale,
+          endSize: (1.55 + totalIntensity * 1.15) * sizeScale,
+          life: 0.85 + totalIntensity * 0.55,
+          startOpacity: Math.min(0.42, 0.22 + totalIntensity * 0.2),
+          gravity: -0.45,
+          drag: 0.94,
         });
       }
     }
@@ -688,25 +687,25 @@ export class ParticleSystem {
    */
   emitBurnoutSmoke(dt, rearWheelPositions) {
     if (!rearWheelPositions || rearWheelPositions.length === 0) return;
-    this.burnoutSmokeAccum = (this.burnoutSmokeAccum || 0) + dt * 36;
+    this.burnoutSmokeAccum = (this.burnoutSmokeAccum || 0) + dt * 12;
     while (this.burnoutSmokeAccum >= 1) {
       this.burnoutSmokeAccum -= 1;
       rearWheelPositions.forEach((wp) => {
-        const isBlack = Math.random() < 0.45;
+        const isBlack = Math.random() < 0.35;
         this._spawnSprite({
-          pos: wp.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.45, 0.14, (Math.random() - 0.5) * 0.45)),
+          pos: wp.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.28, 0.12, (Math.random() - 0.5) * 0.28)),
           vel: new THREE.Vector3(
-            (Math.random() - 0.5) * 2.8,
-            1.6 + Math.random() * 2.2,
-            (Math.random() - 0.5) * 2.8
+            (Math.random() - 0.5) * 1.4,
+            0.8 + Math.random() * 1.0,
+            (Math.random() - 0.5) * 1.4
           ),
           color: isBlack ? (Math.random() > 0.5 ? '#111827' : '#1f2937') : (Math.random() > 0.5 ? '#f8fafc' : '#e2e8f0'),
-          startSize: 0.75 + Math.random() * 0.35,
-          endSize: 3.6 + Math.random() * 1.4,
-          life: 1.15 + Math.random() * 0.45,
-          startOpacity: isBlack ? 0.68 : 0.72,
-          gravity: -1.1,
-          drag: 0.94,
+          startSize: 0.4 + Math.random() * 0.22,
+          endSize: 1.55 + Math.random() * 0.65,
+          life: 0.7 + Math.random() * 0.3,
+          startOpacity: isBlack ? 0.34 : 0.38,
+          gravity: -0.45,
+          drag: 0.93,
         });
       });
     }

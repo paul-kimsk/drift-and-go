@@ -6984,31 +6984,20 @@ function animate() {
       const isHardCornering = isGroundedRoad && !isF1NoDriftCar && Math.abs(physics.steerAngle) > 0.24 && physics.speed > 13;
       let tireSmokeIntensity = 0;
       if (isGroundedRoad && carModel.carType !== 'railcube' && carModel.carType !== 'onewheelcube') {
-        if (groundedDrift) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.55 + physics.driftIntensity * 0.45);
-        if (isStandingBurnout) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.95);
-        if (isHardBraking) tireSmokeIntensity = Math.max(tireSmokeIntensity, Math.min(0.85, 0.38 + physics.speed * 0.014));
-        if (isLaunchWheelspin) {
-          const launchFactor = physics.boosting ? 0.62 : Math.max(0.28, 0.68 - physics.speed * 0.015);
-          tireSmokeIntensity = Math.max(tireSmokeIntensity, launchFactor);
+        if (groundedDrift) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.35 + physics.driftIntensity * 0.35);
+        if (isStandingBurnout) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.65);
+        if (isHardBraking) tireSmokeIntensity = Math.max(tireSmokeIntensity, Math.min(0.5, 0.22 + physics.speed * 0.008));
+        if (isLaunchWheelspin && physics.speed < 12) {
+          tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.25);
         }
-        if (isHardCornering) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.34 + Math.min(0.4, Math.abs(physics.steerAngle) * 0.55));
-        if (physics.offroadMode && physics.speed > 6) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.42);
-        // 🟦⬜ Extra-thick billowing tire smoke on the Blue & White Rectangle Monster & Street Car!
-        if (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') {
-          if (physics.throttle > 0.1 || physics.speed > 2.5 || isHardBraking || isStandingBurnout || groundedDrift) {
-            tireSmokeIntensity = Math.max(tireSmokeIntensity * 1.9, 0.92);
-          }
-          if ((isLaunchWheelspin || groundedDrift || isStandingBurnout || isHardBraking) && wheelWorld.length >= 4) {
-            particles.emitBurnoutSmoke(dt, wheelWorld.slice(2));
-          }
-        }
+        if (isHardCornering) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.2 + Math.min(0.25, Math.abs(physics.steerAngle) * 0.3));
       }
       const tireDustTint = !!(physics.offroadMode || currentMap.isEgypt || currentMap.isMountain || currentMap.isMonsterArena);
       particles.emitDriftEffects(dt, wheelWorld, physics.vel, physics.driftIntensity, !onWater && groundedDrift, {
         tireSmokeIntensity,
-        laySkidMarks: isHardBraking || isStandingBurnout || ((carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') && (groundedDrift || isLaunchWheelspin)),
+        laySkidMarks: isHardBraking || isStandingBurnout || groundedDrift,
         groundY: physics.pos.y,
-        sizeScale: carModel.carType === 'rectmonster' ? 1.95 : (carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') ? 1.55 : isMonsterWader ? 1.45 : 1.0,
+        sizeScale: isMonsterWader ? 1.15 : 0.95,
         dustTint: tireDustTint,
       });
       particles.emitEngineDamage(dt, carModel.getEngineWorldPos(), physics.vel, carModel.health.engine);
