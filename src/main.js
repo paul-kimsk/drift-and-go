@@ -464,6 +464,25 @@ window.addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
     e.preventDefault();
   }
+  // 🏠 Instant Main Menu Shortcut ([D], [Z], or [ESC]) — works ALWAYS right at top of keydown!
+  if (
+    gameStarted &&
+    !e.repeat &&
+    (code === 'KeyD' || code === 'KeyZ' || code === 'Escape') &&
+    document.activeElement?.tagName !== 'INPUT'
+  ) {
+    if (code === 'Escape' && (shopOpen || printerOpen || vaultOpen || driveThruOpen || inventoryOpen)) {
+      toggleShopModal(false);
+      togglePrinterModal(false);
+      toggleVaultModal(false);
+      toggleDriveThruModal(false);
+      toggleInventoryModal(false);
+      return;
+    }
+    if (robotControlMode) setRobotControlMode(false);
+    openMainMenu(false);
+    return;
+  }
   if (code === 'ArrowUp') robotInput.arrowUp = true;
   if (code === 'ArrowDown') robotInput.arrowDown = true;
   if (code === 'ArrowLeft') robotInput.arrowLeft = true;
@@ -559,7 +578,7 @@ window.addEventListener('keydown', (e) => {
   if (code === 'KeyW' || code === 'ArrowUp') input.up = true;
   if (code === 'KeyS' || code === 'ArrowDown') input.down = true;
   if (code === 'KeyA' || code === 'ArrowLeft') input.left = true;
-  if (code === 'KeyD' || code === 'ArrowRight') input.right = true;
+  if (code === 'ArrowRight') input.right = true;
   if (code === 'Space') input.handbrake = true;
   if (code === 'ShiftLeft' || code === 'ShiftRight') input.boost = true;
   if (code === 'KeyQ') {
@@ -4618,7 +4637,7 @@ function updateMainMenuTimer() {
     const remSec = Math.ceil(remMs / 1000);
     const m = Math.floor(remSec / 60);
     const s = String(remSec % 60).padStart(2, '0');
-    btnMainMenu.textContent = `🏠 메뉴 ${m}:${s} [Z/ESC]`;
+    btnMainMenu.textContent = `🏠 메뉴 ${m}:${s} [D/Z/ESC]`;
   }
   if (remMs <= 0) {
     openMainMenu(true);
@@ -4669,7 +4688,7 @@ startBtn.addEventListener('click', () => {
   updateFuelHUD();
   updateCoinHUD();
   updateMainMenuTimer();
-  showToast(`🏁 ${carModel.spec.nameKr} 출발! [ESC] 메인 메뉴 · 3분마다 자동 메뉴 ON`);
+  showToast(`🏁 ${carModel.spec.nameKr} 출발! [D]/[Z]/[ESC] 메인 메뉴 · 3분마다 자동 메뉴 ON`);
 });
 
 if (btnShop) btnShop.addEventListener('click', () => toggleShopModal());
