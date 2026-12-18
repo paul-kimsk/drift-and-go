@@ -5057,7 +5057,7 @@ export class SportsCarModel {
       });
     });
 
-    // Crisp Two-Tone Blue & White RECTANGLE Monolith Body (2.68m W × 1.54m H × 5.40m L) — ZERO front lights!
+    // Crisp Two-Tone Blue & White RECTANGLE Monolith Body (2.68m W × 1.54m H × 5.40m L)
     const lowerWhiteRect = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.72, 5.4), whiteMat);
     lowerWhiteRect.position.set(0, 2.08, 0);
     lowerWhiteRect.castShadow = true;
@@ -5076,10 +5076,78 @@ export class SportsCarModel {
       g.add(topStripe);
     });
 
-    // Crisp Clean Rear Bumper Trim Bar (Strictly on the Rear Face at z = -2.72)
-    const rearHousing = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.42, 0.08), frameMat);
-    rearHousing.position.set(0, 2.38, -2.7);
-    g.add(lowerWhiteRect, midStripe, upperBlueRect, rearHousing);
+    // 💡 Bright Glowing Front LED Headlights on the Front Face (+Z = +2.72)!
+    const frontHlMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      emissive: '#e0f2fe',
+      emissiveIntensity: 6.0,
+      roughness: 0.1,
+    });
+    const frontBezel = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.34, 0.08), frameMat);
+    frontBezel.position.set(0, 2.48, 2.7);
+    g.add(frontBezel);
+    [-0.84, 0.84].forEach((fx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.08), frontHlMat);
+      hl.position.set(fx, 2.48, 2.74);
+      g.add(hl);
+    });
+    const frontDrlBar = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.055, 0.07), frontHlMat);
+    frontDrlBar.position.set(0, 2.66, 2.74);
+    g.add(frontDrlBar);
+
+    // 💨 Twin Bold Chrome Rear Exhaust Pipes tucked cleanly under the rear rectangle!
+    const boreMat = new THREE.MeshBasicMaterial({ color: '#090d16' });
+    const pipeOuterGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.62, 16);
+    pipeOuterGeo.rotateX(Math.PI / 2);
+    const pipeBoreGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.1, 14);
+    pipeBoreGeo.rotateX(Math.PI / 2);
+    [-0.78, 0.78].forEach((ex) => {
+      const pipe = new THREE.Mesh(pipeOuterGeo, chromeMat);
+      pipe.position.set(ex, 1.66, -2.84);
+      const bore = new THREE.Mesh(pipeBoreGeo, boreMat);
+      bore.position.set(ex, 1.66, -3.13);
+      g.add(pipe, bore);
+    });
+
+    // Crisp Rear Light Housing Frame (Strictly on the Rear Face at z = -2.70)
+    const rearHousing = new THREE.Mesh(new THREE.BoxGeometry(2.58, 1.24, 0.06), frameMat);
+    rearHousing.position.set(0, 2.58, -2.7);
+
+    // 🪽 [9] RETRACTABLE ACTIVE REAR TAIL / AERO WING (slides UP & BACK out of the rear roof on [9]!)
+    this.rectMonsterTailMorph = 0;
+    const tailGroup = new THREE.Group();
+    tailGroup.position.set(0, 3.24, -2.35);
+
+    const strutL = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.9, 0.18), chromeMat);
+    strutL.position.set(-0.78, -0.42, 0);
+    const strutR = strutL.clone();
+    strutR.position.x = 0.78;
+
+    const bladePivot = new THREE.Group();
+    bladePivot.position.set(0, 0.04, -0.08);
+    const mainBlade = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.1, 0.56), blueMat);
+    const bladeWhiteTrim = new THREE.Mesh(new THREE.BoxGeometry(2.98, 0.045, 0.2), whiteMat);
+    bladeWhiteTrim.position.set(0, 0.045, -0.18);
+    const bladeGlowStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(2.86, 0.04, 0.05),
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 4.5 })
+    );
+    bladeGlowStrip.position.set(0, 0.01, -0.28);
+    [-1.48, 1.48].forEach((ex) => {
+      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 0.72), whiteMat);
+      endplate.position.set(ex, 0.04, -0.04);
+      const endTrim = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.64), blueMat);
+      endTrim.position.set(ex, 0.12, -0.04);
+      bladePivot.add(endplate, endTrim);
+    });
+    bladePivot.add(mainBlade, bladeWhiteTrim, bladeGlowStrip);
+
+    tailGroup.add(strutL, strutR, bladePivot);
+    tailGroup.visible = false;
+    this.rectMonsterTailGroup = tailGroup;
+    this.rectMonsterTailBlade = bladePivot;
+
+    g.add(lowerWhiteRect, midStripe, upperBlueRect, rearHousing, tailGroup);
 
     this.bodyGroup.add(g);
   }
@@ -7730,34 +7798,51 @@ export class SportsCarModel {
       this.bodyGroup.add(tailBar);
     }
 
-    // 🟦⬜ Blue & White Rectangle Monster Truck: ONLY Rear Lights (Red Tail/Brake) + Back Lights (Bright White Reverse)!
+    // 🟦⬜ Blue & White Rectangle Monster Truck:
+    // - 1st FULL LINE AT TOP: Bright Red Brake Lights (y = 3.12)
+    // - OUTER LEFT & RIGHT EDGES: Bright Orange Edge Lights (x = ±1.20)
+    // - INNER CENTER: Bright White Back / Reverse Lights!
     if (this.carType === 'rectmonster') {
-      const rearRedBar = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.13, 0.07), this.taillightMat);
-      rearRedBar.position.set(0, 2.48, -2.74);
-      this.bodyGroup.add(rearRedBar);
+      // 1st Line at the TOP of the rear face -> Brake Lights!
+      const topBrakeLine = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.15, 0.08), this.brakeLampMat);
+      topBrakeLine.position.set(0, 3.12, -2.74);
+      const topTailAccent = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.06, 0.085), this.taillightMat);
+      topTailAccent.position.set(0, 3.12, -2.745);
+      this.bodyGroup.add(topBrakeLine, topTailAccent);
 
-      [-0.86, 0.86].forEach((lx) => {
-        const brakeLamp = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.07), this.brakeLampMat);
-        brakeLamp.position.set(lx, 2.28, -2.74);
-        this.bodyGroup.add(brakeLamp);
+      // Outer Left & Right EDGES -> Glowing Orange Edge Lights!
+      const orangeEdgeMat = new THREE.MeshStandardMaterial({
+        color: '#ff9500',
+        emissive: '#ff7b00',
+        emissiveIntensity: 4.5,
+        roughness: 0.16,
+      });
+      [-1.2, 1.2].forEach((ex) => {
+        const edgeOrange = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 0.08), orangeEdgeMat);
+        edgeOrange.position.set(ex, 2.46, -2.74);
+        this.bodyGroup.add(edgeOrange);
       });
 
+      // Clean White Back / Reverse Lights between the orange edges!
       this.reverseLampMat = new THREE.MeshStandardMaterial({
         color: '#e2e8f0',
         emissive: '#ffffff',
         emissiveIntensity: 1.8,
         roughness: 0.14,
       });
-      [-0.36, 0.36].forEach((rx) => {
-        const backLight = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.07), this.reverseLampMat);
-        backLight.position.set(rx, 2.28, -2.74);
+      [-0.48, 0.48].forEach((rx) => {
+        const backLight = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.08), this.reverseLampMat);
+        backLight.position.set(rx, 2.24, -2.74);
         this.bodyGroup.add(backLight);
       });
 
       this.reversePointLight = new THREE.PointLight('#ffffff', 0, 16);
-      this.reversePointLight.position.set(0, 2.28, -3.15);
+      this.reversePointLight.position.set(0, 2.24, -3.15);
       this.bodyGroup.add(this.reversePointLight);
-      if (this.headlightSpot) this.headlightSpot.intensity = 0;
+      if (this.headlightSpot) {
+        this.headlightSpot.position.set(0, 2.48, 2.78);
+        this.headlightSpot.intensity = 42;
+      }
     }
 
     // Rear crimson brake glow PointLight ([Space] lights up red brake lights cleanly on every car!)
@@ -8231,8 +8316,15 @@ export class SportsCarModel {
         new THREE.Vector3(1.12, 1.02, -3.95).applyMatrix4(m),
       ];
     }
-    if (this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'railcar') {
-      // Zero exhaust on the 2m Gold Cube, Blue & White Rectangle Monster & Electric Maglev Train!
+    if (this.carType === 'rectmonster') {
+      const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
+      return [
+        new THREE.Vector3(-0.78, 1.66, -3.18).applyMatrix4(m),
+        new THREE.Vector3(0.78, 1.66, -3.18).applyMatrix4(m),
+      ];
+    }
+    if (this.carType === 'onewheelcube' || this.carType === 'railcar') {
+      // Zero exhaust on the 2m Gold Cube & Electric Maglev Train!
       return [];
     }
     if (this.carType === 'railcube') {
@@ -8513,30 +8605,35 @@ export class SportsCarModel {
         ? Math.sin(performance.now() * 0.014) * Math.min(0.11, state.speed * 0.0024) * this.offroadMorph
         : 0;
     if (isMonsterAirSusp) {
-      // 🎈 Balanced Pneumatic Air Suspension (적당히 단단하고 탄력있는 에어 서스펜션!)
-      const targetRoll = THREE.MathUtils.clamp(-state.lateralAccel * 0.0105, -0.14, 0.14);
-      const targetPitch = THREE.MathUtils.clamp(-state.longitudinalAccel * 0.0062, -0.1, 0.1);
+      // 🎈 Balanced Pneumatic Air Suspension (or Extra-Stiff Hard Sport Suspension on Blue & White Rectangle Monster!)
+      const isHardRect = this.carType === 'rectmonster';
+      const rollCap = isHardRect ? 0.055 : 0.14;
+      const pitchCap = isHardRect ? 0.042 : 0.1;
+      const targetRoll = THREE.MathUtils.clamp(-state.lateralAccel * (isHardRect ? 0.0042 : 0.0105), -rollCap, rollCap);
+      const targetPitch = THREE.MathUtils.clamp(-state.longitudinalAccel * (isHardRect ? 0.0026 : 0.0062), -pitchCap, pitchCap);
+      const bumpMult = isHardRect ? 0.35 : 1.0;
       const bumpExcite =
-        state.speed > 1.5
+        (state.speed > 1.5
           ? Math.sin(performance.now() * 0.011) * Math.min(0.095, state.speed * 0.002) +
             Math.cos(performance.now() * 0.017) * Math.min(0.048, state.speed * 0.001)
-          : Math.sin(performance.now() * 0.0032) * 0.015;
-      const accelDip = THREE.MathUtils.clamp(-Math.abs(state.longitudinalAccel) * 0.0024, -0.11, 0);
+          : Math.sin(performance.now() * 0.0032) * 0.015) * bumpMult;
+      const accelDip = THREE.MathUtils.clamp(-Math.abs(state.longitudinalAccel) * (isHardRect ? 0.0009 : 0.0024), isHardRect ? -0.04 : -0.11, 0);
       const targetY = bumpExcite + accelDip;
 
-      // Firmer air-spring stiffness & damping (0.5x stiffer, crisp controlled rebound!)
-      const kY = 44;
-      const dY = 7.4;
+      // Extra-firm hard suspension springs & heavy damping on rectmonster!
+      const kY = isHardRect ? 110 : 44;
+      const dY = isHardRect ? 16.5 : 7.4;
+      const yCap = isHardRect ? 0.075 : 0.2;
       this.airSuspVy += ((targetY - this.airSuspY) * kY - this.airSuspVy * dY) * dt;
-      this.airSuspY = THREE.MathUtils.clamp(this.airSuspY + this.airSuspVy * dt, -0.2, 0.2);
+      this.airSuspY = THREE.MathUtils.clamp(this.airSuspY + this.airSuspVy * dt, -yCap, yCap);
 
-      const kAng = 38;
-      const dAng = 6.9;
+      const kAng = isHardRect ? 95 : 38;
+      const dAng = isHardRect ? 15.0 : 6.9;
       this.airSuspRollVel += ((targetRoll - this.airSuspRoll) * kAng - this.airSuspRollVel * dAng) * dt;
-      this.airSuspRoll = THREE.MathUtils.clamp(this.airSuspRoll + this.airSuspRollVel * dt, -0.16, 0.16);
+      this.airSuspRoll = THREE.MathUtils.clamp(this.airSuspRoll + this.airSuspRollVel * dt, -(rollCap + 0.015), rollCap + 0.015);
 
       this.airSuspPitchVel += ((targetPitch - this.airSuspPitch) * kAng - this.airSuspPitchVel * dAng) * dt;
-      this.airSuspPitch = THREE.MathUtils.clamp(this.airSuspPitch + this.airSuspPitchVel * dt, -0.12, 0.12);
+      this.airSuspPitch = THREE.MathUtils.clamp(this.airSuspPitch + this.airSuspPitchVel * dt, -(pitchCap + 0.015), pitchCap + 0.015);
 
       this.bodyGroup.position.y = baseRideDropY + this.airSuspY + offroadLiftY + offroadBounce;
       this.bodyGroup.rotation.z = this.airSuspRoll;
@@ -8917,19 +9014,38 @@ export class SportsCarModel {
         this.underglowLight.intensity = isBusNoBlueGlow ? 0 : 2.4;
       }
     }
-    // 🟦⬜ Blue & White Rectangle Monster: ONLY rear tail/brake lights & back/reverse lights (ZERO front headlights or underglow!)
+    // 🟦⬜ Blue & White Rectangle Monster: Bright Front Headlights + Top Brake Bar + Orange Edge Lights + [9] Active Rear Tail!
     if (this.carType === 'rectmonster') {
-      if (this.headlightSpot) this.headlightSpot.intensity = 0;
+      if (this.headlightSpot) {
+        this.headlightSpot.position.set(0, 2.48, 2.78);
+        this.headlightSpot.intensity = 42;
+      }
       if (this.underglowLight) this.underglowLight.intensity = 0;
-      if (this.boostLight) this.boostLight.intensity = 0;
       if (this.brakePointLight) {
-        this.brakePointLight.position.set(0, 2.38, -3.15);
-        this.brakePointLight.intensity = braking ? 20.0 : 4.0;
+        this.brakePointLight.position.set(0, 3.12, -3.15);
+        this.brakePointLight.intensity = braking ? 22.0 : 4.5;
       }
       if (this.reverseLampMat && !reversing) {
-        // Keep clean white back lights softly visible, blazing bright white when reversing!
         this.reverseLampMat.color.set('#f8fafc');
         this.reverseLampMat.emissiveIntensity = 1.6;
+      }
+      if (this.rectMonsterTailGroup) {
+        const targetTail = state.rectMonsterTailOpen && !state.jetMode ? 1 : 0;
+        this.rectMonsterTailMorph = THREE.MathUtils.lerp(this.rectMonsterTailMorph || 0, targetTail, Math.min(1, dt * 8.5));
+        const vis = this.rectMonsterTailMorph > 0.02;
+        this.rectMonsterTailGroup.visible = vis;
+        if (vis) {
+          const m = this.rectMonsterTailMorph;
+          this.rectMonsterTailGroup.position.set(0, 3.24 + m * 0.85, -2.35 - m * 0.42);
+          if (this.rectMonsterTailBlade) {
+            const targetPitch = braking ? 0.48 : state.boosting ? 0.04 : 0.16;
+            this.rectMonsterTailBlade.rotation.x = THREE.MathUtils.lerp(
+              this.rectMonsterTailBlade.rotation.x,
+              targetPitch,
+              Math.min(1, dt * 10)
+            );
+          }
+        }
       }
     }
     // 🟨 Gold 2m Cube: FRONT headlights stay ON, while rear brake light, underglow & boost glow stay OFF!

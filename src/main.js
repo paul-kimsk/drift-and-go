@@ -712,8 +712,19 @@ window.addEventListener('keydown', (e) => {
   if (code === 'Digit9' || code === 'Numpad9') {
     input.key9 = true;
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
+    // 🪽 On Blue & White Rectangle Monster Truck: [9] deploys / retracts the Active Rear Aero Tail Wing!
+    if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'rectmonster' && !input.key8 && !input.key0 && !e.repeat) {
+      rectMonsterTailOpen = !rectMonsterTailOpen;
+      if (rectMonsterTailOpen) audio.playBoostPad();
+      else audio.playConeHit();
+      showToast(
+        rectMonsterTailOpen
+          ? '🪽⚡ [9] 액티브 리어 테일 윙 전개!! 브레이크 시 에어브레이크 작동! ([9] 다시 눌러 수납)'
+          : '🪽 [9] 액티브 리어 테일 윙을 차체 안으로 수납했습니다!'
+      );
+    }
     // 🪂 On 4x4 Drag Racer: [9] pops the Braking Parachute OUT of the rear blue bag / packs it back IN!
-    if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'dragracer' && !input.key8 && !input.key0 && !e.repeat) {
+    else if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'dragracer' && !input.key8 && !input.key0 && !e.repeat) {
       dragChuteOpen = !dragChuteOpen;
       if (dragChuteOpen) audio.playBoostPad();
       else audio.playConeHit();
@@ -2396,6 +2407,7 @@ const apcShellMat = new THREE.MeshBasicMaterial({ color: '#fde047' });
 const tankShellMat = new THREE.MeshBasicMaterial({ color: '#f97316' });
 let doubleOrangeBulletMode = false;
 let dragChuteOpen = false;
+let rectMonsterTailOpen = false;
 let cubeJumpLaunchTimer = 0; // 🪂 [9] Drag Racer Rear Blue-Bag Braking Parachute toggle!
 
 // 🚜 EXCAVATOR (포크레인) REAL GRAVEL & DIRT DIGGING + DUMPING SYSTEM (ALL MAPS + CONSTRUCTION SITE MOUNDS!)
@@ -6715,6 +6727,7 @@ function animate() {
         mechLaser: mechLaserActive,
         parachuteOpen: physics.parachuteOpen,
         dragChuteOpen: carModel.carType === 'dragracer' && dragChuteOpen,
+        rectMonsterTailOpen: carModel.carType === 'rectmonster' && rectMonsterTailOpen,
         underbodyFire: busUnderbodyFire,
         blueFire: busBlueFire,
         busDriveMode: carModel.carType === 'monsterbus' ? physics.busDriveMode : 'normal',
