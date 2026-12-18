@@ -2989,6 +2989,7 @@ export class VillageMap {
       });
 
       this.railGroup.add(cg);
+      cg.visible = false; // Only the player's own Maglev train runs on the rails (AI background train removed!)
       cars.push(cg);
     }
 
@@ -3019,8 +3020,9 @@ export class VillageMap {
 
   setAutoTrainVisible(visible) {
     if (!this.autoTrain || !this.autoTrain.cars) return;
+    // Always keep the AI background train hidden so ONLY the player's own Maglev train runs on the railway!
     for (const car of this.autoTrain.cars) {
-      car.visible = visible;
+      car.visible = false;
     }
   }
 

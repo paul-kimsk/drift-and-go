@@ -4245,10 +4245,25 @@ function selectCar(carId, keepCustomColor = false) {
       b.classList.toggle('active', b.dataset.map === 'village');
     });
   }
+  const prevCarType = carModel ? carModel.carType : null;
   activeCarIdx = Math.max(0, carOrder.indexOf(carId));
   carModel.setCarType(carId, keepCustomColor);
   if (typeof villageMap.setAutoTrainVisible === 'function') {
-    villageMap.setAutoTrainVisible(carId !== 'railcar');
+    villageMap.setAutoTrainVisible(false);
+  }
+  if (prevCarType === 'railcar' && carId !== 'railcar' && activeWorld === 'village') {
+    // Switching off the Maglev train -> place your new car safely on the open Village road below!
+    const roadX = Math.round(physics.pos.x / 120) * 120;
+    const roadZ = 0;
+    const groundY = typeof villageMap.getTerrainHeightAt === 'function' ? villageMap.getTerrainHeightAt(roadX, roadZ) : 0.22;
+    physics.pos.set(roadX, groundY + 0.1, roadZ);
+    physics.vel.set(0, 0, 0);
+    physics.forwardSpeed = 0;
+    physics.lateralSpeed = 0;
+    physics.vy = 0;
+    physics.airborne = false;
+    physics._syncTransform();
+    camSnapNextFrame = true;
   }
   const canKeepSiren = carId === 'railcube' || carId === 'policecar' || carId === 'policebike' || carId === 'policeplane';
   if (!canKeepSiren && policeSirenOn) {
@@ -4279,7 +4294,7 @@ function selectCar(carId, keepCustomColor = false) {
     physics._syncTransform();
     camSnapNextFrame = true;
     if (gameStarted) {
-      showToast('🚄⚡ 일본 L0 자기부상열차 (603km/h)! 2량 제트 부스터 · 커브 레일 & 무한 대강 철교 질주! (W/↑ 전진 · SHIFT 부스트)');
+      showToast('🚄⚡ 일본 L0 자기부상열차 (1,240km/h)! 초고속 2량 제트 부스터 · 커브 레일 & 무한 대강 철교 질주! (W/↑ 전진 · SHIFT 부스트 · Y 차량교체)');
     }
   }
   updateCarUI();
@@ -4289,10 +4304,6 @@ function selectCar(carId, keepCustomColor = false) {
 function cycleCarModel() {
   if (activeWorld === 'busminigame') {
     showToast('🚌 Blue Bus Mini-Game! Only the Blue Monster Bus is allowed here! Drive into the Exit Portal to leave!');
-    return;
-  }
-  if (carModel && carModel.carType === 'railcar') {
-    showToast('🚄 L0 자기부상열차는 전용 커브 레일 위에서만 초고속 주행합니다! (이탈 방지)');
     return;
   }
   if (isBlockedInsideHouse()) {
@@ -5238,6 +5249,7 @@ function drawMinimap() {
         }
         mmCtx.fillStyle = '#facc15';
         for (const carMesh of tr.cars) {
+          if (!carMesh.visible) continue;
           const cxm = mapX(carMesh.position.x);
           const czm = mapZ(carMesh.position.z);
           if (cxm >= 4 && cxm <= w - 4 && czm >= 4 && czm <= h - 4) {

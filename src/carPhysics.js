@@ -320,22 +320,22 @@ export class CarPhysics {
       this.flying = false;
       this.freeFallMode = false;
       this.parachuteOpen = false;
-      const topSpd = this.boosting ? (spec.topSpeedBoost || 175) : (spec.topSpeedNormal || 145);
+      const topSpd = this.boosting ? (spec.topSpeedBoost || 345) : (spec.topSpeedNormal || 245);
       let railAccel = 0;
       if (brakeQ || this.handbrake) {
         if (Math.abs(this.forwardSpeed) > 1.2) {
-          railAccel = -Math.sign(this.forwardSpeed) * 195;
+          railAccel = -Math.sign(this.forwardSpeed) * 280;
         } else {
           this.forwardSpeed = 0;
         }
       } else if (throttleIn > 0) {
-        railAccel = (spec.accelPower || 112) + (this.boosting ? 95 : 0);
+        railAccel = (spec.accelPower || 225) + (this.boosting ? 195 : 0);
       } else if (brakeIn > 0) {
-        railAccel = this.forwardSpeed > 1.0 ? -145 : -68;
+        railAccel = this.forwardSpeed > 1.0 ? -210 : -110;
       } else {
-        railAccel = -this.forwardSpeed * 0.35;
+        railAccel = -this.forwardSpeed * 0.32;
       }
-      this.forwardSpeed = THREE.MathUtils.clamp(this.forwardSpeed + railAccel * dt, -68, topSpd);
+      this.forwardSpeed = THREE.MathUtils.clamp(this.forwardSpeed + railAccel * dt, -110, topSpd);
       if (!throttleIn && !brakeIn && Math.abs(this.forwardSpeed) < 0.2) this.forwardSpeed = 0;
 
       // Follow the smooth endless S-curving Maglev guideway using exact arc-length advancement!

@@ -292,16 +292,16 @@ export const CAR_SPECS = {
   },
   railcar: {
     id: 'railcar',
-    nameKr: '🚄⚡ 일본 L0 리니어 자기부상열차 (603km/h)',
-    nameEn: 'JAPAN L0 SERIES SCMAGLEV • 603 KM/H JET TRAIN',
+    nameKr: '🚄⚡ 일본 L0 리니어 자기부상열차 (1,240km/h)',
+    nameEn: 'JAPAN L0 SERIES SCMAGLEV • 1,240 KM/H HYPER JET TRAIN',
     defaultColor: '#f8fafc',
     canFly: false,
     isArmored: true,
-    topSpeedNormal: 145,
-    topSpeedBoost: 175,
-    accelPower: 112,
+    topSpeedNormal: 245, // ~882 km/h blistering Maglev cruise!
+    topSpeedBoost: 345,  // ~1,242 km/h Mach-1 Hyper-Maglev Nitro blast!
+    accelPower: 225,
     gears: 6,
-    gearMaxSpeeds: [0, 32, 62, 92, 122, 148, 175],
+    gearMaxSpeeds: [0, 55, 110, 165, 220, 280, 345],
   },
   passengercar: {
     id: 'passengercar',
