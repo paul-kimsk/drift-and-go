@@ -5842,17 +5842,7 @@ export class SportsCarModel {
 
     const g = new THREE.Group();
 
-    // Clean Steel Subframe & Diff Mounts bolted directly under the Street Rectangle
-    const underPan = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.12, 4.62), frameMat);
-    underPan.position.set(0, 0.42, 0);
-    g.add(underPan);
-    [1.56, -1.56].forEach((az) => {
-      const diffBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.34), frameMat);
-      diffBox.position.set(0, 0.44, az);
-      g.add(diffBox);
-    });
-
-    // Pure Bold Street Rectangle Body (2.26m W × 1.18m H × 4.94m L)
+    // Pure Bold Street Rectangle Body (2.26m W × 1.18m H × 4.94m L — ZERO springs, ZERO suspension, ZERO bottom frames!)
     const lowerWhiteRect = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.56, 4.94), whiteMat);
     lowerWhiteRect.position.set(0, 0.72, 0);
     lowerWhiteRect.castShadow = true;
@@ -5949,7 +5939,6 @@ export class SportsCarModel {
     g.add(tailGroup);
 
     this.bodyGroup.add(g);
-    this._buildRectConnectedSuspension(true);
   }
 
   // ==================== 🚀🔥 THRUST SSC — WORLD FASTEST LAND VEHICLE (1,228 KM/H · MACH 1.02 TWIN-JET CAR) ====================
@@ -9646,8 +9635,7 @@ export class SportsCarModel {
       this.carType === 'monsterbus' ||
       this.carType === 'trackedbus' ||
       this.carType === 'rectmonster' ||
-      this.carType === 'rectcar' ||
-      this.carType === 'rainbowmonster';
+      this.carType === 'rectcar';
     // 🏎️ Sleek Lowered Ride Height: Jet Cyber i8 sits extra low (-0.26m), 1m×1m×1m Cube sits flush at 0!
     const baseRideDropY =
       this.carType === 'onewheelcube' || this.carType === 'railcar' || this.carType === 'monsterbike'
@@ -9671,7 +9659,7 @@ export class SportsCarModel {
         : 0;
     if (isMonsterAirSusp) {
       // 🎈 Upgraded High-Performance Monster Truck Air Suspension (planted, crisp, zero wobble!)
-      const isHardRect = this.carType === 'rectmonster' || this.carType === 'rectcar' || this.carType === 'rainbowmonster';
+      const isHardRect = this.carType === 'rectmonster' || this.carType === 'rectcar';
       const rollCap = isHardRect ? 0.055 : 0.095;
       const pitchCap = isHardRect ? 0.042 : 0.072;
       const targetRoll = THREE.MathUtils.clamp(-state.lateralAccel * (isHardRect ? 0.0042 : 0.0072), -rollCap, rollCap);
@@ -9706,6 +9694,11 @@ export class SportsCarModel {
       this.bodyGroup.rotation.z = this.airSuspRoll;
       this.bodyGroup.rotation.x = this.airSuspPitch;
       if (this.rectSuspLinks && this.rectSuspLinks.length > 0) this._updateRectConnectedSuspension();
+    } else if (this.carType === 'rainbowmonster') {
+      // 🌈🚗 100% Rigid Rainbow LED Rectangle Car — ZERO suspension bounce, roll, or pitch!
+      this.bodyGroup.position.y = baseRideDropY;
+      this.bodyGroup.rotation.z = 0;
+      this.bodyGroup.rotation.x = 0;
     } else if (this.carType === 'monsterbike') {
       // 🌈🏍️ ACTIVE FULL-BIKE TILTING (Both Giant Monster Wheels + Rectangular Bike Body tilt together around the road contact patch!)
       this.bodyGroup.position.y = offroadLiftY + offroadBounce;
