@@ -600,6 +600,7 @@ export class CarPhysics {
     const isF1NoDrift =
       isMobileNoDrift ||
       this.carModel.carType === 'f1car' ||
+      this.carModel.carType === 'thrustssc' ||
       this.carModel.carType === 'railcube' ||
       this.carModel.carType === 'onewheelcube';
     const isDragRacer = this.carModel.carType === 'dragracer';

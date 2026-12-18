@@ -262,6 +262,20 @@ export const CAR_SPECS = {
     gears: 6,
     gearMaxSpeeds: [0, 18, 38, 58, 78, 96, 112],
   },
+  thrustssc: {
+    id: 'thrustssc',
+    nameKr: '🚀🔥 스러스트 SSC 세계최고속 제트카 (1,228km/h)',
+    nameEn: 'THRUST SSC • WORLD FASTEST CAR (MACH 1.02 · 1,228 KM/H)',
+    defaultColor: '#0f172a',
+    canFly: false,
+    isArmored: true,
+    fuelBurnMult: 1.6,
+    topSpeedNormal: 135, // ~948 km/h twin-turbofan cruise
+    topSpeedBoost: 175,  // Exact 1,228 km/h (Mach 1.02) World Land Speed Record!
+    accelPower: 115,
+    gears: 7,
+    gearMaxSpeeds: [0, 28, 56, 86, 115, 142, 160, 175],
+  },
   railcar: {
     id: 'railcar',
     nameKr: '🚄⚡ 일본 L0 리니어 자기부상열차 (603km/h)',
@@ -895,6 +909,7 @@ export class SportsCarModel {
       this.carType === 'militarycube' ||
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
+      this.carType === 'thrustssc' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -2027,6 +2042,8 @@ export class SportsCarModel {
       this._buildOneWheelCubeBody();
     } else if (this.carType === 'rectmonster') {
       this._buildRectMonsterBody();
+    } else if (this.carType === 'thrustssc') {
+      this._buildThrustSSCBody();
     } else if (this.carType === 'railcar') {
       this._buildRailCarBody();
     } else if (this.carType === 'passengercar') {
@@ -5067,6 +5084,177 @@ export class SportsCarModel {
     this.bodyGroup.add(g);
   }
 
+  // ==================== 🚀🔥 THRUST SSC — WORLD FASTEST LAND VEHICLE (1,228 KM/H · MACH 1.02 TWIN-JET CAR) ====================
+  _buildThrustSSCBody() {
+    const matteBlackMat = new THREE.MeshPhysicalMaterial({
+      color: '#111827',
+      metalness: 0.55,
+      roughness: 0.24,
+      clearcoat: 0.75,
+    });
+    const gunmetalMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.85, roughness: 0.25 });
+    const titaniumMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.94, roughness: 0.16 });
+    const redAccentMat = new THREE.MeshPhysicalMaterial({ color: '#dc2626', metalness: 0.4, roughness: 0.2, clearcoat: 0.9 });
+    const goldAccentMat = new THREE.MeshStandardMaterial({ color: '#facc15', metalness: 0.85, roughness: 0.2 });
+    const canopyMat = new THREE.MeshPhysicalMaterial({ color: '#020617', metalness: 0.92, roughness: 0.05, clearcoat: 1.0 });
+    const hlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 6.5 });
+    const burnerGlowMat = new THREE.MeshStandardMaterial({
+      color: '#fb923c',
+      emissive: '#f97316',
+      emissiveIntensity: 4.5,
+      roughness: 0.2,
+    });
+    const outerFlameMat = new THREE.MeshBasicMaterial({
+      color: '#f97316',
+      transparent: true,
+      opacity: 0.88,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const innerFlameMat = new THREE.MeshBasicMaterial({
+      color: '#38bdf8',
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+
+    // Side Livery Canvas ("THRUST SSC · MACH 1.02 · 1,228 KM/H")
+    const sscCanvas = document.createElement('canvas');
+    sscCanvas.width = 512;
+    sscCanvas.height = 128;
+    const sctx = sscCanvas.getContext('2d');
+    sctx.fillStyle = '#0f172a';
+    sctx.fillRect(0, 0, 512, 128);
+    sctx.fillStyle = '#dc2626';
+    sctx.fillRect(0, 92, 512, 16);
+    sctx.fillStyle = '#facc15';
+    sctx.fillRect(0, 108, 512, 8);
+    sctx.fillStyle = '#f8fafc';
+    sctx.font = 'italic 900 46px sans-serif';
+    sctx.textAlign = 'center';
+    sctx.textBaseline = 'middle';
+    sctx.fillText('THRUST SSC', 256, 42);
+    sctx.fillStyle = '#38bdf8';
+    sctx.font = 'bold 24px sans-serif';
+    sctx.fillText('MACH 1.02 · 1,228 KM/H', 256, 76);
+    const sscLogoMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sscCanvas) });
+
+    const g = new THREE.Group();
+
+    // 1. Long Central Supersonic Dart Fuselage + Pointed Mach-1 Nosecone
+    const centerHull = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.92, 7.6), matteBlackMat);
+    centerHull.position.set(0, 0.86, 0.1);
+    centerHull.castShadow = true;
+
+    const noseConeGeo = new THREE.ConeGeometry(0.68, 3.1, 20);
+    noseConeGeo.rotateX(Math.PI / 2);
+    const noseCone = new THREE.Mesh(noseConeGeo, matteBlackMat);
+    noseCone.scale.set(0.95, 0.72, 1.0);
+    noseCone.position.set(0, 0.78, 5.42);
+
+    const pitotProbe = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 1.15, 10), titaniumMat);
+    pitotProbe.rotation.x = Math.PI / 2;
+    pitotProbe.position.set(0, 0.78, 7.45);
+
+    const noseStripe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 5.6), redAccentMat);
+    noseStripe.position.set(0, 1.33, 1.4);
+
+    // Fighter-Jet Bubble Cockpit Canopy
+    const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.56, 18, 14), canopyMat);
+    canopy.scale.set(0.92, 0.68, 2.35);
+    canopy.position.set(0, 1.38, 0.85);
+
+    // Front Supersonic LED Laser Headlamp Bar tucked under the nose
+    const frontLed = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.08, 0.14), hlMat);
+    frontLed.position.set(0, 0.64, 4.45);
+
+    // Sleek Delta Wing Bridge connecting Twin Rolls-Royce Spey 202 Jet Pods to Center Fuselage
+    const wingBridge = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.34, 4.4), gunmetalMat);
+    wingBridge.position.set(0, 0.82, 0.2);
+
+    // 2. TWIN MASSIVE ROLLS-ROYCE SPEY 202 TURBOFAN JET ENGINE NACELLES (Left & Right!)
+    this.thrustSscFans = [];
+    this.thrustSscFlames = [];
+    [-1.12, 1.12].forEach((nx) => {
+      const pod = new THREE.Group();
+      pod.position.set(nx, 1.02, -0.15);
+
+      const shell = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.52, 6.2, 24), matteBlackMat);
+      shell.rotation.x = Math.PI / 2;
+      shell.castShadow = true;
+
+      const intakeLip = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.065, 12, 24), titaniumMat);
+      intakeLip.position.set(0, 0, 3.08);
+
+      const intakeDark = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.25, 20), canopyMat);
+      intakeDark.rotation.x = Math.PI / 2;
+      intakeDark.position.set(0, 0, 2.92);
+
+      // Spinning Front Jet Compressor Fan
+      const fan = new THREE.Group();
+      fan.position.set(0, 0, 2.98);
+      const spinner = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.3, 12), titaniumMat);
+      spinner.rotation.x = Math.PI / 2;
+      fan.add(spinner);
+      for (let b = 0; b < 8; b++) {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.08, 0.03), titaniumMat);
+        blade.rotation.z = (b / 8) * Math.PI;
+        fan.add(blade);
+      }
+      this.thrustSscFans.push(fan);
+
+      // Side Red/Gold Supersonic Stripes + Branding Plaque
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 4.8), redAccentMat);
+      stripe.position.set(nx > 0 ? 0.56 : -0.56, 0.1, 0);
+      const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.62), sscLogoMat);
+      plaque.rotation.y = nx > 0 ? Math.PI / 2 : -Math.PI / 2;
+      plaque.position.set(nx > 0 ? 0.575 : -0.575, 0.02, 0.35);
+
+      // Rear Afterburner Exhaust Nozzle + Glowing Ring + Twin Supersonic Mach-Diamond Flame Cones!
+      const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.52, 0.72, 20), gunmetalMat);
+      nozzle.rotation.x = Math.PI / 2;
+      nozzle.position.set(0, 0, -3.42);
+      const burnerCore = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.12, 18), burnerGlowMat);
+      burnerCore.rotation.x = Math.PI / 2;
+      burnerCore.position.set(0, 0, -3.72);
+
+      const flameGroup = new THREE.Group();
+      flameGroup.position.set(0, 0, -3.76);
+      const outerCone = new THREE.Mesh(new THREE.ConeGeometry(0.42, 3.6, 16, 1, true), outerFlameMat.clone());
+      outerCone.rotation.x = -Math.PI / 2;
+      outerCone.position.z = -1.75;
+      const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 2.3, 14, 1, true), innerFlameMat.clone());
+      innerCone.rotation.x = -Math.PI / 2;
+      innerCone.position.z = -1.1;
+      flameGroup.add(outerCone, innerCone);
+      this.thrustSscFlames.push(flameGroup);
+
+      pod.add(shell, intakeLip, intakeDark, fan, stripe, plaque, nozzle, burnerCore, flameGroup);
+      g.add(pod);
+    });
+
+    // 3. Iconic Tall Swept Supersonic Tail Fin + Horizontal Stabilizer!
+    const tailBoom = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.72, 2.4), matteBlackMat);
+    tailBoom.position.set(0, 0.92, -4.45);
+    const tailFin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.15, 1.95), matteBlackMat);
+    tailFin.position.set(0, 2.1, -4.65);
+    tailFin.rotation.x = -0.34;
+    const finRedStripe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.34, 1.75), redAccentMat);
+    finRedStripe.position.set(0, 2.75, -4.85);
+    finRedStripe.rotation.x = -0.34;
+    const finGoldStripe = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.14, 1.75), goldAccentMat);
+    finGoldStripe.position.set(0, 2.48, -4.78);
+    finGoldStripe.rotation.x = -0.34;
+    const hStab = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.12, 0.95), gunmetalMat);
+    hStab.position.set(0, 2.02, -4.95);
+
+    g.add(centerHull, noseCone, pitotProbe, noseStripe, canopy, frontLed, wingBridge, tailBoom, tailFin, finRedStripe, finGoldStripe, hStab);
+    this.bodyGroup.add(g);
+  }
+
   toggleCubeJetMode() {
     this.cubeJetMode = !this.cubeJetMode;
     return this.cubeJetMode;
@@ -7354,9 +7542,9 @@ export class SportsCarModel {
         { x: xPos, y: tireRadius, z: -3.15, front: false },
       ];
     } else {
-      const zFront = isMegaWheel ? 6.6 : isMonster ? 1.88 : isCityBus ? 2.55 : isDragRacer ? 2.48 : isF1 ? 1.95 : isDump ? 2.05 : isPickup ? 1.72 : isBuggy ? 1.54 : isIndoorQuad ? 0.62 : isKart ? 0.88 : this.carType === 'rollsroyce' ? 1.72 : this.carType === 'bentley' ? 1.54 : 1.42;
-      const zRear = isMegaWheel ? -6.6 : isMonster ? -1.88 : isCityBus ? -2.45 : isDragRacer ? -2.28 : isF1 ? -1.68 : isDump ? -1.65 : isPickup ? -1.68 : isBuggy ? -1.52 : isIndoorQuad ? -0.62 : isKart ? -0.84 : this.carType === 'rollsroyce' ? -1.68 : this.carType === 'bentley' ? -1.52 : -1.4;
-      const xPos = isMegaWheel ? 5.8 : isMonster ? 1.76 : isDragRacer ? 1.72 : isF1 ? 1.24 : isCityBus ? 1.28 : isDump ? 1.45 : isPickup ? 1.24 : isBuggy ? 1.24 : isIndoorQuad ? 0.58 : isKart ? 0.82 : this.carType === 'rollsroyce' ? 1.14 : this.carType === 'tesla' ? 1.08 : 1.12;
+      const zFront = isMegaWheel ? 6.6 : isMonster ? 1.88 : this.carType === 'thrustssc' ? 2.85 : isCityBus ? 2.55 : isDragRacer ? 2.48 : isF1 ? 1.95 : isDump ? 2.05 : isPickup ? 1.72 : isBuggy ? 1.54 : isIndoorQuad ? 0.62 : isKart ? 0.88 : this.carType === 'rollsroyce' ? 1.72 : this.carType === 'bentley' ? 1.54 : 1.42;
+      const zRear = isMegaWheel ? -6.6 : isMonster ? -1.88 : this.carType === 'thrustssc' ? -3.65 : isCityBus ? -2.45 : isDragRacer ? -2.28 : isF1 ? -1.68 : isDump ? -1.65 : isPickup ? -1.68 : isBuggy ? -1.52 : isIndoorQuad ? -0.62 : isKart ? -0.84 : this.carType === 'rollsroyce' ? -1.68 : this.carType === 'bentley' ? -1.52 : -1.4;
+      const xPos = isMegaWheel ? 5.8 : isMonster ? 1.76 : this.carType === 'thrustssc' ? 1.78 : isDragRacer ? 1.72 : isF1 ? 1.24 : isCityBus ? 1.28 : isDump ? 1.45 : isPickup ? 1.24 : isBuggy ? 1.24 : isIndoorQuad ? 0.58 : isKart ? 0.82 : this.carType === 'rollsroyce' ? 1.14 : this.carType === 'tesla' ? 1.08 : 1.12;
       configs = [
         { x: -xPos, y: tireRadius, z: zFront, front: true },
         { x: xPos, y: tireRadius, z: zFront, front: true },
@@ -7424,6 +7612,7 @@ export class SportsCarModel {
       this.carType === 'militarycube' ||
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
+      this.carType === 'thrustssc' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -7535,7 +7724,7 @@ export class SportsCarModel {
       const bikeTail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.08), this.taillightMat);
       bikeTail.position.set(0, this.carType === 'dirtbike' ? 1.38 : 1.18, -1.46);
       this.bodyGroup.add(bikeTail);
-    } else if (this.carType !== 'rollsroyce' && this.carType !== 'railcube' && this.carType !== 'onewheelcube' && this.carType !== 'rectmonster' && this.carType !== 'railcar' && (!hasCustomFrontLights || this.carType === 'bmwi8')) {
+    } else if (this.carType !== 'rollsroyce' && this.carType !== 'railcube' && this.carType !== 'onewheelcube' && this.carType !== 'rectmonster' && this.carType !== 'thrustssc' && this.carType !== 'railcar' && (!hasCustomFrontLights || this.carType === 'bmwi8')) {
       const tailBar = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.095, 0.1), this.taillightMat);
       tailBar.position.set(0, 0.82, tailZ);
       this.bodyGroup.add(tailBar);
@@ -7678,7 +7867,7 @@ export class SportsCarModel {
     }
 
     // Exhaust / SpaceX Booster Nozzles + Flames (dragracer shoots exhaust from its 12 SIDE zoomie pipes, NOT the back!)
-    const pipeOffsets = isBike || this.carType === 'dragracer' || this.carType === 'railcube' || this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'railcar'
+    const pipeOffsets = isBike || this.carType === 'dragracer' || this.carType === 'railcube' || this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'thrustssc' || this.carType === 'railcar'
       ? []
       : this.carType === 'f1car'
         ? [0]
@@ -7748,6 +7937,7 @@ export class SportsCarModel {
       this.carType === 'militarycube' ||
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
+      this.carType === 'thrustssc' ||
       this.carType === 'railcar' ||
       this.carType === 'dragracer' ||
       (this.jetModeActive && this.jetType === 'privatejet')
@@ -8032,6 +8222,13 @@ export class SportsCarModel {
       return [
         new THREE.Vector3(-1.33, 3.82, -2.55).applyMatrix4(m),
         new THREE.Vector3(1.33, 3.82, -2.55).applyMatrix4(m),
+      ];
+    }
+    if (this.carType === 'thrustssc') {
+      const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
+      return [
+        new THREE.Vector3(-1.12, 1.02, -3.95).applyMatrix4(m),
+        new THREE.Vector3(1.12, 1.02, -3.95).applyMatrix4(m),
       ];
     }
     if (this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'railcar') {
@@ -8366,6 +8563,24 @@ export class SportsCarModel {
       this.droneRotors.forEach((r, idx) => {
         r.rotation.y += (idx % 2 === 0 ? 1 : -1) * spinRate * dt;
       });
+    }
+
+    // 🚀🔥 Animate ThrustSSC Twin Rolls-Royce Spey 202 Jet Fans & Supersonic Afterburner Flames!
+    if (this.carType === 'thrustssc') {
+      const spdNorm = THREE.MathUtils.clamp((state.speed || 0) / 140, 0, 1.4);
+      const fanSpin = (22 + spdNorm * 45) * dt;
+      if (this.thrustSscFans) {
+        this.thrustSscFans.forEach((f) => { f.rotation.z += fanSpin; });
+      }
+      if (this.thrustSscFlames) {
+        const active = !state.engineOff && (state.boosting || state.throttle > 0.1 || spdNorm > 0.12);
+        const flicker = 0.85 + Math.random() * 0.45;
+        const lenScale = state.boosting ? 1.75 * flicker : (0.55 + spdNorm * 0.85) * flicker;
+        this.thrustSscFlames.forEach((fg) => {
+          fg.visible = active;
+          if (active) fg.scale.set(0.92 + Math.random() * 0.16, 0.92 + Math.random() * 0.16, lenScale);
+        });
+      }
     }
 
     // 🚄🔥 Animate Japan L0 Maglev Jet Booster Flames & Articulated Back Car Curving!

@@ -110,6 +110,7 @@ const carOrder = [
   'railcube',
   'onewheelcube',
   'rectmonster',
+  'thrustssc',
   'railcar',
   'passengercar',
   'yamaha',
@@ -5885,6 +5886,7 @@ function updateCamera(dt, elapsed) {
     const isMech = !!(carModel.carType === 'gokart' && carModel.mechMode && !physics.jetMode);
     const isMegaTitan = carModel.carType === 'megamonster' && !physics.jetMode;
     const isGoldCube = carModel.carType === 'onewheelcube' && !physics.jetMode;
+    const isThrustSsc = carModel.carType === 'thrustssc' && !physics.jetMode;
     const isKtxTrain = isKtxActive;
     const jetDist = carModel.jetSpec ? carModel.jetSpec.camDist : 14.2;
     const dist = physics.jetMode
@@ -5893,6 +5895,8 @@ function updateCamera(dt, elapsed) {
         ? (physics.boosting ? 42 : 35)
         : isKtxTrain
           ? (physics.boosting ? 26.0 : 24.0)
+          : isThrustSsc
+            ? (physics.boosting ? 13.5 : 11.4)
           : isGoldCube
             ? (physics.boosting ? 9.0 : 7.8)
             : isMech
@@ -6847,6 +6851,7 @@ function animate() {
       const hasHotJetEngine =
         physics.jetMode ||
         carModel.carType === 'customjet' ||
+        carModel.carType === 'thrustssc' ||
         carModel.carType === 'hovercar' ||
         physics.boosting;
       if (isRaining && !inRVInterior && hasHotJetEngine) {
