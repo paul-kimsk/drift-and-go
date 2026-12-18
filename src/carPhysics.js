@@ -687,20 +687,17 @@ export class CarPhysics {
     // - Jet Mode / Custom Jet ALWAYS capped at controlled max speed (~240 km/h) so it never exceeds the jet speed limit while airborne
     // - Ground vehicles: [5] Unlimited Top Speed disables the 200 km/h Rail Cube & 50 km/h Hiking Mode speed limiters!
     const isJetCapped = this.jetMode || this.carModel.carType === 'policeplane';
-    const isLightSpeedJet = !this.jetMode && this.carModel.carType === 'customjet';
     const maxCapSpd = isJetCapped
       ? 66.67 // Controlled ~240 km/h jet max velocity while airborne!
-      : isLightSpeedJet
-        ? 702.0 // Exact Speed of Light cap (702 m/s * 3.6 * 427054.7832 = 1,079,252,848 km/h = 1.0c!)
-        : this.crawl10Mode && this.carModel.carType === 'railcube'
-          ? 8.333 // [4] Exact 30.0 km/h precision speed mode on Off-Road Rail Cube Car!
-          : this.unlimitedTopSpeed
-            ? null // [5] Top-speed limiter REMOVED (true NO LIMIT!)
-            : this.hikingMode
-              ? 13.889 // Exact 50.0 km/h mountain-climbing hiking mode!
-              : this.carModel.carType === 'railcube'
-                ? 27.778 // Exact 100.0 km/h full top speed for Off-Road Rail Cube Car!
-                : null;
+      : this.crawl10Mode && this.carModel.carType === 'railcube'
+        ? 8.333 // [4] Exact 30.0 km/h precision speed mode on Off-Road Rail Cube Car!
+        : this.unlimitedTopSpeed
+          ? null // [5] Top-speed limiter REMOVED (true NO LIMIT!)
+          : this.hikingMode
+            ? 13.889 // Exact 50.0 km/h mountain-climbing hiking mode!
+            : this.carModel.carType === 'railcube'
+              ? 27.778 // Exact 100.0 km/h full top speed for Off-Road Rail Cube Car!
+              : null;
     if (maxCapSpd !== null) {
       const spdNow = Math.hypot(this.vel.x, this.vel.z);
       if (spdNow > maxCapSpd) {
@@ -711,13 +708,11 @@ export class CarPhysics {
         this.speed = maxCapSpd;
         this.speedKmh = isJetCapped
           ? 240
-          : isLightSpeedJet
-            ? 1079252848
-            : this.crawl10Mode && this.carModel.carType === 'railcube'
-              ? 30
-              : this.hikingMode
-                ? 50
-                : 100;
+          : this.crawl10Mode && this.carModel.carType === 'railcube'
+            ? 30
+            : this.hikingMode
+              ? 50
+              : 100;
       }
     }
 

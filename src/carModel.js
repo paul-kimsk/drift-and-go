@@ -556,17 +556,17 @@ export const CAR_SPECS = {
   },
   customjet: {
     id: 'customjet',
-    nameKr: '⚡🔥 제트 사이버 i8 (광속 · 연료엔진)',
-    nameEn: 'LIGHT-SPEED JET CYBER i8 • FUEL ENGINE (1.0c)',
+    nameKr: '⚡🔥 제트 사이버 i8 (4,000km/h · 연료엔진)',
+    nameEn: 'JET CYBER i8 • FUEL ENGINE • 4,000 KM/H',
     defaultColor: '#e2e8f0', // Stainless Cyber Silver + Neon Cyan i8 Glow!
     canFly: true,            // Flies smoothly with [SPACE] & [E]!
-    fuelBurnMult: 1.35,      // Real high-thrust jet FUEL engine!
-    topSpeedNormal: 240,     // Blistering ~720,000,000 km/h (~0.67c) cruise!
-    topSpeedBoost: 360,      // Exact Speed of Light (1,079,252,848 km/h = 1.0c) w/ Nitro!
-    speedDisplayScale: 427054.7832,
-    accelPower: 340,
-    gears: 7,
-    gearMaxSpeeds: [0, 90, 180, 280, 390, 500, 610, 702],
+    topSpeedNormal: 260,     // Exact same speed as the Superbike (4,000 km/h)!
+    topSpeedBoost: 420,
+    speedDisplayScale: 2.646,
+    fuelBurnMult: 1.9,       // Real high-output fuel engine (matches Superbike)!
+    accelPower: 145,
+    gears: 8,
+    gearMaxSpeeds: [0, 45, 90, 140, 195, 255, 315, 370, 420],
   },
   hovercar: {
     id: 'hovercar',
