@@ -262,6 +262,19 @@ export const CAR_SPECS = {
     gears: 6,
     gearMaxSpeeds: [0, 18, 38, 58, 78, 96, 112],
   },
+  rectcar: {
+    id: 'rectcar',
+    nameKr: '🟦⬜ 블루·화이트 렉탱글 카 (일반차)',
+    nameEn: 'BLUE & WHITE RECTANGLE CAR • STREET VERSION',
+    defaultColor: '#2563eb',
+    canFly: false,
+    isArmored: true,
+    topSpeedNormal: 76,
+    topSpeedBoost: 108,
+    accelPower: 58,
+    gears: 6,
+    gearMaxSpeeds: [0, 18, 36, 56, 76, 94, 108],
+  },
   thrustssc: {
     id: 'thrustssc',
     nameKr: '🚀🔥 스러스트 SSC 세계최고속 제트카 (1,228km/h)',
@@ -910,6 +923,7 @@ export class SportsCarModel {
       this.carType === 'militarycube' ||
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
+      this.carType === 'rectcar' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
@@ -2044,6 +2058,8 @@ export class SportsCarModel {
       this._buildOneWheelCubeBody();
     } else if (this.carType === 'rectmonster') {
       this._buildRectMonsterBody();
+    } else if (this.carType === 'rectcar') {
+      this._buildRectCarBody();
     } else if (this.carType === 'thrustssc') {
       this._buildThrustSSCBody();
     } else if (this.carType === 'solarcar') {
@@ -5156,6 +5172,132 @@ export class SportsCarModel {
     this.bodyGroup.add(g);
   }
 
+  // ==================== 🟦⬜ BLUE & WHITE RECTANGLE CAR (NORMAL STREET-CAR VERSION OF RECTMONSTER!) ====================
+  _buildRectCarBody() {
+    const blueMat = new THREE.MeshPhysicalMaterial({
+      color: '#1d4ed8',
+      metalness: 0.42,
+      roughness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+    });
+    const whiteMat = new THREE.MeshPhysicalMaterial({
+      color: '#f8fafc',
+      metalness: 0.16,
+      roughness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+    });
+    const skyAccentMat = new THREE.MeshPhysicalMaterial({
+      color: '#38bdf8',
+      metalness: 0.35,
+      roughness: 0.22,
+      clearcoat: 0.9,
+    });
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.82, roughness: 0.32 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.95, roughness: 0.12 });
+
+    const g = new THREE.Group();
+
+    // Sleek Low Street Underbody Pan sitting cleanly over 4 normal street-car wheels!
+    const underPan = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.18, 4.78), frameMat);
+    underPan.position.set(0, 0.34, 0);
+    g.add(underPan);
+
+    // Crisp Two-Tone Blue & White RECTANGLE Street Body (2.26m W × 1.18m H × 4.94m L)
+    const lowerWhiteRect = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.56, 4.94), whiteMat);
+    lowerWhiteRect.position.set(0, 0.72, 0);
+    lowerWhiteRect.castShadow = true;
+
+    const midStripe = new THREE.Mesh(new THREE.BoxGeometry(2.29, 0.1, 4.96), skyAccentMat);
+    midStripe.position.set(0, 1.04, 0);
+
+    const upperBlueRect = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.54, 4.94), blueMat);
+    upperBlueRect.position.set(0, 1.36, 0);
+    upperBlueRect.castShadow = true;
+
+    // Clean Top White Racing Twin Stripes along the Blue Roof
+    [-0.38, 0.38].forEach((rx) => {
+      const topStripe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.03, 4.9), whiteMat);
+      topStripe.position.set(rx, 1.64, 0);
+      g.add(topStripe);
+    });
+
+    // 💡 Bright Glowing Front LED Headlights + DRL Bar on the Front Face (+Z = +2.49)!
+    const frontHlMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      emissive: '#e0f2fe',
+      emissiveIntensity: 6.0,
+      roughness: 0.1,
+    });
+    const frontBezel = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.28, 0.07), frameMat);
+    frontBezel.position.set(0, 1.04, 2.47);
+    g.add(frontBezel);
+    [-0.72, 0.72].forEach((fx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.16, 0.07), frontHlMat);
+      hl.position.set(fx, 1.04, 2.51);
+      g.add(hl);
+    });
+    const frontDrlBar = new THREE.Mesh(new THREE.BoxGeometry(1.96, 0.045, 0.06), frontHlMat);
+    frontDrlBar.position.set(0, 1.19, 2.51);
+    g.add(frontDrlBar);
+
+    // 💨 Twin Chrome Rear Exhaust Pipes tucked cleanly under the rear rectangle!
+    const boreMat = new THREE.MeshBasicMaterial({ color: '#090d16' });
+    const pipeOuterGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.46, 16);
+    pipeOuterGeo.rotateX(Math.PI / 2);
+    const pipeBoreGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.08, 14);
+    pipeBoreGeo.rotateX(Math.PI / 2);
+    [-0.64, 0.64].forEach((ex) => {
+      const pipe = new THREE.Mesh(pipeOuterGeo, chromeMat);
+      pipe.position.set(ex, 0.42, -2.56);
+      const bore = new THREE.Mesh(pipeBoreGeo, boreMat);
+      bore.position.set(ex, 0.42, -2.78);
+      g.add(pipe, bore);
+    });
+
+    // Crisp Rear Light Housing Frame (Strictly on the Rear Face at z = -2.47)
+    const rearHousing = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.98, 0.06), frameMat);
+    rearHousing.position.set(0, 1.12, -2.47);
+
+    // 🪽 [9] RETRACTABLE ACTIVE REAR TAIL / AERO WING (slides UP & BACK out of the rear roof on [9]!)
+    this.rectMonsterTailMorph = 0;
+    const tailGroup = new THREE.Group();
+    tailGroup.position.set(0, 1.62, -2.18);
+
+    const strutL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.68, 0.14), chromeMat);
+    strutL.position.set(-0.66, -0.32, 0);
+    const strutR = strutL.clone();
+    strutR.position.x = 0.66;
+
+    const bladePivot = new THREE.Group();
+    bladePivot.position.set(0, 0.03, -0.06);
+    const mainBlade = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.08, 0.44), blueMat);
+    const bladeWhiteTrim = new THREE.Mesh(new THREE.BoxGeometry(2.46, 0.035, 0.16), whiteMat);
+    bladeWhiteTrim.position.set(0, 0.035, -0.14);
+    const bladeGlowStrip = new THREE.Mesh(
+      new THREE.BoxGeometry(2.36, 0.03, 0.045),
+      new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#38bdf8', emissiveIntensity: 4.5 })
+    );
+    bladeGlowStrip.position.set(0, 0.01, -0.22);
+    [-1.22, 1.22].forEach((ex) => {
+      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.28, 0.58), whiteMat);
+      endplate.position.set(ex, 0.03, -0.03);
+      const endTrim = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.5), blueMat);
+      endTrim.position.set(ex, 0.09, -0.03);
+      bladePivot.add(endplate, endTrim);
+    });
+    bladePivot.add(mainBlade, bladeWhiteTrim, bladeGlowStrip);
+
+    tailGroup.add(strutL, strutR, bladePivot);
+    tailGroup.visible = false;
+    this.rectMonsterTailGroup = tailGroup;
+    this.rectMonsterTailBlade = bladePivot;
+
+    g.add(lowerWhiteRect, midStripe, upperBlueRect, rearHousing, tailGroup);
+    this.bodyGroup.add(g);
+  }
+
   // ==================== 🚀🔥 THRUST SSC — WORLD FASTEST LAND VEHICLE (1,228 KM/H · MACH 1.02 TWIN-JET CAR) ====================
   _buildThrustSSCBody() {
     const matteBlackMat = new THREE.MeshPhysicalMaterial({
@@ -7789,9 +7931,9 @@ export class SportsCarModel {
         { x: xPos, y: tireRadius, z: -3.15, front: false },
       ];
     } else {
-      const zFront = isMegaWheel ? 6.6 : isMonster ? 1.88 : this.carType === 'thrustssc' ? 2.85 : isCityBus ? 2.55 : isDragRacer ? 2.48 : isF1 ? 1.95 : isDump ? 2.05 : isPickup ? 1.72 : isBuggy ? 1.54 : isIndoorQuad ? 0.62 : isKart ? 0.88 : this.carType === 'rollsroyce' ? 1.72 : this.carType === 'bentley' ? 1.54 : 1.42;
-      const zRear = isMegaWheel ? -6.6 : isMonster ? -1.88 : this.carType === 'thrustssc' ? -3.65 : isCityBus ? -2.45 : isDragRacer ? -2.28 : isF1 ? -1.68 : isDump ? -1.65 : isPickup ? -1.68 : isBuggy ? -1.52 : isIndoorQuad ? -0.62 : isKart ? -0.84 : this.carType === 'rollsroyce' ? -1.68 : this.carType === 'bentley' ? -1.52 : -1.4;
-      const xPos = isMegaWheel ? 5.8 : isMonster ? 1.76 : this.carType === 'thrustssc' ? 1.78 : isDragRacer ? 1.72 : isF1 ? 1.24 : isCityBus ? 1.28 : isDump ? 1.45 : isPickup ? 1.24 : isBuggy ? 1.24 : isIndoorQuad ? 0.58 : isKart ? 0.82 : this.carType === 'rollsroyce' ? 1.14 : this.carType === 'tesla' ? 1.08 : 1.12;
+      const zFront = isMegaWheel ? 6.6 : isMonster ? 1.88 : this.carType === 'thrustssc' ? 2.85 : this.carType === 'rectcar' ? 1.56 : isCityBus ? 2.55 : isDragRacer ? 2.48 : isF1 ? 1.95 : isDump ? 2.05 : isPickup ? 1.72 : isBuggy ? 1.54 : isIndoorQuad ? 0.62 : isKart ? 0.88 : this.carType === 'rollsroyce' ? 1.72 : this.carType === 'bentley' ? 1.54 : 1.42;
+      const zRear = isMegaWheel ? -6.6 : isMonster ? -1.88 : this.carType === 'thrustssc' ? -3.65 : this.carType === 'rectcar' ? -1.56 : isCityBus ? -2.45 : isDragRacer ? -2.28 : isF1 ? -1.68 : isDump ? -1.65 : isPickup ? -1.68 : isBuggy ? -1.52 : isIndoorQuad ? -0.62 : isKart ? -0.84 : this.carType === 'rollsroyce' ? -1.68 : this.carType === 'bentley' ? -1.52 : -1.4;
+      const xPos = isMegaWheel ? 5.8 : isMonster ? 1.76 : this.carType === 'thrustssc' ? 1.78 : this.carType === 'rectcar' ? 1.18 : isDragRacer ? 1.72 : isF1 ? 1.24 : isCityBus ? 1.28 : isDump ? 1.45 : isPickup ? 1.24 : isBuggy ? 1.24 : isIndoorQuad ? 0.58 : isKart ? 0.82 : this.carType === 'rollsroyce' ? 1.14 : this.carType === 'tesla' ? 1.08 : 1.12;
       configs = [
         { x: -xPos, y: tireRadius, z: zFront, front: true },
         { x: xPos, y: tireRadius, z: zFront, front: true },
@@ -7809,7 +7951,7 @@ export class SportsCarModel {
       tire.castShadow = true;
       const rim = new THREE.Mesh(rimGeo, rimMat);
 
-      if (this.carType === 'rectmonster' || this.carType === 'cybertruck') {
+      if (this.carType === 'rectmonster' || this.carType === 'rectcar' || this.carType === 'cybertruck') {
         // 📐 Real Tesla Cybertruck 7-Spoke Angular Geometric Matte-Black Aero Wheel Cover!
         const sideSign = cfg.x >= 0 ? 1 : -1;
         const coverX = sideSign * (tireWidth * 0.5 + 0.025);
@@ -7894,6 +8036,7 @@ export class SportsCarModel {
       this.carType === 'militarycube' ||
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
+      this.carType === 'rectcar' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
@@ -8007,7 +8150,7 @@ export class SportsCarModel {
       const bikeTail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.08), this.taillightMat);
       bikeTail.position.set(0, this.carType === 'dirtbike' ? 1.38 : 1.18, -1.46);
       this.bodyGroup.add(bikeTail);
-    } else if (this.carType !== 'rollsroyce' && this.carType !== 'railcube' && this.carType !== 'onewheelcube' && this.carType !== 'rectmonster' && this.carType !== 'thrustssc' && this.carType !== 'railcar' && (!hasCustomFrontLights || this.carType === 'bmwi8')) {
+    } else if (this.carType !== 'rollsroyce' && this.carType !== 'railcube' && this.carType !== 'onewheelcube' && this.carType !== 'rectmonster' && this.carType !== 'rectcar' && this.carType !== 'thrustssc' && this.carType !== 'railcar' && (!hasCustomFrontLights || this.carType === 'bmwi8')) {
       const tailBar = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.095, 0.1), this.taillightMat);
       tailBar.position.set(0, 0.82, tailZ);
       this.bodyGroup.add(tailBar);
@@ -8017,12 +8160,19 @@ export class SportsCarModel {
     // - 1st FULL LINE AT TOP: Bright Red Brake Lights (y = 3.12)
     // - OUTER LEFT & RIGHT EDGES: Bright Orange Edge Lights (x = ±1.20)
     // - INNER CENTER: Bright White Back / Reverse Lights!
-    if (this.carType === 'rectmonster') {
+    if (this.carType === 'rectmonster' || this.carType === 'rectcar') {
+      const isStreetRect = this.carType === 'rectcar';
+      const rZ = isStreetRect ? -2.51 : -2.74;
+      const topY = isStreetRect ? 1.54 : 3.12;
+      const edgeY = isStreetRect ? 1.04 : 2.46;
+      const edgeX = isStreetRect ? 1.02 : 1.2;
+      const revY = isStreetRect ? 0.86 : 2.24;
+      const revX = isStreetRect ? 0.42 : 0.48;
       // 1st Line at the TOP of the rear face -> Brake Lights!
-      const topBrakeLine = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.15, 0.08), this.brakeLampMat);
-      topBrakeLine.position.set(0, 3.12, -2.74);
-      const topTailAccent = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.06, 0.085), this.taillightMat);
-      topTailAccent.position.set(0, 3.12, -2.745);
+      const topBrakeLine = new THREE.Mesh(new THREE.BoxGeometry(isStreetRect ? 2.14 : 2.54, isStreetRect ? 0.12 : 0.15, 0.08), this.brakeLampMat);
+      topBrakeLine.position.set(0, topY, rZ);
+      const topTailAccent = new THREE.Mesh(new THREE.BoxGeometry(isStreetRect ? 2.1 : 2.5, 0.055, 0.085), this.taillightMat);
+      topTailAccent.position.set(0, topY, rZ - 0.005);
       this.bodyGroup.add(topBrakeLine, topTailAccent);
 
       // Outer Left (+X) & Right (-X) EDGES -> Controllable Orange Blinkers ([7] Left / [8] Right)!
@@ -8038,14 +8188,14 @@ export class SportsCarModel {
         emissiveIntensity: 0.06,
         roughness: 0.16,
       });
-      const edgeOrangeL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 0.08), this.turnLeftMat);
-      edgeOrangeL.position.set(1.2, 2.46, -2.74);
-      const edgeOrangeR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 0.08), this.turnRightMat);
-      edgeOrangeR.position.set(-1.2, 2.46, -2.74);
+      const edgeOrangeL = new THREE.Mesh(new THREE.BoxGeometry(isStreetRect ? 0.14 : 0.18, isStreetRect ? 0.68 : 0.88, 0.08), this.turnLeftMat);
+      edgeOrangeL.position.set(edgeX, edgeY, rZ);
+      const edgeOrangeR = new THREE.Mesh(new THREE.BoxGeometry(isStreetRect ? 0.14 : 0.18, isStreetRect ? 0.68 : 0.88, 0.08), this.turnRightMat);
+      edgeOrangeR.position.set(-edgeX, edgeY, rZ);
       this.turnLeftLight = new THREE.PointLight('#ff8c00', 0, 14);
-      this.turnLeftLight.position.set(1.2, 2.46, -3.15);
+      this.turnLeftLight.position.set(edgeX, edgeY, rZ - 0.4);
       this.turnRightLight = new THREE.PointLight('#ff8c00', 0, 14);
-      this.turnRightLight.position.set(-1.2, 2.46, -3.15);
+      this.turnRightLight.position.set(-edgeX, edgeY, rZ - 0.4);
       this.bodyGroup.add(edgeOrangeL, edgeOrangeR, this.turnLeftLight, this.turnRightLight);
 
       // Clean White Back / Reverse Lights (OFF normally, blaze bright WHITE ONLY when backing up!)
@@ -8055,17 +8205,17 @@ export class SportsCarModel {
         emissiveIntensity: 0.05,
         roughness: 0.14,
       });
-      [-0.48, 0.48].forEach((rx) => {
-        const backLight = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.18, 0.08), this.reverseLampMat);
-        backLight.position.set(rx, 2.24, -2.74);
+      [-revX, revX].forEach((rx) => {
+        const backLight = new THREE.Mesh(new THREE.BoxGeometry(isStreetRect ? 0.46 : 0.56, isStreetRect ? 0.14 : 0.18, 0.08), this.reverseLampMat);
+        backLight.position.set(rx, revY, rZ);
         this.bodyGroup.add(backLight);
       });
 
       this.reversePointLight = new THREE.PointLight('#ffffff', 0, 16);
-      this.reversePointLight.position.set(0, 2.24, -3.15);
+      this.reversePointLight.position.set(0, revY, rZ - 0.4);
       this.bodyGroup.add(this.reversePointLight);
       if (this.headlightSpot) {
-        this.headlightSpot.position.set(0, 2.48, 2.78);
+        this.headlightSpot.position.set(0, isStreetRect ? 1.04 : 2.48, isStreetRect ? 2.55 : 2.78);
         this.headlightSpot.intensity = 42;
       }
     }
@@ -8177,7 +8327,7 @@ export class SportsCarModel {
     }
 
     // Exhaust / SpaceX Booster Nozzles + Flames (dragracer shoots exhaust from its 12 SIDE zoomie pipes, NOT the back!)
-    const pipeOffsets = isBike || this.carType === 'dragracer' || this.carType === 'railcube' || this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'thrustssc' || this.carType === 'solarcar' || this.carType === 'railcar'
+    const pipeOffsets = isBike || this.carType === 'dragracer' || this.carType === 'railcube' || this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'rectcar' || this.carType === 'thrustssc' || this.carType === 'solarcar' || this.carType === 'railcar'
       ? []
       : this.carType === 'f1car'
         ? [0]
@@ -8247,6 +8397,7 @@ export class SportsCarModel {
       this.carType === 'militarycube' ||
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
+      this.carType === 'rectcar' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
@@ -8542,6 +8693,13 @@ export class SportsCarModel {
         new THREE.Vector3(1.12, 1.02, -3.95).applyMatrix4(m),
       ];
     }
+    if (this.carType === 'rectcar') {
+      const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
+      return [
+        new THREE.Vector3(-0.64, 0.42, -2.82).applyMatrix4(m),
+        new THREE.Vector3(0.64, 0.42, -2.82).applyMatrix4(m),
+      ];
+    }
     if (this.carType === 'rectmonster') {
       const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
       return [
@@ -8810,7 +8968,8 @@ export class SportsCarModel {
       this.carType === 'militarycube' ||
       this.carType === 'monsterbus' ||
       this.carType === 'trackedbus' ||
-      this.carType === 'rectmonster';
+      this.carType === 'rectmonster' ||
+      this.carType === 'rectcar';
     // 🏎️ Sleek Lowered Ride Height: Jet Cyber i8 sits extra low (-0.26m), 1m×1m×1m Cube sits flush at 0!
     const baseRideDropY =
       this.carType === 'onewheelcube' || this.carType === 'railcar'
@@ -8832,7 +8991,7 @@ export class SportsCarModel {
         : 0;
     if (isMonsterAirSusp) {
       // 🎈 Balanced Pneumatic Air Suspension (or Extra-Stiff Hard Sport Suspension on Blue & White Rectangle Monster!)
-      const isHardRect = this.carType === 'rectmonster';
+      const isHardRect = this.carType === 'rectmonster' || this.carType === 'rectcar';
       const rollCap = isHardRect ? 0.055 : 0.14;
       const pitchCap = isHardRect ? 0.042 : 0.1;
       const targetRoll = THREE.MathUtils.clamp(-state.lateralAccel * (isHardRect ? 0.0042 : 0.0105), -rollCap, rollCap);
@@ -9252,19 +9411,20 @@ export class SportsCarModel {
         this.underglowLight.intensity = inten;
       } else {
         this.underglowLight.color.set('#0077ff');
-        const isBusNoBlueGlow = this.carType === 'monsterbus' || this.carType === 'trackedbus' || this.carType === 'onewheelcube' || this.carType === 'rectmonster';
+        const isBusNoBlueGlow = this.carType === 'monsterbus' || this.carType === 'trackedbus' || this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'rectcar';
         this.underglowLight.intensity = isBusNoBlueGlow ? 0 : 2.4;
       }
     }
-    // 🟦⬜ Blue & White Rectangle Monster: Bright Front Headlights + Top Brake Bar + Orange Edge Lights + [9] Active Rear Tail!
-    if (this.carType === 'rectmonster') {
+    // 🟦⬜ Blue & White Rectangle Monster & Street Car: Bright Front Headlights + Top Brake Bar + [7]/[8] Orange Blinkers + [9] Active Rear Tail!
+    if (this.carType === 'rectmonster' || this.carType === 'rectcar') {
+      const isStreetRect = this.carType === 'rectcar';
       if (this.headlightSpot) {
-        this.headlightSpot.position.set(0, 2.48, 2.78);
+        this.headlightSpot.position.set(0, isStreetRect ? 1.04 : 2.48, isStreetRect ? 2.55 : 2.78);
         this.headlightSpot.intensity = 42;
       }
       if (this.underglowLight) this.underglowLight.intensity = 0;
       if (this.brakePointLight) {
-        this.brakePointLight.position.set(0, 3.12, -3.15);
+        this.brakePointLight.position.set(0, isStreetRect ? 1.54 : 3.12, isStreetRect ? -2.92 : -3.15);
         this.brakePointLight.intensity = braking ? 22.0 : 4.5;
       }
       if (this.rectMonsterTailGroup) {
@@ -9274,7 +9434,11 @@ export class SportsCarModel {
         this.rectMonsterTailGroup.visible = vis;
         if (vis) {
           const m = this.rectMonsterTailMorph;
-          this.rectMonsterTailGroup.position.set(0, 3.24 + m * 0.85, -2.35 - m * 0.42);
+          if (isStreetRect) {
+            this.rectMonsterTailGroup.position.set(0, 1.62 + m * 0.62, -2.18 - m * 0.32);
+          } else {
+            this.rectMonsterTailGroup.position.set(0, 3.24 + m * 0.85, -2.35 - m * 0.42);
+          }
           if (this.rectMonsterTailBlade) {
             const targetPitch = braking ? 0.48 : state.boosting ? 0.04 : 0.16;
             this.rectMonsterTailBlade.rotation.x = THREE.MathUtils.lerp(

@@ -110,6 +110,7 @@ const carOrder = [
   'railcube',
   'onewheelcube',
   'rectmonster',
+  'rectcar',
   'thrustssc',
   'solarcar',
   'passengercar',
@@ -659,7 +660,7 @@ window.addEventListener('keydown', (e) => {
           ? '☀️⚡ [7] 6륜 태양광 솔라카 — 좌우 대형 태양광 날개 패널 전개!! 자가충전 MAX!'
           : '☀️ [7] 좌우 태양광 날개 패널을 접었습니다!'
       );
-    } else if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'rectmonster' && !input.key6 && !e.repeat) {
+    } else if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') && !input.key6 && !e.repeat) {
       // ◀️ [7] Left Orange Edge Blinker on Blue & White Rectangle Monster Truck!
       turnSignalState = turnSignalState === 'left' ? null : 'left';
       turnSignalTimer = 0;
@@ -737,7 +738,7 @@ window.addEventListener('keydown', (e) => {
       );
     }
     // ▶️ [8] Right Orange Edge Blinker on Blue & White Rectangle Monster Truck!
-    else if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'rectmonster' && !input.key9 && !input.key0 && !e.repeat) {
+    else if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') && !input.key9 && !input.key0 && !e.repeat) {
       turnSignalState = turnSignalState === 'right' ? null : 'right';
       turnSignalTimer = 0;
       turnSignalBlinkOn = !!turnSignalState;
@@ -757,7 +758,7 @@ window.addEventListener('keydown', (e) => {
     input.key9 = true;
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
     // 🪽 On Blue & White Rectangle Monster Truck: [9] deploys / retracts the Active Rear Aero Tail Wing!
-    if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'rectmonster' && !input.key8 && !input.key0 && !e.repeat) {
+    if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') && !input.key8 && !input.key0 && !e.repeat) {
       rectMonsterTailOpen = !rectMonsterTailOpen;
       if (rectMonsterTailOpen) audio.playBoostPad();
       else audio.playConeHit();
@@ -1204,18 +1205,22 @@ window.addEventListener('keydown', (e) => {
     }
   }
   if (code === 'KeyO') toggleFighterJetMode();
-  // 🟦⬜ [2] UP / [3] DOWN Adjustable Hydraulic Ride Height on Blue & White Rectangle Monster Truck!
-  if (!isWalking && !physics.jetMode && carModel.carType === 'rectmonster' && !e.repeat) {
+  // 🟦⬜ [2] UP / [3] DOWN Adjustable Hydraulic Ride Height on Blue & White Rectangle Monster & Street Car!
+  if (!isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') && !e.repeat) {
+    const isStreetR = carModel.carType === 'rectcar';
+    const maxLift = isStreetR ? 0.55 : 1.25;
+    const minLift = isStreetR ? -0.18 : -0.55;
+    const step = isStreetR ? 0.15 : 0.3;
     if ((code === 'Digit2' || code === 'Numpad2') && !input.key3) {
-      rectMonsterLift = Math.min(1.25, Math.round((rectMonsterLift + 0.3) * 100) / 100);
+      rectMonsterLift = Math.min(maxLift, Math.round((rectMonsterLift + step) * 100) / 100);
       audio.playBoostPad();
-      showToast(`⬆️ [2] 렉탱글 몬스터 차고 UP!! (${rectMonsterLift >= 0 ? '+' : ''}${rectMonsterLift.toFixed(2)}m)`);
+      showToast(`⬆️ [2] 블루·화이트 렉탱글 차고 UP!! (${rectMonsterLift >= 0 ? '+' : ''}${rectMonsterLift.toFixed(2)}m)`);
       return;
     }
     if ((code === 'Digit3' || code === 'Numpad3') && !input.key2) {
-      rectMonsterLift = Math.max(-0.55, Math.round((rectMonsterLift - 0.3) * 100) / 100);
+      rectMonsterLift = Math.max(minLift, Math.round((rectMonsterLift - step) * 100) / 100);
       audio.playConeHit();
-      showToast(`⬇️ [3] 렉탱글 몬스터 차고 DOWN!! (${rectMonsterLift >= 0 ? '+' : ''}${rectMonsterLift.toFixed(2)}m)`);
+      showToast(`⬇️ [3] 블루·화이트 렉탱글 차고 DOWN!! (${rectMonsterLift >= 0 ? '+' : ''}${rectMonsterLift.toFixed(2)}m)`);
       return;
     }
   }
@@ -6767,7 +6772,7 @@ function animate() {
       }
 
       // ◀️▶️ Update Turn Signal 0.38s Blinker Relay & White Reverse Lights (Rolls-Royce [8]/[9] & Rectangle Monster [7]/[8]!)
-      const hasTurnAndRev = carModel.carType === 'rollsroyce' || carModel.carType === 'rectmonster';
+      const hasTurnAndRev = carModel.carType === 'rollsroyce' || carModel.carType === 'rectmonster' || carModel.carType === 'rectcar';
       if (hasTurnAndRev && turnSignalState && !physics.jetMode) {
         turnSignalTimer += dt;
         if (turnSignalTimer >= 0.38) {
@@ -6822,8 +6827,8 @@ function animate() {
         mechLaser: mechLaserActive,
         parachuteOpen: physics.parachuteOpen,
         dragChuteOpen: carModel.carType === 'dragracer' && dragChuteOpen,
-        rectMonsterTailOpen: carModel.carType === 'rectmonster' && rectMonsterTailOpen,
-        rectMonsterLift: carModel.carType === 'rectmonster' ? rectMonsterLift : 0,
+        rectMonsterTailOpen: (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') && rectMonsterTailOpen,
+        rectMonsterLift: carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' ? rectMonsterLift : 0,
         solarWingsOpen: carModel.carType === 'solarcar' && solarWingsOpen,
         underbodyFire: busUnderbodyFire,
         blueFire: busBlueFire,
@@ -6985,8 +6990,8 @@ function animate() {
         }
         if (isHardCornering) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.34 + Math.min(0.4, Math.abs(physics.steerAngle) * 0.55));
         if (physics.offroadMode && physics.speed > 6) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.42);
-        // 🟦⬜ Extra-thick billowing tire smoke on the Blue & White Rectangle Monster Truck!
-        if (carModel.carType === 'rectmonster') {
+        // 🟦⬜ Extra-thick billowing tire smoke on the Blue & White Rectangle Monster & Street Car!
+        if (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') {
           if (physics.throttle > 0.1 || physics.speed > 2.5 || isHardBraking || isStandingBurnout || groundedDrift) {
             tireSmokeIntensity = Math.max(tireSmokeIntensity * 1.9, 0.92);
           }
@@ -6998,9 +7003,9 @@ function animate() {
       const tireDustTint = !!(physics.offroadMode || currentMap.isEgypt || currentMap.isMountain || currentMap.isMonsterArena);
       particles.emitDriftEffects(dt, wheelWorld, physics.vel, physics.driftIntensity, !onWater && groundedDrift, {
         tireSmokeIntensity,
-        laySkidMarks: isHardBraking || isStandingBurnout || (carModel.carType === 'rectmonster' && (groundedDrift || isLaunchWheelspin)),
+        laySkidMarks: isHardBraking || isStandingBurnout || ((carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') && (groundedDrift || isLaunchWheelspin)),
         groundY: physics.pos.y,
-        sizeScale: carModel.carType === 'rectmonster' ? 1.95 : isMonsterWader ? 1.45 : 1.0,
+        sizeScale: carModel.carType === 'rectmonster' ? 1.95 : carModel.carType === 'rectcar' ? 1.55 : isMonsterWader ? 1.45 : 1.0,
         dustTint: tireDustTint,
       });
       particles.emitEngineDamage(dt, carModel.getEngineWorldPos(), physics.vel, carModel.health.engine);
