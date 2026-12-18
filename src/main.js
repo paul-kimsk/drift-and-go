@@ -112,6 +112,7 @@ const carOrder = [
   'rectmonster',
   'rectcar',
   'monsterbike',
+  'rainbowmonster',
   'thrustssc',
   'solarcar',
   'passengercar',
@@ -759,7 +760,7 @@ window.addEventListener('keydown', (e) => {
     input.key9 = true;
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
     // 🪽 On Blue & White Rectangle Monster Truck: [9] deploys / retracts the Active Rear Aero Tail Wing!
-    if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') && !input.key8 && !input.key0 && !e.repeat) {
+    if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') && !input.key8 && !input.key0 && !e.repeat) {
       rectMonsterTailOpen = !rectMonsterTailOpen;
       if (rectMonsterTailOpen) audio.playBoostPad();
       else audio.playConeHit();
@@ -1207,8 +1208,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (code === 'KeyO') toggleFighterJetMode();
   // 🟦⬜ [2] UP / [3] DOWN Adjustable Hydraulic Ride Height on Blue & White Rectangle Monster & Street Car!
-  if (!isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') && !e.repeat) {
-    const isStreetR = carModel.carType === 'rectcar';
+  if (!isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') && !e.repeat) {
+    const isStreetR = carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster';
     const maxLift = isStreetR ? 0.55 : 1.25;
     const minLift = isStreetR ? -0.18 : -0.55;
     const step = isStreetR ? 0.15 : 0.3;
@@ -6828,8 +6829,8 @@ function animate() {
         mechLaser: mechLaserActive,
         parachuteOpen: physics.parachuteOpen,
         dragChuteOpen: carModel.carType === 'dragracer' && dragChuteOpen,
-        rectMonsterTailOpen: (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') && rectMonsterTailOpen,
-        rectMonsterLift: carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' ? rectMonsterLift : 0,
+        rectMonsterTailOpen: (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') && rectMonsterTailOpen,
+        rectMonsterLift: carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' ? rectMonsterLift : 0,
         solarWingsOpen: carModel.carType === 'solarcar' && solarWingsOpen,
         underbodyFire: busUnderbodyFire,
         blueFire: busBlueFire,
@@ -6993,7 +6994,7 @@ function animate() {
         if (isHardCornering) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.34 + Math.min(0.4, Math.abs(physics.steerAngle) * 0.55));
         if (physics.offroadMode && physics.speed > 6) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.42);
         // 🟦⬜ Extra-thick billowing tire smoke on the Blue & White Rectangle Monster & Street Car!
-        if (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') {
+        if (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') {
           if (physics.throttle > 0.1 || physics.speed > 2.5 || isHardBraking || isStandingBurnout || groundedDrift) {
             tireSmokeIntensity = Math.max(tireSmokeIntensity * 1.9, 0.92);
           }
@@ -7005,9 +7006,9 @@ function animate() {
       const tireDustTint = !!(physics.offroadMode || currentMap.isEgypt || currentMap.isMountain || currentMap.isMonsterArena);
       particles.emitDriftEffects(dt, wheelWorld, physics.vel, physics.driftIntensity, !onWater && groundedDrift, {
         tireSmokeIntensity,
-        laySkidMarks: isHardBraking || isStandingBurnout || ((carModel.carType === 'rectmonster' || carModel.carType === 'rectcar') && (groundedDrift || isLaunchWheelspin)),
+        laySkidMarks: isHardBraking || isStandingBurnout || ((carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') && (groundedDrift || isLaunchWheelspin)),
         groundY: physics.pos.y,
-        sizeScale: carModel.carType === 'rectmonster' ? 1.95 : carModel.carType === 'rectcar' ? 1.55 : isMonsterWader ? 1.45 : 1.0,
+        sizeScale: carModel.carType === 'rectmonster' ? 1.95 : (carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') ? 1.55 : isMonsterWader ? 1.45 : 1.0,
         dustTint: tireDustTint,
       });
       particles.emitEngineDamage(dt, carModel.getEngineWorldPos(), physics.vel, carModel.health.engine);
