@@ -4569,10 +4569,7 @@ export class SportsCarModel {
     const whiteLedMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 4.5 });
     const redLedMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1e42', emissiveIntensity: 3.8 });
 
-    // Heavy Lifted Steel Monster Chassis + Live-Connected Solid Axles, Coil-Over Shocks & 4-Link Bars!
-    const underFrame = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.45, 4.6), darkSteel);
-    underFrame.position.set(0, 1.48, 0);
-    this.bodyGroup.add(underFrame);
+    // Clean underside — ZERO suspension frames!
 
     this._buildMonsterTruckConnectedSuspension({
       axlesZ: [1.88, -1.88],
@@ -4717,11 +4714,7 @@ export class SportsCarModel {
       panhardX: 3.2,
     });
 
-    // Heavy Lifted Monster Pickup Underframe + 4 Pneumatic Air-Suspension Bellows!
-    const underFrame = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.48, 4.75), darkSteel);
-    underFrame.position.set(0, 1.48, 0);
-    liftGroup.add(underFrame);
-
+    // Clean underside — ZERO suspension frames!
     // Muscular Jet-Black Pickup Truck Frame: Long Hood + Crew Cab + Open Pickup Cargo Bed!
     const lowerBody = this._registerDeformable(makeDeformableBox(2.38, 0.84, 5.4, 6, 3, 8, blackMat), 'center');
     lowerBody.position.set(0, 2.28, 0);
@@ -5094,34 +5087,7 @@ export class SportsCarModel {
 
     const g = new THREE.Group();
 
-    // Heavy-duty Monster Truck Steel Ladder Chassis bolted directly beneath the White Rectangle!
-    const chassisRailL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.28, 4.9), frameMat);
-    chassisRailL.position.set(-0.78, 1.56, 0);
-    const chassisRailR = chassisRailL.clone();
-    chassisRailR.position.x = 0.78;
-    const skidPlate = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 4.6), frameMat);
-    skidPlate.position.set(0, 1.44, 0);
-    g.add(chassisRailL, chassisRailR, skidPlate);
-
-    // Reinforced Upper Shock Towers & 4-Link Gusset Mounts bolted directly to the underside of the Rectangle!
-    [1.88, -1.88].forEach((az) => {
-      [-1.04, 1.04].forEach((sx) => {
-        const tower = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.24, 0.28), frameMat);
-        tower.position.set(sx, 1.72, az);
-        const capBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 10), chromeMat);
-        capBolt.position.set(sx, 1.61, az);
-        g.add(tower, capBolt);
-      });
-    });
-    [0.38, -0.38].forEach((gz) => {
-      [-0.72, 0.72].forEach((gx) => {
-        const gusset = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.36), frameMat);
-        gusset.position.set(gx, 1.56, gz);
-        g.add(gusset);
-      });
-    });
-
-    // Crisp Two-Tone Blue & White RECTANGLE Monolith Body (2.68m W × 1.54m H × 5.40m L)
+    // Crisp Two-Tone Blue & White RECTANGLE Monolith Body (2.68m W × 1.54m H × 5.40m L — ZERO suspension frames!)
     const lowerWhiteRect = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.72, 5.4), whiteMat);
     lowerWhiteRect.position.set(0, 2.08, 0);
     lowerWhiteRect.castShadow = true;
@@ -5244,17 +5210,7 @@ export class SportsCarModel {
 
     const g = new THREE.Group();
 
-    // Sleek Steel Subframe bolted directly beneath the White Rectangle (ZERO springs, ZERO floating bolts!)
-    const underPan = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.12, 4.62), frameMat);
-    underPan.position.set(0, 0.42, 0);
-    g.add(underPan);
-    [1.56, -1.56].forEach((az) => {
-      const diffBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.34), frameMat);
-      diffBox.position.set(0, 0.44, az);
-      g.add(diffBox);
-    });
-
-    // Crisp Two-Tone Blue & White RECTANGLE Street Body (2.26m W × 1.18m H × 4.94m L)
+    // Crisp Two-Tone Blue & White RECTANGLE Street Body (2.26m W × 1.18m H × 4.94m L — ZERO suspension frames!)
     const lowerWhiteRect = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.56, 4.94), whiteMat);
     lowerWhiteRect.position.set(0, 0.72, 0);
     lowerWhiteRect.castShadow = true;
@@ -5407,10 +5363,8 @@ export class SportsCarModel {
     upperDarkRect.position.set(0, 2.8, 0);
     upperDarkRect.castShadow = true;
 
-    // Crisp Steel Under-Chassis Plate bolted directly under the Rectangle (ZERO fork/swingarm suspension struts!)
-    const underPlate = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.14, 4.28), frameMat);
-    underPlate.position.set(0, 1.65, 0);
-    g.add(lowerWhiteRect, upperDarkRect, underPlate);
+    // Clean underside — ZERO suspension frames!
+    g.add(lowerWhiteRect, upperDarkRect);
 
     this.monsterBikeServoHorn = null;
 
