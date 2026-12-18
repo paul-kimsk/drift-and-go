@@ -315,6 +315,19 @@ export const CAR_SPECS = {
     gears: 6,
     gearMaxSpeeds: [0, 22, 44, 68, 90, 110, 128],
   },
+  treasurevan: {
+    id: 'treasurevan',
+    nameKr: '🚐💎 보물 밴 ([9] 금·다이아·현금)',
+    nameEn: 'TREASURE VAN • PRESS [9] FOR GOLD, DIAMONDS & CASH',
+    defaultColor: '#1e3a8a',
+    canFly: false,
+    isArmored: false,
+    topSpeedNormal: 72,
+    topSpeedBoost: 104,
+    accelPower: 52,
+    gears: 6,
+    gearMaxSpeeds: [0, 16, 34, 52, 70, 88, 104],
+  },
   thrustssc: {
     id: 'thrustssc',
     nameKr: '🚀🔥 스러스트 SSC 세계최고속 제트카 (1,228km/h)',
@@ -956,6 +969,9 @@ export class SportsCarModel {
     this.monsterBikeTiltPistons = [];
     this.rainbowLightMats = [];
     this.rainbowRimMats = [];
+    this.vanRearDoorL = null;
+    this.vanRearDoorR = null;
+    this.vanDoorOpenTimer = 0;
 
     this._buildCurrentCar();
     this._buildDirtAndWaterOverlay();
@@ -975,6 +991,7 @@ export class SportsCarModel {
       this.carType === 'monsterbike' ||
       this.carType === 'rainbowmonster' ||
       this.carType === 'rainbowtruck' ||
+      this.carType === 'treasurevan' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
@@ -1203,6 +1220,9 @@ export class SportsCarModel {
     this.rainbowLightMats = [];
     this.rectMonsterTailGroup = null;
     this.rectMonsterTailBlade = null;
+    this.vanRearDoorL = null;
+    this.vanRearDoorR = null;
+    this.vanDoorOpenTimer = 0;
     this.bodyGroup.position.set(0, 0, 0);
     this.bodyGroup.rotation.set(0, 0, 0);
     this.wheels = [];
@@ -2134,6 +2154,8 @@ export class SportsCarModel {
       this._buildRainbowMonsterBody();
     } else if (this.carType === 'rainbowtruck') {
       this._buildRainbowTruckBody();
+    } else if (this.carType === 'treasurevan') {
+      this._buildTreasureVanBody();
     } else if (this.carType === 'thrustssc') {
       this._buildThrustSSCBody();
     } else if (this.carType === 'solarcar') {
@@ -5704,6 +5726,134 @@ export class SportsCarModel {
     this.bodyGroup.add(g);
   }
 
+  // ==================== 🚐💎 TREASURE VAN (NORMAL STREET VAN · [9] OPENS REAR DOORS & SHOOTS GOLD, DIAMONDS & CASH!) ====================
+  triggerVanLootDoors() {
+    this.vanDoorOpenTimer = 2.8;
+  }
+
+  _buildTreasureVanBody() {
+    const vanBodyMat = this.paintMat; // Glossy Deep Royal Blue Van Body!
+    const silverMat = new THREE.MeshPhysicalMaterial({
+      color: '#e2e8f0',
+      metalness: 0.45,
+      roughness: 0.2,
+      clearcoat: 0.9,
+    });
+    const goldAccentMat = new THREE.MeshStandardMaterial({
+      color: '#facc15',
+      emissive: '#ca8a04',
+      emissiveIntensity: 0.35,
+      metalness: 0.92,
+      roughness: 0.15,
+    });
+    const darkMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.65, roughness: 0.38 });
+    const chromeMat = this.chromeMat;
+    const hlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fef9c3', emissiveIntensity: 5.0 });
+    const tlMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1e42', emissiveIntensity: 3.6 });
+    const vaultGlowMat = new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#facc15', emissiveIntensity: 1.6 });
+
+    const g = new THREE.Group();
+
+    // 1. Sleek Modern Boxy Van Lower & Upper Cargo/Passenger Body (2.14m W × 2.02m H × 4.92m L)
+    const lowerSide = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.72, 4.78), silverMat);
+    lowerSide.position.set(0, 0.78, -0.04);
+    lowerSide.castShadow = true;
+
+    const mainCargo = new THREE.Mesh(new THREE.BoxGeometry(2.12, 1.32, 3.74), vanBodyMat);
+    mainCargo.position.set(0, 1.72, -0.52);
+    mainCargo.castShadow = true;
+
+    // Gold Trim Stripe running cleanly along the van's beltline
+    const goldBand = new THREE.Mesh(new THREE.BoxGeometry(2.17, 0.1, 4.82), goldAccentMat);
+    goldBand.position.set(0, 1.15, -0.04);
+
+    // Classic Van Sloped Front Nose, Hood & Wide Windshield
+    const frontNose = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.78, 1.12), vanBodyMat);
+    frontNose.position.set(0, 1.02, 1.92);
+    frontNose.castShadow = true;
+
+    const hoodSlope = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.18, 0.92), vanBodyMat);
+    hoodSlope.position.set(0, 1.42, 1.88);
+    hoodSlope.rotation.x = 0.24;
+
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.88, 0.1), this.glassMat);
+    windshield.position.set(0, 1.92, 1.54);
+    windshield.rotation.x = -0.34;
+
+    const roofCap = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.12, 3.88), silverMat);
+    roofCap.position.set(0, 2.4, -0.44);
+
+    // Subtle Roof Cargo Rails
+    [-0.86, 0.86].forEach((rx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 3.4), darkMat);
+      rail.position.set(rx, 2.48, -0.48);
+      g.add(rail);
+    });
+
+    // Tinted Side Windows + Sliding Van Door Seam & Chrome Handles
+    [-1.08, 1.08].forEach((sx) => {
+      const frontWin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.66, 0.96), this.glassMat);
+      frontWin.position.set(sx, 1.9, 0.92);
+      const midWin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.66, 1.24), this.glassMat);
+      midWin.position.set(sx, 1.9, -0.36);
+      const rearWin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.66, 1.05), this.glassMat);
+      rearWin.position.set(sx, 1.9, -1.68);
+      const handle1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, 0.22), chromeMat);
+      handle1.position.set(sx, 1.36, 0.68);
+      const handle2 = handle1.clone();
+      handle2.position.set(sx, 1.36, -0.68);
+      g.add(frontWin, midWin, rearWin, handle1, handle2);
+    });
+
+    // Front Grille, Bumper & Bright LED Headlights
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.36, 0.08), darkMat);
+    grille.position.set(0, 0.96, 2.49);
+    const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.26, 0.22), darkMat);
+    frontBumper.position.set(0, 0.56, 2.44);
+    const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.26, 0.22), darkMat);
+    rearBumper.position.set(0, 0.56, -2.44);
+    [-0.78, 0.78].forEach((fx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.1), hlMat);
+      hl.position.set(fx, 1.06, 2.48);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.58, 0.08), tlMat);
+      tl.position.set(fx * 1.18, 1.22, -2.42);
+      g.add(hl, tl);
+    });
+
+    // Glowing Golden Treasure Interior Backing behind the Double Rear Doors!
+    const vaultBack = new THREE.Mesh(new THREE.BoxGeometry(1.78, 1.38, 0.08), vaultGlowMat);
+    vaultBack.position.set(0, 1.56, -2.32);
+    g.add(vaultBack);
+
+    // 🚪 ANIMATED DOUBLE REAR VAN DOORS (Swing wide open on [9] as Gold, Diamonds & Cash burst out!)
+    const doorPivotL = new THREE.Group();
+    doorPivotL.position.set(-0.96, 1.54, -2.4);
+    const doorLeafL = new THREE.Mesh(new THREE.BoxGeometry(0.94, 1.48, 0.09), vanBodyMat);
+    doorLeafL.position.set(0.47, 0, 0);
+    const doorWinL = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.56, 0.11), this.glassMat);
+    doorWinL.position.set(0.47, 0.34, 0);
+    const doorHandleL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.13), goldAccentMat);
+    doorHandleL.position.set(0.84, -0.06, -0.04);
+    doorPivotL.add(doorLeafL, doorWinL, doorHandleL);
+
+    const doorPivotR = new THREE.Group();
+    doorPivotR.position.set(0.96, 1.54, -2.4);
+    const doorLeafR = new THREE.Mesh(new THREE.BoxGeometry(0.94, 1.48, 0.09), vanBodyMat);
+    doorLeafR.position.set(-0.47, 0, 0);
+    const doorWinR = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.56, 0.11), this.glassMat);
+    doorWinR.position.set(-0.47, 0.34, 0);
+    const doorHandleR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.2, 0.13), goldAccentMat);
+    doorHandleR.position.set(-0.84, -0.06, -0.04);
+    doorPivotR.add(doorLeafR, doorWinR, doorHandleR);
+
+    this.vanRearDoorL = doorPivotL;
+    this.vanRearDoorR = doorPivotR;
+
+    g.add(lowerSide, mainCargo, goldBand, frontNose, hoodSlope, windshield, roofCap, grille, frontBumper, rearBumper, doorPivotL, doorPivotR);
+    this.bodyGroup.add(g);
+    this._addSideMirrors(1.14, 1.62, 1.42);
+  }
+
   // ==================== 🚀🔥 THRUST SSC — WORLD FASTEST LAND VEHICLE (1,228 KM/H · MACH 1.02 TWIN-JET CAR) ====================
   _buildThrustSSCBody() {
     const matteBlackMat = new THREE.MeshPhysicalMaterial({
@@ -8338,9 +8488,9 @@ export class SportsCarModel {
         { x: xPos, y: tireRadius, z: -3.15, front: false },
       ];
     } else {
-      const zFront = isMegaWheel ? 6.6 : isMonster ? 1.88 : this.carType === 'thrustssc' ? 2.85 : (this.carType === 'rectcar' || this.carType === 'rainbowmonster') ? 1.56 : isCityBus ? 2.55 : isDragRacer ? 2.48 : isF1 ? 1.95 : isDump ? 2.05 : isPickup ? 1.72 : isBuggy ? 1.54 : isIndoorQuad ? 0.62 : isKart ? 0.88 : this.carType === 'rollsroyce' ? 1.72 : this.carType === 'bentley' ? 1.54 : 1.42;
-      const zRear = isMegaWheel ? -6.6 : isMonster ? -1.88 : this.carType === 'thrustssc' ? -3.65 : (this.carType === 'rectcar' || this.carType === 'rainbowmonster') ? -1.56 : isCityBus ? -2.45 : isDragRacer ? -2.28 : isF1 ? -1.68 : isDump ? -1.65 : isPickup ? -1.68 : isBuggy ? -1.52 : isIndoorQuad ? -0.62 : isKart ? -0.84 : this.carType === 'rollsroyce' ? -1.68 : this.carType === 'bentley' ? -1.52 : -1.4;
-      const xPos = isMegaWheel ? 5.8 : isMonster ? 1.76 : this.carType === 'thrustssc' ? 1.78 : (this.carType === 'rectcar' || this.carType === 'rainbowmonster') ? 1.14 : isDragRacer ? 1.72 : isF1 ? 1.24 : isCityBus ? 1.28 : isDump ? 1.45 : isPickup ? 1.24 : isBuggy ? 1.24 : isIndoorQuad ? 0.58 : isKart ? 0.82 : this.carType === 'rollsroyce' ? 1.14 : this.carType === 'tesla' ? 1.08 : 1.12;
+      const zFront = isMegaWheel ? 6.6 : isMonster ? 1.88 : this.carType === 'thrustssc' ? 2.85 : (this.carType === 'rectcar' || this.carType === 'rainbowmonster' || this.carType === 'treasurevan') ? 1.56 : isCityBus ? 2.55 : isDragRacer ? 2.48 : isF1 ? 1.95 : isDump ? 2.05 : isPickup ? 1.72 : isBuggy ? 1.54 : isIndoorQuad ? 0.62 : isKart ? 0.88 : this.carType === 'rollsroyce' ? 1.72 : this.carType === 'bentley' ? 1.54 : 1.42;
+      const zRear = isMegaWheel ? -6.6 : isMonster ? -1.88 : this.carType === 'thrustssc' ? -3.65 : (this.carType === 'rectcar' || this.carType === 'rainbowmonster' || this.carType === 'treasurevan') ? -1.56 : isCityBus ? -2.45 : isDragRacer ? -2.28 : isF1 ? -1.68 : isDump ? -1.65 : isPickup ? -1.68 : isBuggy ? -1.52 : isIndoorQuad ? -0.62 : isKart ? -0.84 : this.carType === 'rollsroyce' ? -1.68 : this.carType === 'bentley' ? -1.52 : -1.4;
+      const xPos = isMegaWheel ? 5.8 : isMonster ? 1.76 : this.carType === 'thrustssc' ? 1.78 : (this.carType === 'rectcar' || this.carType === 'rainbowmonster') ? 1.14 : this.carType === 'treasurevan' ? 1.12 : isDragRacer ? 1.72 : isF1 ? 1.24 : isCityBus ? 1.28 : isDump ? 1.45 : isPickup ? 1.24 : isBuggy ? 1.24 : isIndoorQuad ? 0.58 : isKart ? 0.82 : this.carType === 'rollsroyce' ? 1.14 : this.carType === 'tesla' ? 1.08 : 1.12;
       configs = [
         { x: -xPos, y: tireRadius, z: zFront, front: true },
         { x: xPos, y: tireRadius, z: zFront, front: true },
@@ -8456,6 +8606,7 @@ export class SportsCarModel {
       this.carType === 'monsterbike' ||
       this.carType === 'rainbowmonster' ||
       this.carType === 'rainbowtruck' ||
+      this.carType === 'treasurevan' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
@@ -8820,6 +8971,7 @@ export class SportsCarModel {
       this.carType === 'monsterbike' ||
       this.carType === 'rainbowmonster' ||
       this.carType === 'rainbowtruck' ||
+      this.carType === 'treasurevan' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
@@ -9438,6 +9590,19 @@ export class SportsCarModel {
       this.bodyGroup.position.y = baseRideDropY;
       this.bodyGroup.rotation.z = 0;
       this.bodyGroup.rotation.x = 0;
+    } else if (this.carType === 'treasurevan') {
+      // 🚐💎 Smooth normal van body + animated Double Rear Loot Doors when [9] is pressed!
+      this.bodyGroup.position.y = -0.06;
+      this.bodyGroup.rotation.z = 0;
+      this.bodyGroup.rotation.x = 0;
+      if (this.vanDoorOpenTimer > 0) this.vanDoorOpenTimer = Math.max(0, this.vanDoorOpenTimer - dt);
+      const targetDoorAng = this.vanDoorOpenTimer > 0 ? 1.88 : 0;
+      if (this.vanRearDoorL) {
+        this.vanRearDoorL.rotation.y = THREE.MathUtils.lerp(this.vanRearDoorL.rotation.y, -targetDoorAng, Math.min(1, dt * 10));
+      }
+      if (this.vanRearDoorR) {
+        this.vanRearDoorR.rotation.y = THREE.MathUtils.lerp(this.vanRearDoorR.rotation.y, targetDoorAng, Math.min(1, dt * 10));
+      }
     } else if (this.carType === 'monsterbike') {
       // 🌈🏍️ ACTIVE FULL-BIKE TILTING (Both Giant Monster Wheels + Rectangular Bike Body tilt together around the road contact patch!)
       this.bodyGroup.position.y = offroadLiftY + offroadBounce;

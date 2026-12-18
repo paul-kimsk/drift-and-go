@@ -114,6 +114,7 @@ const carOrder = [
   'monsterbike',
   'rainbowmonster',
   'rainbowtruck',
+  'treasurevan',
   'thrustssc',
   'solarcar',
   'passengercar',
@@ -760,8 +761,15 @@ window.addEventListener('keydown', (e) => {
   if (code === 'Digit9' || code === 'Numpad9') {
     input.key9 = true;
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
+    // 🚐💎 On Treasure Van: [9] swings rear double doors wide open & blasts 3D Gold Bars, Diamonds & Cash Bills!
+    if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'treasurevan' && !input.key8 && !input.key0 && !e.repeat) {
+      carModel.triggerVanLootDoors();
+      spawnTreasureVanLoot();
+      audio.playBoostPad();
+      showToast('🪙💎💵 [9] 보물 밴 대방출!! 금괴·다이아몬드·현금이 쏟아집니다!!');
+    }
     // 🪽 On Blue & White Rectangle Monster Truck: [9] deploys / retracts the Active Rear Aero Tail Wing!
-    if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' || carModel.carType === 'rainbowtruck') && !input.key8 && !input.key0 && !e.repeat) {
+    else if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' || carModel.carType === 'rainbowtruck') && !input.key8 && !input.key0 && !e.repeat) {
       rectMonsterTailOpen = !rectMonsterTailOpen;
       if (rectMonsterTailOpen) audio.playBoostPad();
       else audio.playConeHit();
@@ -3201,6 +3209,139 @@ let aiCrashSoundCooldown = 0;
 // 🔥💥🚓 CRUSHED CAR DEBRIS, BLAZING FIRES & 10-SECOND POLICE ROAD CLOSURE ($10,000,000 TRESPASSER FINE!)
 const crushedCarDebris = [];
 const crushedCarEmergencies = [];
+
+// ==================== 🚐🪙💎💵 TREASURE VAN [9] 3D GOLD, DIAMONDS & CASH SHOWER ====================
+const vanLootItems = [];
+const vanGoldGeo = new THREE.BoxGeometry(0.46, 0.2, 0.24);
+const vanGoldMat = new THREE.MeshPhysicalMaterial({
+  color: '#facc15',
+  emissive: '#ca8a04',
+  emissiveIntensity: 0.45,
+  metalness: 0.95,
+  roughness: 0.14,
+  clearcoat: 1.0,
+});
+const vanDiamondGeo = new THREE.OctahedronGeometry(0.26, 0);
+const vanDiamondMat = new THREE.MeshPhysicalMaterial({
+  color: '#7dd3fc',
+  emissive: '#38bdf8',
+  emissiveIntensity: 0.72,
+  metalness: 0.25,
+  roughness: 0.05,
+  clearcoat: 1.0,
+});
+function createCashBillTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 64;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#16a34a';
+  ctx.fillRect(0, 0, 128, 64);
+  ctx.strokeStyle = '#dcfce7';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(5, 5, 118, 54);
+  ctx.fillStyle = '#fef08a';
+  ctx.fillRect(54, 4, 20, 56);
+  ctx.fillStyle = '#14532d';
+  ctx.font = 'bold 34px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('$', 64, 34);
+  return new THREE.CanvasTexture(c);
+}
+const vanCashGeo = new THREE.BoxGeometry(0.44, 0.04, 0.22);
+const vanCashMat = new THREE.MeshStandardMaterial({
+  map: createCashBillTexture(),
+  color: '#bbf7d0',
+  roughness: 0.55,
+  metalness: 0.05,
+});
+
+function spawnTreasureVanLoot() {
+  const fwd = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
+  const right = new THREE.Vector3(Math.cos(physics.yaw), 0, -Math.sin(physics.yaw));
+  const origin = physics.pos.clone().addScaledVector(fwd, -2.55);
+  origin.y += 1.48;
+
+  for (let i = 0; i < 30; i++) {
+    const kind = i % 3; // 0 = Gold Bar, 1 = Diamond, 2 = Cash Stack/Bill
+    const mesh = new THREE.Mesh(
+      kind === 0 ? vanGoldGeo : kind === 1 ? vanDiamondGeo : vanCashGeo,
+      kind === 0 ? vanGoldMat : kind === 1 ? vanDiamondMat : vanCashMat
+    );
+    mesh.position.copy(origin)
+      .addScaledVector(right, (Math.random() - 0.5) * 1.45)
+      .add(new THREE.Vector3(0, (Math.random() - 0.5) * 0.75, 0));
+    mesh.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
+    scene.add(mesh);
+
+    const ejectSpeed = 6.5 + Math.random() * 9.5;
+    const vel = new THREE.Vector3()
+      .addScaledVector(fwd, -ejectSpeed)
+      .addScaledVector(right, (Math.random() - 0.5) * 7.5);
+    vel.x += physics.vel.x * 0.38;
+    vel.z += physics.vel.z * 0.38;
+    vel.y = (kind === 2 ? 4.5 : 3.4) + Math.random() * 5.2;
+
+    vanLootItems.push({
+      mesh,
+      kind,
+      vel,
+      spin: new THREE.Vector3((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10),
+      life: 14.0,
+      maxLife: 14.0,
+    });
+  }
+  while (vanLootItems.length > 150) {
+    const old = vanLootItems.shift();
+    scene.remove(old.mesh);
+  }
+}
+
+function updateTreasureVanLoot(dt) {
+  for (let i = vanLootItems.length - 1; i >= 0; i--) {
+    const it = vanLootItems[i];
+    it.life -= dt;
+    if (it.life <= 0) {
+      scene.remove(it.mesh);
+      vanLootItems.splice(i, 1);
+      continue;
+    }
+    const grav = it.kind === 2 ? 9.5 : 19.5; // Cash bills flutter gently down while gold & diamonds bounce briskly!
+    it.vel.y -= grav * dt;
+    if (it.kind === 2) {
+      it.vel.x *= Math.pow(0.92, dt * 60);
+      it.vel.z *= Math.pow(0.92, dt * 60);
+    }
+    it.mesh.position.addScaledVector(it.vel, dt);
+    it.mesh.rotation.x += it.spin.x * dt;
+    it.mesh.rotation.y += it.spin.y * dt;
+    it.mesh.rotation.z += it.spin.z * dt;
+
+    const groundY =
+      (typeof currentMap.getTerrainHeightAt === 'function'
+        ? currentMap.getTerrainHeightAt(it.mesh.position.x, it.mesh.position.z, it.mesh.position.y)
+        : 0.25) + (it.kind === 1 ? 0.24 : 0.1);
+    if (it.mesh.position.y < groundY) {
+      it.mesh.position.y = groundY;
+      if (Math.abs(it.vel.y) > 1.2) {
+        it.vel.y = -it.vel.y * (it.kind === 2 ? 0.2 : 0.48);
+        it.vel.x *= 0.72;
+        it.vel.z *= 0.72;
+      } else {
+        it.vel.set(0, 0, 0);
+        it.spin.multiplyScalar(0.82);
+        if (it.kind === 2) {
+          it.mesh.rotation.x *= 0.85;
+          it.mesh.rotation.z *= 0.85;
+        }
+      }
+    }
+    if (it.life < 1.5) {
+      it.mesh.scale.setScalar(Math.max(0.01, it.life / 1.5));
+    }
+  }
+}
 const closedRoadFinePopups = [];
 
 function _makeEmergencySignTex(text, bg = '#0f172a', fg = '#facc15') {
@@ -3227,6 +3368,8 @@ let _tenMillionFineMat = null;
 function clearCrushedCarEmergencies() {
   for (const d of crushedCarDebris) scene.remove(d.mesh);
   crushedCarDebris.length = 0;
+  for (const it of vanLootItems) scene.remove(it.mesh);
+  vanLootItems.length = 0;
   for (const em of crushedCarEmergencies) scene.remove(em.group);
   crushedCarEmergencies.length = 0;
   for (const fp of closedRoadFinePopups) scene.remove(fp.mesh);
@@ -7794,6 +7937,7 @@ function animate() {
     // ☀️🌙 Automatic Continuous 24-Hour Day/Night Cycle with Visible Orbiting 3D Sun & Moon!
     updateAutoDayNightCycle(dt, isWalking ? sansChar.pos : physics.pos);
     updateCrushedCarEmergencies(dt, elapsed);
+    updateTreasureVanLoot(dt);
 
     // 🦹‍♂️🖤 Multi-Thief Nighttime Pursuit, Police Motorcycles, Thief Airplane & Boat (Village + Highways + Ocean Boat!)
     if (thiefSystem) {
