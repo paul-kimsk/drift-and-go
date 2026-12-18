@@ -4621,13 +4621,46 @@ document.querySelectorAll('#time-buttons .time-btn').forEach((btn) => {
   });
 });
 
-let mainMenuIntervalTimer = 0;
-const MAIN_MENU_INTERVAL_SEC = 300; // Auto-open Main Menu every 5 minutes (300s)
+let mainMenuDeadline = 0;
+const MAIN_MENU_INTERVAL_MS = 180000; // Auto-open Main Menu every 3 minutes (180s), EXCEPT on the Maglev train!
 const btnMainMenu = document.getElementById('btn-main-menu');
+
+function resetMainMenuTimer() {
+  mainMenuDeadline = Date.now() + MAIN_MENU_INTERVAL_MS;
+}
+
+function updateMainMenuTimer() {
+  if (!gameStarted) return;
+  const onMaglev = carModel && carModel.carType === 'railcar';
+  if (onMaglev) {
+    // Exempt the Maglev train from the 3-minute auto Main Menu popup!
+    resetMainMenuTimer();
+    if (btnMainMenu) btnMainMenu.textContent = '🏠 메뉴 [ESC]';
+    return;
+  }
+  if (!mainMenuDeadline) resetMainMenuTimer();
+  const remMs = Math.max(0, mainMenuDeadline - Date.now());
+  if (btnMainMenu) {
+    const remSec = Math.ceil(remMs / 1000);
+    const m = Math.floor(remSec / 60);
+    const s = String(remSec % 60).padStart(2, '0');
+    btnMainMenu.textContent = `🏠 메뉴 ${m}:${s} [ESC]`;
+  }
+  if (remMs <= 0) {
+    openMainMenu(true);
+  }
+}
+
+setInterval(updateMainMenuTimer, 500);
 
 function openMainMenu(fromTimer = false) {
   gameStarted = false;
-  mainMenuIntervalTimer = 0;
+  mainMenuDeadline = 0;
+  toggleShopModal(false);
+  togglePrinterModal(false);
+  toggleVaultModal(false);
+  toggleDriveThruModal(false);
+  toggleInventoryModal(false);
   input.up = input.down = input.left = input.right = input.handbrake = input.boost = input.brakeQ = false;
   if (physics && physics.vel) {
     physics.vel.set(0, 0, 0);
@@ -4646,7 +4679,7 @@ function openMainMenu(fromTimer = false) {
   });
   autoSaveGame();
   if (fromTimer) {
-    showToast('⏰ 5분이 지나 메인 메뉴가 열렸습니다! 차량·맵을 바꾸거나 주행 시작을 눌러 계속하세요!');
+    showToast('⏰ 3분이 지나 메인 메뉴가 열렸습니다! 차량·맵을 바꾸거나 주행 시작을 눌러 계속하세요!');
   }
 }
 
@@ -4655,13 +4688,14 @@ if (btnMainMenu) btnMainMenu.addEventListener('click', () => openMainMenu(false)
 startBtn.addEventListener('click', () => {
   audio.init();
   gameStarted = true;
-  mainMenuIntervalTimer = 0;
+  resetMainMenuTimer();
   startScreen.classList.add('hidden');
   hud.classList.remove('hidden');
   updateCarUI();
   updateFuelHUD();
   updateCoinHUD();
-  showToast(`🏁 ${carModel.spec.nameKr} 출발! [ESC] 메인 메뉴 · [B] 편의점 · [V] 자유주유 · 자동저장 ON`);
+  updateMainMenuTimer();
+  showToast(`🏁 ${carModel.spec.nameKr} 출발! [ESC] 메인 메뉴 · 3분마다 자동 메뉴(자기부상열차 제외)`);
 });
 
 if (btnShop) btnShop.addEventListener('click', () => toggleShopModal());
@@ -6165,10 +6199,7 @@ function animate() {
   let mapUpdatedThisFrame = false;
   try {
   if (gameStarted) {
-    mainMenuIntervalTimer += dt;
-    if (mainMenuIntervalTimer >= MAIN_MENU_INTERVAL_SEC) {
-      openMainMenu(true);
-    }
+    updateMainMenuTimer();
   }
   if (gameStarted) {
     if (autoTrainMode && activeWorld === 'village' && villageMap.autoTrain) {
