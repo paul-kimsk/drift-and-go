@@ -349,7 +349,7 @@ kbd {
 /* Top Center Drift Banner */
 .hud-top-center {
   position: absolute;
-  top: 20px;
+  top: 108px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;

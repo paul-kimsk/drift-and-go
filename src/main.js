@@ -112,7 +112,6 @@ const carOrder = [
   'rectmonster',
   'thrustssc',
   'solarcar',
-  'railcar',
   'passengercar',
   'yamaha',
   'limousine',
@@ -1104,7 +1103,7 @@ window.addEventListener('keydown', (e) => {
     toggleInventoryModal(false);
     return;
   }
-  if (code === 'Escape' && gameStarted && !e.repeat) {
+  if ((code === 'Escape' || code === 'KeyZ') && gameStarted && !e.repeat) {
     openMainMenu(false);
     return;
   }
@@ -1796,7 +1795,7 @@ function loadAutoSave() {
       allOutdoorMaps.forEach((m) => m.setTimeOfDay(mode));
       btnTime.textContent = timeLabels[mode];
     }
-    if (d.carType && CAR_SPECS[d.carType]) {
+    if (d.carType && d.carType !== 'railcar' && CAR_SPECS[d.carType]) {
       selectCar(d.carType, false);
       document.querySelectorAll('#car-buttons .time-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.car === d.carType);
@@ -4057,27 +4056,9 @@ function exitAutoTrainMode() {
 }
 
 function toggleAutoTrainMode() {
-  if (!gameStarted) return;
-  if (autoTrainMode) {
-    exitAutoTrainMode();
-    return;
-  }
-  if (inJetInterior) toggleJetInterior();
-  if (inRVInterior) toggleRVInterior();
-  if (activeWorld !== 'village') {
-    switchWorld('village', false);
-  }
-  airlinerMode = false;
-  airportCartMode = false;
-  autoTrainMode = true;
-  autoTrainCabView = false;
-  autoTrainLastStationToast = '';
-  isWalking = true;
-  sansChar.root.visible = false;
-  if (btnAutoTrain) btnAutoTrain.textContent = '🚪 기차하차 [L]';
-  if (elSansPrompt) elSansPrompt.classList.add('hidden');
-  audio.playBoostPad();
-  showToast('🚄⚡ ENDLESS JAPAN L0 MAGLEV EXPRESS!! Self-driving along curving tracks, river bridges & stations — [C] cab view, [L]/[F] exit!');
+  // Maglev train removed from the game per user request
+  autoTrainMode = false;
+  return;
 }
 
 // ==================== SANS WALK MODE TOGGLE ([F]) ====================
@@ -4631,20 +4612,13 @@ function resetMainMenuTimer() {
 
 function updateMainMenuTimer() {
   if (!gameStarted) return;
-  const onMaglev = carModel && carModel.carType === 'railcar';
-  if (onMaglev) {
-    // Exempt the Maglev train from the 3-minute auto Main Menu popup!
-    resetMainMenuTimer();
-    if (btnMainMenu) btnMainMenu.textContent = '🏠 메뉴 [ESC]';
-    return;
-  }
   if (!mainMenuDeadline) resetMainMenuTimer();
   const remMs = Math.max(0, mainMenuDeadline - Date.now());
   if (btnMainMenu) {
     const remSec = Math.ceil(remMs / 1000);
     const m = Math.floor(remSec / 60);
     const s = String(remSec % 60).padStart(2, '0');
-    btnMainMenu.textContent = `🏠 메뉴 ${m}:${s} [ESC]`;
+    btnMainMenu.textContent = `🏠 메뉴 ${m}:${s} [Z/ESC]`;
   }
   if (remMs <= 0) {
     openMainMenu(true);
@@ -4695,7 +4669,7 @@ startBtn.addEventListener('click', () => {
   updateFuelHUD();
   updateCoinHUD();
   updateMainMenuTimer();
-  showToast(`🏁 ${carModel.spec.nameKr} 출발! [ESC] 메인 메뉴 · 3분마다 자동 메뉴(자기부상열차 제외)`);
+  showToast(`🏁 ${carModel.spec.nameKr} 출발! [ESC] 메인 메뉴 · 3분마다 자동 메뉴 ON`);
 });
 
 if (btnShop) btnShop.addEventListener('click', () => toggleShopModal());
