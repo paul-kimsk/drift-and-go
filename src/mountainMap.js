@@ -4,7 +4,7 @@ import { createConvenienceStoreMesh } from './convenienceStore.js';
 
 export const MOUNTAIN_HALF_SIZE = 380; // Minimap radar window; actual off-road mountains & lakes stream INFINITELY!
 const CHUNK_SIZE = 120;
-const CHUNK_SEGS = 24;
+const CHUNK_SEGS = 28;
 const CHUNK_RADIUS = 2; // 5x5 = 25 active chunks (600m x 600m streamed seamlessly around the player forever!)
 
 function hash2D(ix, iz) {
@@ -124,6 +124,11 @@ export class MountainMap {
       cone2Geo: new THREE.ConeGeometry(1.9, 4.4, 7),
       rockGeo: new THREE.DodecahedronGeometry(1.6, 0),
       rampGeo: new THREE.BoxGeometry(9.6, 0.52, 15.0),
+      plumeMat: new THREE.MeshBasicMaterial({ color: '#f8fafc', transparent: true, opacity: 0.42, depthWrite: false }),
+      flagPoleMat: new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.7, roughness: 0.3 }),
+      prayerFlagMats: ['#2563eb', '#f8fafc', '#dc2626', '#16a34a', '#facc15'].map(
+        (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })
+      ),
     };
   }
 
@@ -195,21 +200,19 @@ export class MountainMap {
   _getBaseTerrainHeightAt(x, z) {
     // Keep Basecamp meadow gently flat around (0, 24)
     const distFromCenter = Math.hypot(x, z - 24);
-    const centerFlat = THREE.MathUtils.smoothstep(distFromCenter, 22, 58);
+    const centerFlat = THREE.MathUtils.smoothstep(distFromCenter, 26, 68);
+    if (centerFlat <= 0.0001) return 0.25;
 
-    // Infinite repeating rolling mountain ridges, high climbable peaks & off-road valleys!
-    const macroPeak =
-      Math.pow(0.5 + 0.5 * Math.sin(x * 0.0105) * Math.cos(z * 0.0105), 1.65) * 68.0 +
-      Math.pow(0.5 + 0.5 * Math.sin(x * 0.0075 - z * 0.0085 + 1.1), 1.45) * 34.0;
-    const majorHills =
-      Math.sin(x * 0.018) * Math.cos(z * 0.017) * 9.5 +
-      Math.sin(x * 0.011 - z * 0.013) * 7.2;
-    const midRidges =
-      Math.cos(x * 0.038 + z * 0.032) * 3.1 +
-      Math.sin(x * 0.052 - z * 0.044) * 1.7;
-    const trailBumps = Math.sin(x * 0.11) * Math.sin(z * 0.11) * 0.48;
+    // 🏔️ MOUNT EVEREST STEEP & TOWERING PYRAMIDAL PEAKS (Sheer knife-edge arêtes soaring up to ~350m high!)
+    const ridgeA = 1.0 - Math.abs(Math.sin(x * 0.0112 + Math.cos(z * 0.0082) * 0.65));
+    const ridgeB = 1.0 - Math.abs(Math.sin(z * 0.0118 - Math.sin(x * 0.0085) * 0.65));
+    const everestSpire = Math.pow(Math.max(0, ridgeA * ridgeB), 1.35) * 265.0;
+    const knifeArete = Math.pow(1.0 - Math.abs(Math.sin(x * 0.0175 - z * 0.0155 + 0.85)), 1.9) * 86.0;
+    const steepCrags =
+      Math.pow(1.0 - Math.abs(Math.cos(x * 0.032 + z * 0.028)), 1.6) * 22.0 +
+      Math.sin(x * 0.068) * Math.cos(z * 0.064) * 2.1;
 
-    const raw = (macroPeak + majorHills + midRidges + trailBumps) * centerFlat;
+    const raw = (everestSpire + knifeArete + steepCrags) * centerFlat;
     return Math.max(0.25, raw + 2.8 * centerFlat + 0.25);
   }
 
@@ -245,20 +248,21 @@ export class MountainMap {
     let routeNo = 'MTN';
 
     if (inLake) {
-      zoneName = '🏞️💦 산악 오프로드 에메랄드 호수!! (물보라 오프로드!)';
-      zoneSub = 'ALPINE OFF-ROAD LAKE • SPLASH & EXPLORE INFINITE VALLEYS!';
+      zoneName = '🏞️💦 에베레스트 빙하 호수!! (물보라 오프로드!)';
+      zoneSub = 'HIMALAYAN GLACIAL LAKE • SPLASH & EXPLORE INFINITE VALLEYS!';
       routeNo = 'LAKE';
-    } else if (h >= 50) {
-      zoneName = `🏔️ 무한 만년설 정상 등반!! (고도 ${Math.round(h)}M)`;
-      zoneSub = `HIGH ALPINE SUMMIT • ELEV ${Math.round(h)}M`;
-      routeNo = 'TOP';
-    } else if (h >= 22) {
-      zoneName = `🌲 가파른 산악 오프로드 능선 (고도 ${Math.round(h)}M)`;
-      zoneSub = `INFINITE MOUNTAIN RIDGE • ELEV ${Math.round(h)}M`;
+    } else if (h >= 150) {
+      const everestM = Math.min(8848, Math.round(5300 + h * 11));
+      zoneName = `🏔️🚩 에베레스트 초급경사 데스존 정상!! (해발 ${everestM}m)`;
+      zoneSub = `MOUNT EVEREST SUMMIT PYRAMID • ${everestM}M ELEVATION!`;
+      routeNo = '8848';
+    } else if (h >= 55) {
+      zoneName = `⛰️ 가파른 에베레스트 암벽 능선 (고도 ${Math.round(h)}m)`;
+      zoneSub = `STEEP EVEREST RIDGE • ELEV ${Math.round(h)}M`;
       routeNo = '4X4';
     } else if (Math.hypot(worldPos.x, worldPos.z - 24) < 35) {
-      zoneName = '⛺ 무한 산악·호수 오프로드 베이스캠프';
-      zoneSub = 'INFINITE OFF-ROAD BASECAMP • LAKES & PEAKS REPEAT FOREVER!';
+      zoneName = '⛺ 에베레스트 무한 오프로드 베이스캠프';
+      zoneSub = 'MOUNT EVEREST OFF-ROAD BASECAMP • STEEP PEAKS & LAKES FOREVER!';
       routeNo = 'BASE';
     }
 
@@ -376,23 +380,38 @@ export class MountainMap {
     const a = this._assets;
     const lake = this._getLakeForChunk(cx, cz);
 
-    // 1. Vertex-colored Infinite Alpine Terrain Chunk (sandy shore -> lush meadow -> dirt -> granite -> snow!)
+    // 1. Vertex-colored Mount Everest Terrain Chunk (glacial shore -> valley -> dark Himalayan granite -> Yellow Band -> glacier ice & snow!)
     const geo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, CHUNK_SEGS, CHUNK_SEGS);
     geo.rotateX(-Math.PI / 2);
     const posAttr = geo.attributes.position;
     const colors = new Float32Array(posAttr.count * 3);
     const cShore = new THREE.Color('#c2a679');
     const cMeadow = new THREE.Color('#4d7c0f');
-    const cDirt = new THREE.Color('#785538');
-    const cRock = new THREE.Color('#64748b');
+    const cDirt = new THREE.Color('#6b563c');
+    const cDarkGranite = new THREE.Color('#334155');
+    const cYellowBand = new THREE.Color('#b59461');
+    const cIce = new THREE.Color('#bae6fd');
     const cSnow = new THREE.Color('#f8fafc');
     const tmp = new THREE.Color();
+
+    let peakX = ox;
+    let peakZ = oz;
+    let peakY = -999;
 
     for (let i = 0; i < posAttr.count; i++) {
       const wx = ox + posAttr.getX(i);
       const wz = oz + posAttr.getZ(i);
       const vy = this.getTerrainHeightAt(wx, wz);
       posAttr.setY(i, vy);
+      if (vy > peakY) {
+        peakY = vy;
+        peakX = wx;
+        peakZ = wz;
+      }
+
+      const hx = this.getTerrainHeightAt(wx + 2.5, wz);
+      const hz = this.getTerrainHeightAt(wx, wz + 2.5);
+      const slope = Math.hypot(hx - vy, hz - vy) / 2.5;
 
       let nearLakeShore = false;
       if (lake) {
@@ -402,12 +421,20 @@ export class MountainMap {
 
       if (nearLakeShore) {
         tmp.copy(cShore);
-      } else if (vy < 14.0) {
-        tmp.copy(cMeadow).lerp(cDirt, THREE.MathUtils.clamp((vy - 2.0) / 12.0, 0, 1));
-      } else if (vy < 44.0) {
-        tmp.copy(cDirt).lerp(cRock, THREE.MathUtils.clamp((vy - 14.0) / 30.0, 0, 1));
+      } else if (vy < 18.0 && slope < 0.62) {
+        tmp.copy(cMeadow).lerp(cDirt, THREE.MathUtils.clamp((vy - 2.0) / 16.0, 0, 1));
+      } else if (vy >= 98.0 && vy <= 132.0 && slope > 0.45) {
+        // Iconic Mount Everest Yellow Band limestone rock stratum!
+        tmp.copy(cYellowBand).lerp(cSnow, Math.max(0.08, 0.55 - slope * 0.35));
+      } else if (slope > 0.72) {
+        // Sheer exposed Himalayan dark slate/granite cliff walls with wind-blown snow streaks!
+        tmp.copy(cDarkGranite).lerp(cSnow, vy > 130 ? 0.32 : 0.12);
+      } else if (vy < 68.0) {
+        tmp.copy(cDirt).lerp(cDarkGranite, THREE.MathUtils.clamp((vy - 18.0) / 50.0, 0, 1));
+      } else if (vy < 145.0) {
+        tmp.copy(cDarkGranite).lerp(cSnow, THREE.MathUtils.clamp((vy - 68.0) / 65.0, 0, 1));
       } else {
-        tmp.copy(cRock).lerp(cSnow, THREE.MathUtils.clamp((vy - 44.0) / 18.0, 0, 1));
+        tmp.copy(cSnow).lerp(cIce, Math.min(0.32, slope * 0.3));
       }
       colors[i * 3] = tmp.r;
       colors[i * 3 + 1] = tmp.g;
@@ -421,6 +448,28 @@ export class MountainMap {
     terrain.position.set(ox, 0, oz);
     terrain.receiveShadow = true;
     cg.add(terrain);
+
+    // 🚩💨 Iconic Mount Everest Summit Jet-Stream Snow Plumes & Himalayan Prayer Flags on Towering Peaks!
+    if (peakY > 135) {
+      const summitG = new THREE.Group();
+      summitG.position.set(peakX, peakY, peakZ);
+      for (let p = 0; p < 3; p++) {
+        const plume = new THREE.Mesh(new THREE.ConeGeometry(7 + p * 3.5, 34 + p * 12, 7), a.plumeMat);
+        plume.rotation.z = -Math.PI / 2.15;
+        plume.position.set(16 + p * 14, 3 + p * 2.2, (p - 1) * 3.5);
+        summitG.add(plume);
+      }
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 5.5, 6), a.flagPoleMat);
+      pole.position.y = 2.6;
+      summitG.add(pole);
+      for (let f = 0; f < 5; f++) {
+        const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.72), a.prayerFlagMats[f]);
+        flag.position.set(0.8 + f * 1.15, 4.9 - f * 0.22, 0);
+        flag.rotation.z = -0.18;
+        summitG.add(flag);
+      }
+      cg.add(summitG);
+    }
 
     // 2. 🏞️ Sparkling Turquoise Mountain Lake Surface (when this chunk has a scenic lake!)
     if (lake) {
@@ -601,7 +650,7 @@ export class MountainMap {
         this.skyDome.position.set(playerPos.x, 0, playerPos.z);
       }
       if (this.sunLight) {
-        this.sunLight.position.set(playerPos.x + 140, 200, playerPos.z + 120);
+        this.sunLight.position.set(playerPos.x + 180, Math.max(260, playerPos.y + 200), playerPos.z + 140);
         this.sunLight.target.position.copy(playerPos);
         this.sunLight.target.updateMatrixWorld();
       }

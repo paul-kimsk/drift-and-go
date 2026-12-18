@@ -4,7 +4,7 @@ import { createConvenienceStoreMesh } from './convenienceStore.js';
 
 export const SNOW_MOUNTAIN_HALF_SIZE = 420; // Minimap radar window; actual snowy mountains stream INFINITELY!
 const CHUNK_SIZE = 120;
-const CHUNK_SEGS = 22;
+const CHUNK_SEGS = 26;
 const CHUNK_RADIUS = 2; // 5x5 = 25 active chunks (600m x 600m streamed around player — fast & smooth!)
 
 function hash2D(ix, iz) {
@@ -152,6 +152,10 @@ export class SnowMountainMap {
       rockGeo: new THREE.DodecahedronGeometry(1.9, 0),
       trailPostGeo: new THREE.CylinderGeometry(0.14, 0.16, 3.0, 6),
       rampGeo: new THREE.BoxGeometry(8.2, 0.65, 14.0),
+      plumeMat: new THREE.MeshBasicMaterial({ color: '#f8fafc', transparent: true, opacity: 0.45, depthWrite: false }),
+      prayerFlagMats: ['#2563eb', '#f8fafc', '#dc2626', '#16a34a', '#facc15'].map(
+        (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide })
+      ),
     };
   }
 
@@ -216,24 +220,22 @@ export class SnowMountainMap {
   _getBaseSnowTerrainHeightAt(x = 0, z = 0) {
     const distBase = Math.hypot(x, z);
     // Smooth flat Basecamp clearing within 46m of origin so Basecamp, Lodge & Portals sit cleanly!
-    const blend = Math.max(0, Math.min(1, (distBase - 38) / 48));
+    const blend = Math.max(0, Math.min(1, (distBase - 38) / 56));
     const smoothBlend = blend * blend * (3 - 2 * blend);
     if (smoothBlend <= 0.0001) return 0.25;
 
-    // Ultra-steep towering alpine spires & cliffs (tighter horizontal scale = dramatic steep climbs up to ~220m high!)
-    const peakWave = 0.5 + 0.5 * Math.sin(x * 0.0115) * Math.cos(z * 0.0115);
-    const macroPeak =
-      Math.pow(peakWave, 1.65) * 148.0 +
-      Math.pow(0.5 + 0.5 * Math.sin(x * 0.0082 + z * 0.009 + 1.2), 1.45) * 64.0;
-    const sharpRidge =
-      Math.abs(Math.sin(x * 0.023 - z * 0.019)) * 24.0 +
-      Math.cos(x * 0.031 + z * 0.026) * 10.5;
-    // Tough rocky off-road mogul bumps & stepped rock-crawl ruts!
+    // 🏔️❄️ SHEER TOWERING MOUNT EVEREST SPIRES (Razor-steep Himalayan pyramidal faces soaring up to ~440m high!)
+    const ridgeA = 1.0 - Math.abs(Math.sin(x * 0.0115 + Math.cos(z * 0.0085) * 0.65));
+    const ridgeB = 1.0 - Math.abs(Math.sin(z * 0.012 - Math.sin(x * 0.0088) * 0.65));
+    const everestSpire = Math.pow(Math.max(0, ridgeA * ridgeB), 1.32) * 335.0;
+    const sharpArete =
+      Math.pow(1.0 - Math.abs(Math.sin(x * 0.0185 - z * 0.0165 + 1.0)), 1.85) * 108.0 +
+      Math.pow(1.0 - Math.abs(Math.cos(x * 0.029 + z * 0.025)), 1.65) * 28.0;
     const rockyMoguls =
-      Math.sin(x * 0.085) * Math.cos(z * 0.085) * 2.5 +
-      Math.sin(x * 0.14 + z * 0.11) * 0.95;
+      Math.sin(x * 0.085) * Math.cos(z * 0.085) * 2.6 +
+      Math.sin(x * 0.14 + z * 0.11) * 1.0;
 
-    const rawH = Math.max(0.25, macroPeak + sharpRidge + rockyMoguls);
+    const rawH = Math.max(0.25, everestSpire + sharpArete + rockyMoguls);
     return 0.25 + (rawH - 0.25) * smoothBlend;
   }
 
@@ -267,12 +269,17 @@ export class SnowMountainMap {
     let routeNo = 'SNOW';
 
     if (Math.hypot(worldPos.x, worldPos.z) < 52) {
-      zoneName = '🏔️ 눈산 알파인 베이스캠프 산장';
-      zoneSub = 'ALPINE BASECAMP LODGE • DRIVE ANY DIRECTION INTO ENDLESS MOUNTAINS!';
+      zoneName = '🏔️ 에베레스트 설산 베이스캠프 산장';
+      zoneSub = 'MOUNT EVEREST BASECAMP LODGE • STEEP HIMALAYAN PEAKS FOREVER!';
       routeNo = 'CAMP';
-    } else if (altM >= 45) {
-      zoneName = `🚩❄️ 설산 알파인 정상 능선!! (해발 ${altM}m)`;
-      zoneSub = 'HIGH ALPINE SUMMIT RIDGE • KEEP HIKING & CRAWLING FOREVER!';
+    } else if (altM >= 165) {
+      const everestM = Math.min(8848, Math.round(5400 + altM * 9.5));
+      zoneName = `🚩❄️ 에베레스트 초급경사 설산 정상!! (해발 ${everestM}m)`;
+      zoneSub = `MOUNT EVEREST DEATH ZONE SUMMIT • ${everestM}M!`;
+      routeNo = '8848';
+    } else if (altM >= 55) {
+      zoneName = `🏔️❄️ 가파른 에베레스트 빙벽 능선 (고도 ${altM}m)`;
+      zoneSub = 'STEEP EVEREST ICE RIDGE • CLIMB HIGHER!';
       routeNo = 'PEAK';
     }
 
@@ -1041,7 +1048,8 @@ export class SnowMountainMap {
     const colors = new Float32Array(pos.count * 3);
     const cSnow = new THREE.Color('#f8fafc');
     const cIce = new THREE.Color('#bae6fd');
-    const cRock = new THREE.Color('#64748b');
+    const cRock = new THREE.Color('#334155');
+    const cYellowBand = new THREE.Color('#b59461');
     const cTrail = new THREE.Color('#cbd5e1');
     const tmpCol = new THREE.Color();
 
@@ -1062,16 +1070,17 @@ export class SnowMountainMap {
         peakZ = wz;
       }
 
-      // Compute local slope for dramatic exposed dark granite rock cliffs on steep climbs vs bright alpine snow!
+      // Compute local slope for dramatic exposed dark Himalayan granite cliffs & Everest Yellow Band vs bright alpine snow!
       const hx = this.getTerrainHeightAt(wx + 2.5, wz);
       const hz = this.getTerrainHeightAt(wx, wz + 2.5);
       const slope = Math.hypot(hx - wy, hz - wy) / 2.5;
-      if (slope > 0.36) {
-        tmpCol.copy(cRock).lerp(cSnow, Math.max(0.06, 0.38 - slope * 0.32));
-      } else if (wy > 55) {
-        tmpCol.copy(cSnow).lerp(cIce, 0.26);
+      if (wy >= 135 && wy <= 175 && slope > 0.52) {
+        tmpCol.copy(cYellowBand).lerp(cSnow, Math.max(0.1, 0.45 - slope * 0.25));
+      } else if (slope > 0.56) {
+        tmpCol.copy(cRock).lerp(cSnow, Math.max(0.08, 0.42 - slope * 0.24));
+      } else if (wy > 140) {
+        tmpCol.copy(cSnow).lerp(cIce, 0.3);
       } else if (Math.abs(Math.sin(wx * 0.025 + wz * 0.018)) < 0.09) {
-        // Packed snowy off-road & hiking trail ribbon!
         tmpCol.copy(cTrail);
       } else {
         tmpCol.copy(cSnow);
@@ -1086,6 +1095,28 @@ export class SnowMountainMap {
     terrainMesh.position.set(ox, 0, oz);
     terrainMesh.receiveShadow = true;
     cg.add(terrainMesh);
+
+    // 🚩💨 Everest Jet-Stream Summit Snow Plumes & Tibetan Prayer Flags on Soaring Snowy Peaks!
+    if (peakY > 175) {
+      const summitG = new THREE.Group();
+      summitG.position.set(peakX, peakY, peakZ);
+      for (let p = 0; p < 3; p++) {
+        const plume = new THREE.Mesh(new THREE.ConeGeometry(8.5 + p * 4.0, 42 + p * 14, 7), a.plumeMat);
+        plume.rotation.z = -Math.PI / 2.15;
+        plume.position.set(18 + p * 16, 3.5 + p * 2.5, (p - 1) * 4.0);
+        summitG.add(plume);
+      }
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, 5.8, 6), a.trailWhiteMat);
+      pole.position.y = 2.8;
+      summitG.add(pole);
+      for (let f = 0; f < 5; f++) {
+        const flag = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.75), a.prayerFlagMats[f]);
+        flag.position.set(0.85 + f * 1.18, 5.1 - f * 0.22, 0);
+        flag.rotation.z = -0.18;
+        summitG.add(flag);
+      }
+      cg.add(summitG);
+    }
 
     const hVal = hash2D(cx, cz);
     const isBasecampChunk = cx === 0 && cz === 0;

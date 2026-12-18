@@ -1117,7 +1117,7 @@ export class CarPhysics {
       this.vy = 0;
       this.airborne = false;
       const isWheelie = !!(spec.isBike && this._wheelieHeld && this.forwardSpeed > 2.5);
-      const targetGroundPitch = isWheelie ? -0.58 : THREE.MathUtils.clamp(-onRampSlope, -0.68, 0.68);
+      const targetGroundPitch = isWheelie ? -0.58 : THREE.MathUtils.clamp(-onRampSlope, -1.05, 1.05);
       if (isWheelie) {
         this.pos.y = groundHeight + 0.42;
       }
