@@ -1067,6 +1067,10 @@ window.addEventListener('keydown', (e) => {
     toggleInventoryModal(false);
     return;
   }
+  if (code === 'Escape' && gameStarted && !e.repeat) {
+    openMainMenu(false);
+    return;
+  }
   if (shopOpen || printerOpen || vaultOpen || driveThruOpen || inventoryOpen) return;
 
   if (code === 'KeyV') doFreeRefuel();
@@ -4551,15 +4555,47 @@ document.querySelectorAll('#time-buttons .time-btn').forEach((btn) => {
   });
 });
 
+let mainMenuIntervalTimer = 0;
+const MAIN_MENU_INTERVAL_SEC = 600; // Auto-open Main Menu every 10 minutes (600s)
+const btnMainMenu = document.getElementById('btn-main-menu');
+
+function openMainMenu(fromTimer = false) {
+  gameStarted = false;
+  mainMenuIntervalTimer = 0;
+  input.up = input.down = input.left = input.right = input.handbrake = input.boost = input.brakeQ = false;
+  if (physics && physics.vel) {
+    physics.vel.set(0, 0, 0);
+    physics.forwardSpeed = 0;
+    physics.lateralSpeed = 0;
+  }
+  hud.classList.add('hidden');
+  const elMob = document.getElementById('mobile-controls');
+  if (elMob) elMob.classList.add('hidden');
+  startScreen.classList.remove('hidden');
+  document.querySelectorAll('#car-buttons .time-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.car === carModel.carType);
+  });
+  document.querySelectorAll('#map-buttons .time-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.map === activeWorld);
+  });
+  autoSaveGame();
+  if (fromTimer) {
+    showToast('⏰ 10분이 지나 메인 메뉴가 열렸습니다! 차량·맵을 바꾸거나 주행 시작을 눌러 계속하세요!');
+  }
+}
+
+if (btnMainMenu) btnMainMenu.addEventListener('click', () => openMainMenu(false));
+
 startBtn.addEventListener('click', () => {
   audio.init();
   gameStarted = true;
+  mainMenuIntervalTimer = 0;
   startScreen.classList.add('hidden');
   hud.classList.remove('hidden');
   updateCarUI();
   updateFuelHUD();
   updateCoinHUD();
-  showToast(`🏁 ${carModel.spec.nameKr} 출발! 드리프트로 🪙코인 획득 · [B] 편의점 · [V] 자유주유 · 자동저장 ON`);
+  showToast(`🏁 ${carModel.spec.nameKr} 출발! [ESC] 메인 메뉴 · [B] 편의점 · [V] 자유주유 · 자동저장 ON`);
 });
 
 if (btnShop) btnShop.addEventListener('click', () => toggleShopModal());
@@ -6045,6 +6081,12 @@ function animate() {
 
   let mapUpdatedThisFrame = false;
   try {
+  if (gameStarted) {
+    mainMenuIntervalTimer += dt;
+    if (mainMenuIntervalTimer >= MAIN_MENU_INTERVAL_SEC) {
+      openMainMenu(true);
+    }
+  }
   if (gameStarted) {
     if (autoTrainMode && activeWorld === 'village' && villageMap.autoTrain) {
       // 🚆🤖 HANDS-FREE AUTONOMOUS BULLET TRAIN RIDE (Drives 100% automatically with ZERO player input!)
@@ -7950,14 +7992,9 @@ updateCoinHUD();
   const btnTouchRight = document.getElementById('touch-right');
   if (!elMobileControls) return;
 
-  // Keep the classic notebook/desktop screen clean by default; only auto-enable touch gestures on small mobile phones!
-  const isSmallPhone =
-    window.matchMedia('(pointer: coarse) and (hover: none)').matches &&
-    Math.min(window.innerWidth, window.innerHeight) <= 540;
-
-  // Touch UI modes: 'gesture' (full-screen slide to drive + compact action buttons), 'buttons' (full pedals + slide), 'off'
+  // Keep the exact original normal desktop/notebook screen by default (touch controls OFF unless user clicks 📱 터치!)
   const touchModes = ['gesture', 'buttons', 'off'];
-  let touchMode = isSmallPhone ? 'gesture' : 'off';
+  let touchMode = 'off';
 
   function syncTouchVisibility() {
     const showControls = touchMode !== 'off' && gameStarted;
