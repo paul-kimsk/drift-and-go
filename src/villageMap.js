@@ -157,27 +157,60 @@ export class VillageMap {
     if (this.ambientLight) this.ambientLight.visible = visible;
   }
 
+  // 🚄🌊 CURVING ENDLESS L0 MAGLEV RAILWAY & NEVER-ENDING VERY LONG VILLAGE RIVER MATH!
+  getRailZ(x = 0) {
+    // Smooth sweeping high-speed Shinkansen/Maglev S-curve (half-wave = 1440m; slope = 0 at every Station x = n * 1440!)
+    return 308 - 160 * Math.cos((x * Math.PI) / 1440);
+  }
+
+  getRailSlope(x = 0) {
+    return ((160 * Math.PI) / 1440) * Math.sin((x * Math.PI) / 1440);
+  }
+
+  getRailYaw(x = 0) {
+    // Forward +Z local axis aligned along (+1, dz/dx)
+    return Math.atan2(1, this.getRailSlope(x));
+  }
+
+  getRailCurvature(x = 0) {
+    const k = Math.PI / 1440;
+    const d1 = this.getRailSlope(x);
+    const d2 = 160 * k * k * Math.cos(x * k);
+    return d2 / Math.pow(1 + d1 * d1, 1.5);
+  }
+
+  getRiverCenterZ(x = 0) {
+    // Endless meandering Very Long Village River flowing forever from -∞ to +∞!
+    return 328 + Math.sin((x * Math.PI) / 1800) * 18;
+  }
+
+  getRiverHalfWidth() {
+    return 86; // 172m WIDE colossal endless river!
+  }
+
+  isPointOverRiver(x = 0, z = 0, pad = 0) {
+    return Math.abs(z - this.getRiverCenterZ(x)) <= this.getRiverHalfWidth() + pad;
+  }
+
   getTerrainHeightAt(x = 0, z = 0) {
-    // 🚗 Drive-On Elevated KTX Sky Train Station Platforms (96m long!) & Wide Gentle Vehicle Ramps (every 360m along z = 148..214!)
-    const RAIL_Z = 148;
+    // 🚗 Drive-On Elevated L0 Maglev Sky Train Station Platforms (96m long!) & Wide Gentle Vehicle Ramps (every 1440m where track is straight!)
     const DECK_Y = 14.5;
-    if (z >= RAIL_Z - 3.5 && z <= RAIL_Z + 68) {
-      // Nearest endless station center (every 360m: x = 0, ±360, ±720, ±1080...)
-      const stationCenterX = Math.round(x / 360) * 360;
-      const dx = Math.abs(x - stationCenterX);
-      // Long 96m KTX Station Deck right beside the train (x within ±48m, z in [150.5 .. 166])
-      if (dx <= 48 && z >= RAIL_Z + 2.5 && z <= RAIL_Z + 18) {
-        return DECK_Y;
-      }
-      // Smooth Wide Vehicle Drive-On Ramp leading from ground (z = 214, y = 0.22) straight up to station deck (z = 166, y = 14.5)!
-      if (dx <= 8.4 && z > RAIL_Z + 18 && z <= RAIL_Z + 66) {
-        const t = 1 - (z - (RAIL_Z + 18)) / 48; // 0 at ground -> 1 at station deck!
-        return 0.22 + (DECK_Y - 0.22) * Math.max(0, Math.min(1, t));
-      }
-      // Also allow cars driven onto the elevated rail viaduct itself (z in [144.8 .. 151.2]) to stay on the sky-rail!
-      if (z >= RAIL_Z - 3.2 && z <= RAIL_Z + 3.2) {
-        return DECK_Y;
-      }
+    const stationCenterX = Math.round(x / 1440) * 1440;
+    const stationRailZ = this.getRailZ(stationCenterX);
+    const dx = Math.abs(x - stationCenterX);
+    if (dx <= 48 && z >= stationRailZ + 2.5 && z <= stationRailZ + 18) {
+      return DECK_Y;
+    }
+    if (dx <= 8.4 && z > stationRailZ + 18 && z <= stationRailZ + 66) {
+      const t = 1 - (z - (stationRailZ + 18)) / 48;
+      return 0.22 + (DECK_Y - 0.22) * Math.max(0, Math.min(1, t));
+    }
+    // Curving Elevated L0 Maglev Viaduct Surface!
+    const rz = this.getRailZ(x);
+    const slope = this.getRailSlope(x);
+    const perpDist = Math.abs(z - rz) / Math.hypot(1, slope);
+    if (perpDist <= 3.35) {
+      return DECK_Y;
     }
     return 0.22;
   }
@@ -187,14 +220,12 @@ export class VillageMap {
    */
   resolveRailRampCollision(pos, prevX, prevZ, radius = 1.6) {
     if (!pos) return false;
-    const RAIL_Z = 148;
     const DECK_Y = 14.5;
-    // Only check near the ramp corridor (z = 166 .. 214) when car is below the ramp surface
-    if (pos.z > RAIL_Z + 18.5 && pos.z < RAIL_Z + 64.5) {
-      const stationCenterX = Math.round(pos.x / 360) * 360;
+    const stationCenterX = Math.round(pos.x / 1440) * 1440;
+    const stationRailZ = this.getRailZ(stationCenterX);
+    if (pos.z > stationRailZ + 18.5 && pos.z < stationRailZ + 64.5) {
       const dx = pos.x - stationCenterX;
-      const rampSurfaceY = 0.22 + (DECK_Y - 0.22) * Math.max(0, Math.min(1, 1 - (pos.z - (RAIL_Z + 18)) / 48));
-      // If car tries to drive sideways into the solid side wall of the ramp while below ramp deck height, push cleanly out!
+      const rampSurfaceY = 0.22 + (DECK_Y - 0.22) * Math.max(0, Math.min(1, 1 - (pos.z - (stationRailZ + 18)) / 48));
       if (Math.abs(dx) < 8.6 + radius && pos.y + 1.8 < rampSurfaceY) {
         const prevDx = prevX - stationCenterX;
         if (Math.abs(prevDx) >= 8.4) {
@@ -214,10 +245,10 @@ export class VillageMap {
     let routeNo = 'TOWN';
 
     if (groundY > 1.5) {
-      const stIdx = Math.round(worldPos.x / 360);
-      zoneName = `🚆 무한 스카이 기차역 #${stIdx >= 0 ? stIdx + 1 : stIdx} (차량 진입 가능!)`;
-      zoneSub = 'ENDLESS DRIVE-ON TRAIN STATION PLATFORM • BOARD WITH [L] OR [F]';
-      routeNo = 'RAIL';
+      const stIdx = Math.round(worldPos.x / 1440);
+      zoneName = `🚄 일본 L0 리니어 스카이 역 #${stIdx >= 0 ? stIdx + 1 : stIdx} (603km/h)`;
+      zoneSub = 'CURVING ENDLESS L0 MAGLEV RAILWAY • GRAND RIVER BRIDGE & STATIONS';
+      routeNo = 'L0';
     } else if (distOrigin < 42) {
       zoneName = '⛲ 무한 마을 · 중앙 시계탑 & 분수대 광장';
       zoneSub = 'TOWN SQUARE PLAZA • FOUNTAIN & CLOCK TOWER';
@@ -513,9 +544,10 @@ export class VillageMap {
       g.add(swNS, rNS, swEW, rEW);
     }
 
-    // Occasional City Bus Stop Shelter along every 2nd block (skip airport)!
+    // Occasional City Bus Stop Shelter along every 2nd block (skip airport & Endless River)!
     const hVal = hash2D(cx, cz);
-    if (!isAirportArea && hVal % 2 === 0 && !(cx === 0 && cz === 0)) {
+    const isNearRiverForStop = this.isPointOverRiver(baseX + 17, baseZ + 60, 26);
+    if (!isAirportArea && !isNearRiverForStop && hVal % 2 === 0 && !(cx === 0 && cz === 0)) {
       const sg = new THREE.Group();
       sg.position.set(baseX + 17, 0.22, baseZ + 60);
       const roof = new THREE.Mesh(s.shelterRoofGeo, s.shelterBlue);
@@ -2565,137 +2597,221 @@ export class VillageMap {
   }
 
   /**
-   * 🚆🌉🚇 ENDLESS STREAMING ELEVATED RAILWAY LINE WITH DEDICATED BRIDGES, TUNNELS & DRIVE-ON STATIONS!
-   * - Runs cleanly along z = 148 at y = 8.4m (ZERO road crossings — every road passes cleanly underneath a Red Steel Arch Bridge!)
-   * - Streams ENDLESSLY FOREVER with dedicated Lighted Mountain Tunnels, Red Steel Bridges & Grand Drive-On Train Stations every 360m!
-   * - Wide concrete vehicle ramps at EVERY station let you drive your car straight onto the platform beside the train!
+   * 🚄🌊🌉 ENDLESS STREAMING CURVING JAPAN L0 MAGLEV RAILWAY + NEVER-ENDING VERY LONG VILLAGE RIVER!
+   * - Smooth sweeping S-curving Maglev viaduct with glowing cyan superconducting coils!
+   * - Colossal 172m-wide Never-Ending Village River stretching infinitely from -∞ to +∞ across the Village!
+   * - Sweeping ~630m-long Curved Cable-Stayed Maglev River Bridges crossing high above the shimmering river again and again!
+   * - Drive-On Grand L0 Maglev Sky Stations every 1,440m (where track curve is 100% straight)!
    */
   _isNearRealRailCorridor(x, z, margin = 42) {
-    // Keep the z = 148..216 endless KTX railway, river bridge & station ramp corridor free of random procedural houses!
-    return z >= 148 - margin && z <= 216 + margin * 0.5;
+    // Keep the Endless Very Long River AND the Curving Maglev Railway + Station ramps free of random houses!
+    if (this.isPointOverRiver(x, z, margin + 12)) return true;
+    const rz = this.getRailZ(x);
+    if (Math.abs(z - rz) <= margin + 22) return true;
+    const stX = Math.round(x / 1440) * 1440;
+    const stZ = this.getRailZ(stX);
+    if (Math.abs(x - stX) < 68 && z >= stZ - 18 && z <= stZ + 78) return true;
+    return false;
   }
 
   _buildRailChunk(chunkIdx) {
     const cg = new THREE.Group();
-    const RAIL_Z = 148;
-    const DECK_Y = 14.5; // Tall dramatic high-elevation KTX sky viaduct & bridges!
+    const DECK_Y = 14.5;
     const startX = chunkIdx * 120;
-    const midX = startX + 60;
     const a = this._railAssets;
-    const mod3 = ((chunkIdx % 3) + 3) % 3;
+    const mod12 = ((chunkIdx % 12) + 12) % 12;
 
-    // 1. Continuous High-Elevation KTX Viaduct Deck, Twin Gleaming Steel Rails & Overhead Catenary Wire across this 120m chunk!
-    const deck = new THREE.Mesh(a.deckGeo, a.concreteMat);
-    deck.position.set(midX, DECK_Y - 0.45, RAIL_Z);
-    const railN = new THREE.Mesh(a.railGeo, a.steelMat);
-    railN.position.set(midX, DECK_Y + 0.14, RAIL_Z - 1.12);
-    const railS = new THREE.Mesh(a.railGeo, a.steelMat);
-    railS.position.set(midX, DECK_Y + 0.14, RAIL_Z + 1.12);
-    const wire = new THREE.Mesh(a.wireGeo, a.wireMat);
-    wire.position.set(midX, DECK_Y + 5.6, RAIL_Z);
-    cg.add(deck, railN, railS, wire);
+    // 1. NEVER-ENDING VERY LONG SPARKLING VILLAGE RIVER (172m wide, streams infinitely East-West in EVERY chunk!)
+    const riverSegs = 4;
+    const rStep = 120 / riverSegs;
+    const rHalf = this.getRiverHalfWidth();
+    for (let rs = 0; rs < riverSegs; rs++) {
+      const rx0 = startX + rs * rStep;
+      const rx1 = rx0 + rStep;
+      const rz0 = this.getRiverCenterZ(rx0);
+      const rz1 = this.getRiverCenterZ(rx1);
+      const rmx = (rx0 + rx1) * 0.5;
+      const rmz = (rz0 + rz1) * 0.5;
+      const rLen = Math.hypot(rx1 - rx0, rz1 - rz0) + 1.2;
+      const rAng = -Math.atan2(rz1 - rz0, rx1 - rx0);
 
-    // Tall Concrete Support Piers planted strictly OUTSIDE the N-S road at x = startX (and outside the River on mod3 === 2)!
-    const pierOffsets = mod3 === 2 ? [16, 104] : [22, 60, 98];
-    pierOffsets.forEach((ox) => {
-      const pier = new THREE.Mesh(a.pierGeo, a.pillarMat);
-      pier.position.set(startX + ox, (DECK_Y - 0.8) * 0.5, RAIL_Z);
-      cg.add(pier);
-    });
+      const waterStrip = new THREE.Mesh(new THREE.PlaneGeometry(rLen, rHalf * 2), a.riverWaterMat);
+      waterStrip.rotation.x = -Math.PI / 2;
+      waterStrip.rotation.z = rAng;
+      waterStrip.position.set(rmx, 0.25, rmz);
+      cg.add(waterStrip);
 
-    // 2. TALL RED STEEL ARCH TRUSS RAILWAY BRIDGE spanning cleanly HIGH OVER EVERY N-S Village Road at x = startX!
-    for (let k = -2; k <= 2; k++) {
-      const bx = startX + k * 6.0;
-      const archH = 6.2 + Math.cos((k / 2) * (Math.PI / 2)) * 4.4;
-      [-3.15, 3.15].forEach((bz) => {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.45, archH, 0.45), a.bridgeRedMat);
-        post.position.set(bx, DECK_Y + archH * 0.5, RAIL_Z + bz);
-        cg.add(post);
+      // North & South Concrete Riverbank Embankments + Glowing Cyan Waterfront Lights!
+      [-rHalf - 1.4, rHalf + 1.4].forEach((bOff) => {
+        const bank = new THREE.Mesh(new THREE.BoxGeometry(rLen, 0.72, 2.8), a.riverBankMat);
+        bank.position.set(rmx - Math.sin(rAng) * bOff, 0.42, rmz + Math.cos(rAng) * bOff);
+        bank.rotation.y = rAng;
+        cg.add(bank);
       });
-      const topCross = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 6.7), a.bridgeRedMat);
-      topCross.position.set(bx, DECK_Y + archH, RAIL_Z);
-      cg.add(topCross);
     }
 
-    // 3A. Dedicated Lighted Concrete & Grass Mountain Railway Tunnel on chunkIdx % 3 === 1!
-    if (mod3 === 1) {
-      const tunLen = 68;
-      const wallN = new THREE.Mesh(new THREE.BoxGeometry(tunLen, 7.6, 1.3), a.tunnelStoneMat);
-      wallN.position.set(midX, DECK_Y + 3.6, RAIL_Z - 3.9);
-      const wallS = wallN.clone();
-      wallS.position.z = RAIL_Z + 3.9;
-      const tunRoof = new THREE.Mesh(new THREE.BoxGeometry(tunLen, 1.6, 9.2), a.tunnelStoneMat);
-      tunRoof.position.set(midX, DECK_Y + 7.4, RAIL_Z);
-      const grassCap = new THREE.Mesh(new THREE.BoxGeometry(tunLen - 4, 2.6, 10.6), a.tunnelGrassMat);
-      grassCap.position.set(midX, DECK_Y + 9.0, RAIL_Z);
-      cg.add(wallN, wallS, tunRoof, grassCap);
-      for (let lx = -24; lx <= 24; lx += 12) {
-        const lamp = new THREE.Mesh(a.tunnelLampGeo, a.tunnelLampMat);
-        lamp.position.set(midX + lx, DECK_Y + 6.5, RAIL_Z);
-        cg.add(lamp);
+    // Scenic River Boat cruising calmly on the Endless Village River every 2nd chunk!
+    if (((chunkIdx % 2) + 2) % 2 === 0) {
+      const boatX = startX + 60;
+      const boatZ = this.getRiverCenterZ(boatX) + ((chunkIdx % 4 === 0) ? -28 : 28);
+      const boat = new THREE.Group();
+      boat.position.set(boatX, 0.36, boatZ);
+      boat.rotation.y = Math.PI / 2;
+      const bHull = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.9, 7.6), a.concreteMat);
+      bHull.position.y = 0.45;
+      const bCab = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.0, 3.0), a.riverBridgeBlueMat);
+      bCab.position.set(0, 1.25, -0.6);
+      const bLight = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.25, 0.4), a.tunnelLampMat);
+      bLight.position.set(0, 1.9, -0.6);
+      boat.add(bHull, bCab, bLight);
+      cg.add(boat);
+    }
+
+    // Clean Concrete Village Road Bridge Deck carrying the N-S avenue at x = startX cleanly OVER the Endless River!
+    const roadBridgeZ = this.getRiverCenterZ(startX);
+    const roadBridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(27.5, 0.42, rHalf * 2 + 8), a.rampMat);
+    roadBridgeDeck.position.set(startX, 0.44, roadBridgeZ);
+    [-13.9, 13.9].forEach((rx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.05, rHalf * 2 + 8), a.concreteMat);
+      rail.position.set(startX + rx, 1.05, roadBridgeZ);
+      cg.add(rail);
+    });
+    cg.add(roadBridgeDeck);
+
+    // 2. CURVING ELEVATED JAPAN L0 MAGLEV GUIDEWAY (8 smooth curved segments across this 120m chunk!)
+    const segCount = 8;
+    const stepX = 120 / segCount;
+    let bridgeSignPlaced = false;
+    for (let s = 0; s < segCount; s++) {
+      const x0 = startX + s * stepX;
+      const x1 = x0 + stepX;
+      const z0 = this.getRailZ(x0);
+      const z1 = this.getRailZ(x1);
+      const mx = (x0 + x1) * 0.5;
+      const mz = (z0 + z1) * 0.5;
+      const segLen = Math.hypot(x1 - x0, z1 - z0) + 0.55;
+      const rotY = -Math.atan2(z1 - z0, x1 - x0);
+      const overRiver = this.isPointOverRiver(mx, mz, 2);
+
+      const segGroup = new THREE.Group();
+      segGroup.position.set(mx, 0, mz);
+      segGroup.rotation.y = rotY;
+
+      // Sleek Concrete U-Shaped Maglev Guideway Deck + Twin Gleaming Steel Rails + Glowing Cyan Superconducting Coils!
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.9, 6.4), a.concreteMat);
+      deck.position.set(0, DECK_Y - 0.45, 0);
+      const railN = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.2, 0.18), a.steelMat);
+      railN.position.set(0, DECK_Y + 0.12, -1.12);
+      const railS = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.2, 0.18), a.steelMat);
+      railS.position.set(0, DECK_Y + 0.12, 1.12);
+      const coilN = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.34, 0.16), a.neonCyanMat);
+      coilN.position.set(0, DECK_Y + 0.38, -2.85);
+      const coilS = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.34, 0.16), a.neonCyanMat);
+      coilS.position.set(0, DECK_Y + 0.38, 2.85);
+      const wallLowN = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.85, 0.28), a.concreteMat);
+      wallLowN.position.set(0, DECK_Y + 0.38, -3.08);
+      const wallLowS = wallLowN.clone();
+      wallLowS.position.z = 3.08;
+      segGroup.add(deck, railN, railS, coilN, coilS, wallLowN, wallLowS);
+
+      // Support Piers cleanly spaced along the curve
+      if (s === 1 || s === 4 || s === 7) {
+        const pier = new THREE.Mesh(a.pierGeo, overRiver ? a.riverBridgeBlueMat : a.pillarMat);
+        pier.position.set(0, (DECK_Y - 0.8) * 0.5, 0);
+        segGroup.add(pier);
       }
-    }
 
-    // 3B. SCENIC SPARKLING RIVER + TALL SUSPENSION RAILWAY BRIDGE on chunkIdx % 3 === 2!
-    if (mod3 === 2) {
-      // Wide Sparkling Turquoise River flowing cleanly under the High KTX Bridge (never hits any road)!
-      const river = new THREE.Mesh(a.riverGeo, a.riverWaterMat);
-      river.rotation.x = -Math.PI / 2;
-      river.position.set(midX, 0.28, RAIL_Z);
-      const bankW = new THREE.Mesh(a.riverBankGeo, a.riverBankMat);
-      bankW.position.set(midX - 31, 0.42, RAIL_Z);
-      const bankE = bankW.clone();
-      bankE.position.x = midX + 31;
-      cg.add(river, bankW, bankE);
-
-      // Tall Iconic Blue/Steel KTX River Crossing Arch Truss spanning high above the water!
-      for (let k = -4; k <= 4; k++) {
-        const rx = midX + k * 8.0;
-        const archH = 5.4 + Math.cos((k / 4) * (Math.PI / 2)) * 7.6;
-        [-3.25, 3.25].forEach((rz) => {
-          const beam = new THREE.Mesh(new THREE.BoxGeometry(0.48, archH, 0.48), a.riverBridgeBlueMat);
-          beam.position.set(rx, DECK_Y + archH * 0.5, RAIL_Z + rz);
-          cg.add(beam);
+      // 3A. GRAND LONG CURVED CABLE-STAYED / ARCH MAGLEV RIVER BRIDGE whenever the curved track crosses the Endless River!
+      if (overRiver) {
+        const archH = 11.5 + Math.sin((s / segCount) * Math.PI) * 5.5;
+        [-3.28, 3.28].forEach((rz) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.52, archH, 0.52), a.riverBridgeBlueMat);
+          post.position.set(0, DECK_Y + archH * 0.5, rz);
+          segGroup.add(post);
         });
-        const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 7.0), a.riverBridgeBlueMat);
-        topBar.position.set(rx, DECK_Y + archH, RAIL_Z);
-        cg.add(topBar);
+        const topCross = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.52, 7.1), a.riverBridgeBlueMat);
+        topCross.position.set(0, DECK_Y + archH, 0);
+        const topGlow = new THREE.Mesh(new THREE.BoxGeometry(segLen, 0.26, 0.26), a.neonCyanMat);
+        topGlow.position.set(0, DECK_Y + archH - 0.35, -3.28);
+        const topGlowS = topGlow.clone();
+        topGlowS.position.z = 3.28;
+        segGroup.add(topCross, topGlow, topGlowS);
+
+        // Soaring Twin White/Blue Suspension Pylons + Stay Cables every 4th segment over water!
+        if (s === 3) {
+          [-3.45, 3.45].forEach((pz) => {
+            const pylon = new THREE.Mesh(new THREE.BoxGeometry(1.15, 24, 1.15), a.concreteMat);
+            pylon.position.set(0, DECK_Y + 12, pz);
+            segGroup.add(pylon);
+          });
+          const pylonCap = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.2, 8.2), a.riverBridgeBlueMat);
+          pylonCap.position.set(0, DECK_Y + 23.8, 0);
+          segGroup.add(pylonCap);
+          if (!bridgeSignPlaced && Math.abs(mz - this.getRiverCenterZ(mx)) < 38) {
+            bridgeSignPlaced = true;
+            const riverSign = new THREE.Mesh(
+              new THREE.BoxGeometry(18, 2.4, 0.35),
+              new THREE.MeshBasicMaterial({ map: createBuildingSignTex('🚄🌊 L0 MAGLEV GRAND RIVER BRIDGE', '#0047ab', '#fef08a') })
+            );
+            riverSign.position.set(0, DECK_Y + 19.5, 3.6);
+            segGroup.add(riverSign);
+          }
+        }
+      } else if (s === 0 && mod12 !== 0) {
+        // Red Steel Arch Truss over dry N-S village road at x = startX!
+        const archH = 8.4;
+        [-3.2, 3.2].forEach((bz) => {
+          const post = new THREE.Mesh(new THREE.BoxGeometry(0.48, archH, 0.48), a.bridgeRedMat);
+          post.position.set(0, DECK_Y + archH * 0.5, bz);
+          segGroup.add(post);
+        });
+        const cross = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 6.8), a.bridgeRedMat);
+        cross.position.set(0, DECK_Y + archH, 0);
+        segGroup.add(cross);
       }
-      const riverSign = new THREE.Mesh(
-        new THREE.BoxGeometry(16, 2.2, 0.35),
-        new THREE.MeshBasicMaterial({ map: createBuildingSignTex('🚄🌉 KTX RIVER BRIDGE · 강철교', '#0369a1', '#fef08a') })
-      );
-      riverSign.position.set(midX, DECK_Y + 13.8, RAIL_Z + 3.4);
-      cg.add(riverSign);
+
+      // 3B. CURVED LIGHTED MOUNTAIN TUNNEL on dry scenic curves (mod12 === 2 or mod12 === 10)!
+      if (!overRiver && (mod12 === 2 || mod12 === 10) && s >= 1 && s <= 6) {
+        const wallN = new THREE.Mesh(new THREE.BoxGeometry(segLen, 7.2, 1.25), a.tunnelStoneMat);
+        wallN.position.set(0, DECK_Y + 3.4, -3.95);
+        const wallS = wallN.clone();
+        wallS.position.z = 3.95;
+        const tunRoof = new THREE.Mesh(new THREE.BoxGeometry(segLen, 1.5, 9.2), a.tunnelStoneMat);
+        tunRoof.position.set(0, DECK_Y + 7.1, 0);
+        const grassCap = new THREE.Mesh(new THREE.BoxGeometry(segLen, 2.4, 10.6), a.tunnelGrassMat);
+        grassCap.position.set(0, DECK_Y + 8.6, 0);
+        const lamp = new THREE.Mesh(a.tunnelLampGeo, a.tunnelLampMat);
+        lamp.position.set(0, DECK_Y + 6.2, 0);
+        segGroup.add(wallN, wallS, tunRoof, grassCap, lamp);
+      }
+
+      cg.add(segGroup);
     }
 
-    // 4. LONG 96m ENDLESS DRIVE-ON GRAND KTX SKY STATION every 360m (centered at x = startX when chunkIdx % 3 === 0)!
-    if (mod3 === 0) {
-      const stNum = chunkIdx / 3;
-      const stLabel = stNum === 0 ? 'KTX CENTRAL #1' : `KTX STATION #${stNum >= 0 ? stNum + 1 : stNum}`;
+    // 4. LONG 96m ENDLESS DRIVE-ON GRAND L0 MAGLEV SKY STATION every 1,440m (mod12 === 0, where track slope === 0!)
+    if (mod12 === 0) {
+      const stNum = chunkIdx / 12;
+      const stLabel = stNum === 0 ? 'L0 MAGLEV CENTRAL #1' : `L0 MAGLEV STATION #${stNum >= 0 ? stNum + 1 : stNum}`;
+      const stRailZ = this.getRailZ(startX);
       const sg = new THREE.Group();
-      sg.position.set(startX, 0, RAIL_Z);
+      sg.position.set(startX, 0, stRailZ);
 
-      // Extra-Long 96m Drive-On Concrete KTX Station Deck right beside the bullet train (x: -48..+48, z: +3..+18, y = 14.5m)!
       const plat = new THREE.Mesh(new THREE.BoxGeometry(96, 0.9, 15.5), a.concreteMat);
       plat.position.set(0, DECK_Y - 0.45, 10.5);
       const safetyLine = new THREE.Mesh(new THREE.BoxGeometry(95.2, 0.06, 0.38), a.yellowLineMat);
       safetyLine.position.set(0, DECK_Y + 0.04, 3.15);
-      // Tall Support Columns under the extended 96m elevated station deck (cleanly outside roads!)
       [-42, -20, 20, 42].forEach((px) => {
         const pCol = new THREE.Mesh(new THREE.BoxGeometry(2.0, DECK_Y - 0.6, 2.0), a.pillarMat);
         pCol.position.set(px, (DECK_Y - 0.6) * 0.5, 14.5);
         sg.add(pCol);
       });
 
-      // 🚗 LONG SMOOTH SOLID VEHICLE DRIVE-ON RAMP (z = +18 .. +66, 48m gentle climb up to 14.5m!)
       const rampRun = 48;
       const rampLen = Math.hypot(rampRun, DECK_Y - 0.22);
       const rampAngle = Math.atan2(DECK_Y - 0.22, rampRun);
       const driveRamp = new THREE.Mesh(new THREE.BoxGeometry(16.6, 0.65, rampLen), a.rampMat);
       driveRamp.position.set(0, (DECK_Y + 0.22) * 0.5 - 0.3, 18 + rampRun * 0.5);
       driveRamp.rotation.x = rampAngle;
-      // Solid Concrete Side Walls + Glowing Cyan Guardrails along the ramp so cars NEVER pass through the ramp sides!
       [-8.35, 8.35].forEach((rx) => {
         const curb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.15, rampLen), a.neonCyanMat);
         curb.position.set(rx, (DECK_Y + 0.22) * 0.5 + 0.35, 18 + rampRun * 0.5);
@@ -2705,17 +2821,16 @@ export class VillageMap {
         sg.add(curb, sideSupport);
       });
 
-      // Extended 94m Modern Glass KTX Station Canopy Roof + Glowing KTX Station Signboards!
       const canopy = new THREE.Mesh(new THREE.BoxGeometry(94, 0.28, 12.6), a.glassCanopyMat);
       canopy.position.set(0, DECK_Y + 5.8, 9.5);
       const sign = new THREE.Mesh(
-        new THREE.BoxGeometry(26, 2.4, 0.35),
-        new THREE.MeshBasicMaterial({ map: createBuildingSignTex(`🚄 ${stLabel} · DRIVE ON!`, '#0f172a', '#38bdf8') })
+        new THREE.BoxGeometry(28, 2.4, 0.35),
+        new THREE.MeshBasicMaterial({ map: createBuildingSignTex(`🚄⚡ ${stLabel} · 603 KM/H`, '#0047ab', '#38bdf8') })
       );
       sign.position.set(0, DECK_Y + 6.6, 16.0);
       const signRamp = new THREE.Mesh(
-        new THREE.BoxGeometry(14, 1.8, 0.3),
-        new THREE.MeshBasicMaterial({ map: createBuildingSignTex('🚗⬆️ DRIVE UP TO KTX STATION!', '#0284c7', '#ffffff') })
+        new THREE.BoxGeometry(15, 1.8, 0.3),
+        new THREE.MeshBasicMaterial({ map: createBuildingSignTex('🚗⬆️ DRIVE UP TO L0 MAGLEV!', '#0047ab', '#ffffff') })
       );
       signRamp.position.set(0, 4.6, 65.5);
 
@@ -2733,9 +2848,10 @@ export class VillageMap {
     if (keySig === this._lastRailChunkSig) return;
     this._lastRailChunkSig = keySig;
 
+    // Stream wide horizon [-7 .. +8] chunks around BOTH player & train so the curving Maglev & Endless River NEVER end!
     const needed = new Set();
-    for (let d = -3; d <= 4; d++) needed.add(trainIdx + d);
-    for (let d = -4; d <= 5; d++) needed.add(playerIdx + d);
+    for (let d = -6; d <= 7; d++) needed.add(trainIdx + d);
+    for (let d = -7; d <= 8; d++) needed.add(playerIdx + d);
 
     for (const idx of needed) {
       if (!this.railChunkMap.has(idx)) {
@@ -2762,8 +2878,8 @@ export class VillageMap {
       steelMat: new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.92, roughness: 0.16 }),
       wireMat: new THREE.MeshBasicMaterial({ color: '#94a3b8' }),
       bridgeRedMat: new THREE.MeshStandardMaterial({ color: '#dc2626', metalness: 0.7, roughness: 0.28 }),
-      riverBridgeBlueMat: new THREE.MeshStandardMaterial({ color: '#0284c7', metalness: 0.75, roughness: 0.25 }),
-      riverWaterMat: new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.25 }),
+      riverBridgeBlueMat: new THREE.MeshStandardMaterial({ color: '#0047ab', metalness: 0.72, roughness: 0.22 }),
+      riverWaterMat: new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0369a1', emissiveIntensity: 0.32, roughness: 0.14, metalness: 0.28 }),
       riverBankMat: new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.8 }),
       tunnelStoneMat: new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.88 }),
       tunnelGrassMat: new THREE.MeshStandardMaterial({ color: '#3f7d20', roughness: 0.92 }),
@@ -2772,126 +2888,129 @@ export class VillageMap {
       rampMat: new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.72 }),
       neonCyanMat: new THREE.MeshBasicMaterial({ color: '#38bdf8' }),
       glassCanopyMat: new THREE.MeshPhysicalMaterial({ color: '#bae6fd', transparent: true, opacity: 0.44, roughness: 0.1 }),
-      deckGeo: new THREE.BoxGeometry(120.4, 0.9, 6.2),
-      railGeo: new THREE.BoxGeometry(120.4, 0.22, 0.18),
-      wireGeo: new THREE.BoxGeometry(120.4, 0.07, 0.07),
       pierGeo: new THREE.BoxGeometry(2.1, 13.9, 2.1),
       tunnelLampGeo: new THREE.BoxGeometry(3.2, 0.16, 0.65),
-      riverGeo: new THREE.PlaneGeometry(60, 128),
-      riverBankGeo: new THREE.BoxGeometry(2.6, 0.6, 128),
     };
 
-    // 🚄 8-CAR ICONIC KOREAN KTX HIGH-SPEED BULLET TRAIN (KTX-Sancheon / KTX-Cheongryong Pearl White & Korail Royal Blue!)
-    const ktxWhite = new THREE.MeshPhysicalMaterial({ color: '#f8fafc', metalness: 0.35, roughness: 0.14, clearcoat: 0.9 });
-    const ktxSilver = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.72, roughness: 0.24 });
-    const ktxBlue = new THREE.MeshPhysicalMaterial({ color: '#004ea2', emissive: '#003575', emissiveIntensity: 0.35, metalness: 0.55, roughness: 0.2, clearcoat: 0.85 });
-    const ktxSkyAccent = new THREE.MeshStandardMaterial({ color: '#0ea5e9', emissive: '#0284c7', emissiveIntensity: 0.4, metalness: 0.5, roughness: 0.25 });
-    const ktxLogoMat = new THREE.MeshBasicMaterial({ map: createBuildingSignTex('🚄 KTX · KORAIL', '#004ea2', '#ffffff') });
-    const winGlowMat = new THREE.MeshStandardMaterial({ color: '#fef08a', emissive: '#fde047', emissiveIntensity: 1.0, roughness: 0.15 });
-    const darkVisorMat = new THREE.MeshStandardMaterial({ color: '#090d16', metalness: 0.92, roughness: 0.06 });
+    // 🚄⚡ 2-CAR ONLY (FRONT CAR + BACK/LAST CAR) LOW-SLUNG SMOOTH-ROUNDED JAPAN L0 SERIES SCMAGLEV JET TRAIN!
+    const l0White = new THREE.MeshPhysicalMaterial({ color: '#f8fafc', metalness: 0.28, roughness: 0.12, clearcoat: 0.95 });
+    const l0Blue = new THREE.MeshPhysicalMaterial({ color: '#0047ab', emissive: '#002e70', emissiveIntensity: 0.35, metalness: 0.5, roughness: 0.18, clearcoat: 0.9 });
+    const l0Cyan = new THREE.MeshStandardMaterial({ color: '#38bdf8', emissive: '#0284c7', emissiveIntensity: 1.2, metalness: 0.45, roughness: 0.2 });
+    const l0LogoMat = new THREE.MeshBasicMaterial({ map: createBuildingSignTex('🚄 JR L0 · 603 KM/H', '#0047ab', '#ffffff') });
+    const winGlowMat = new THREE.MeshStandardMaterial({ color: '#0f172a', emissive: '#38bdf8', emissiveIntensity: 0.85, roughness: 0.12 });
+    const darkVisorMat = new THREE.MeshStandardMaterial({ color: '#060a12', metalness: 0.94, roughness: 0.05 });
     const darkBogieMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.7 });
     const leadLampMat = new THREE.MeshBasicMaterial({ color: '#ffffff' });
     const tailLampMat = new THREE.MeshBasicMaterial({ color: '#ef4444' });
     const doorLightMat = new THREE.MeshBasicMaterial({ color: '#22c55e' });
+    const flameOuterMat = new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.86 });
+    const flameInnerMat = new THREE.MeshBasicMaterial({ color: '#fef08a', transparent: true, opacity: 0.95 });
 
     const cars = [];
-    const numCars = 8;
+    const jetFlames = [];
+    const numCars = 2; // Strictly 2 cars ONLY: Front Lead Car + Back/Last Tail Car!
     for (let c = 0; c < numCars; c++) {
       const cg = new THREE.Group();
       const isFrontCab = c === 0;
-      const isRearCab = c === numCars - 1;
-      const len = 11.4;
-      const hull = new THREE.Mesh(new THREE.BoxGeometry(3.05, 2.7, len), ktxWhite);
-      hull.position.y = 1.92;
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.38, len - 0.4), ktxSilver);
-      roof.position.y = 3.42;
-      // Signature KTX Korail Royal-Blue Side Wave Band + Lower Silver Skirt!
-      const blueBand = new THREE.Mesh(new THREE.BoxGeometry(3.12, 0.58, len + 0.06), ktxBlue);
-      blueBand.position.y = 1.48;
-      const skyStripe = new THREE.Mesh(new THREE.BoxGeometry(3.14, 0.16, len + 0.06), ktxSkyAccent);
-      skyStripe.position.y = 1.84;
-      const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.55, len), ktxSilver);
-      skirt.position.y = 0.85;
-      const bogieF = new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.62, 2.8), darkBogieMat);
-      bogieF.position.set(0, 0.44, 3.2);
-      const bogieR = bogieF.clone();
-      bogieR.position.z = -3.2;
-      cg.add(hull, roof, blueBand, skyStripe, skirt, bogieF, bogieR);
+      const signDir = isFrontCab ? 1 : -1;
+      const len = 9.4;
 
-      // Sleek Dark Window Ribbon + Glowing Interior Passenger Windows!
-      const winBand = new THREE.Mesh(new THREE.BoxGeometry(3.11, 0.96, len - 1.2), darkVisorMat);
-      winBand.position.y = 2.42;
+      // Low-slung sleek L0 hull hugging the Maglev guideway!
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.85, 1.28, len), l0White);
+      hull.position.y = 1.22;
+      const roofGeo = new THREE.CylinderGeometry(1.24, 1.4, len, 18, 1, false, -Math.PI * 0.5, Math.PI);
+      roofGeo.rotateZ(Math.PI / 2);
+      roofGeo.rotateY(Math.PI / 2);
+      const roof = new THREE.Mesh(roofGeo, l0White);
+      roof.scale.set(1.0, 0.3, 1.0);
+      roof.position.y = 1.84;
+      const blueBand = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.44, len + 0.06), l0Blue);
+      blueBand.position.y = 0.74;
+      const cyanGlow = new THREE.Mesh(new THREE.BoxGeometry(2.94, 0.14, len + 0.08), l0Cyan);
+      cyanGlow.position.y = 1.02;
+      const skirt = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.32, len), darkBogieMat);
+      skirt.position.y = 0.34;
+      cg.add(hull, roof, blueBand, cyanGlow, skirt);
+
+      // Sleek Dark Window Ribbon + Glowing Side Plaques
+      const winBand = new THREE.Mesh(new THREE.BoxGeometry(2.89, 0.48, len - 1.2), winGlowMat);
+      winBand.position.y = 1.48;
       cg.add(winBand);
-      for (let w = -3.8; w <= 3.8; w += 1.9) {
-        const winL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.78, 1.32), winGlowMat);
-        winL.position.set(-1.57, 2.42, w);
-        const winR = winL.clone();
-        winR.position.x = 1.57;
-        cg.add(winL, winR);
-      }
 
-      // Iconic "KTX · KORAIL" Side Emblem Panels on both sides!
-      [-1.58, 1.58].forEach((sx) => {
-        const badge = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.72), ktxLogoMat);
-        badge.position.set(sx, 1.48, 0);
+      [-1.46, 1.46].forEach((sx) => {
+        const badge = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.62), l0LogoMat);
+        badge.position.set(sx, 0.96, 0);
         badge.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
         cg.add(badge);
       });
 
-      [-4.7, 4.7].forEach((dz) => {
-        const dLight = new THREE.Mesh(new THREE.BoxGeometry(3.18, 0.18, 0.55), doorLightMat);
-        dLight.position.set(0, 3.08, dz);
-        cg.add(dLight);
+      const dLight = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.14, 0.5), doorLightMat);
+      dLight.position.set(0, 1.92, -signDir * 3.4);
+      cg.add(dLight);
+
+      // Single seamless smooth aerodynamic rounded L0 dome (no pointy cone, no separate round ball!)
+      const domeGeo = new THREE.SphereGeometry(1.4, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
+      domeGeo.rotateX(signDir > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const dome = new THREE.Mesh(domeGeo, l0White);
+      dome.scale.set(1.01, 0.62, 3.4);
+      dome.position.set(0, 1.02, signDir * (len * 0.5));
+      const visorGeo = new THREE.SphereGeometry(1.18, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.48);
+      visorGeo.rotateX(signDir > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const visor = new THREE.Mesh(visorGeo, darkVisorMat);
+      visor.scale.set(0.96, 0.44, 1.8);
+      visor.position.set(0, 1.48, signDir * (len * 0.5 + 0.45));
+      const lampMat = isFrontCab ? leadLampMat : tailLampMat;
+      [-0.84, 0.84].forEach((lx) => {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.48), lampMat);
+        lamp.position.set(lx, 0.94, signDir * (len * 0.5 + 3.15));
+        cg.add(lamp);
+      });
+      cg.add(dome, visor);
+
+      // Twin Glowing 3D Jet Engines + Live Animated Afterburner Flames on BOTH Front & Back Cars!
+      [-1.72, 1.72].forEach((jx) => {
+        const pod = new THREE.Group();
+        pod.position.set(jx, 1.02, isFrontCab ? -2.8 : -3.4);
+        const bodyGeo = new THREE.CylinderGeometry(0.36, 0.44, 2.6, 16);
+        bodyGeo.rotateX(Math.PI / 2);
+        const body = new THREE.Mesh(bodyGeo, darkBogieMat);
+        const fg = new THREE.Group();
+        fg.position.set(0, 0, -1.4);
+        const fOutGeo = new THREE.ConeGeometry(0.32, 3.0, 14);
+        fOutGeo.rotateX(-Math.PI / 2);
+        fOutGeo.translate(0, 0, -1.5);
+        const fInGeo = new THREE.ConeGeometry(0.18, 1.9, 12);
+        fInGeo.rotateX(-Math.PI / 2);
+        fInGeo.translate(0, 0, -0.95);
+        fg.add(new THREE.Mesh(fOutGeo, flameOuterMat), new THREE.Mesh(fInGeo, flameInnerMat));
+        jetFlames.push(fg);
+        pod.add(body, fg);
+        cg.add(pod);
       });
 
-      if (isFrontCab || isRearCab) {
-        const signDir = isFrontCab ? 1 : -1;
-        // Iconic KTX-Sancheon Aerodynamic Streamlined Duckbill Nose Cone + Blue Mask!
-        const noseMain = new THREE.Mesh(new THREE.ConeGeometry(1.72, 6.2, 12), ktxWhite);
-        noseMain.rotation.x = signDir * (Math.PI / 2);
-        noseMain.scale.set(0.88, 1.0, 0.72);
-        noseMain.position.set(0, 1.62, signDir * (len * 0.5 + 2.75));
-        const noseBlueMask = new THREE.Mesh(new THREE.ConeGeometry(1.52, 4.6, 12), ktxBlue);
-        noseBlueMask.rotation.x = signDir * (Math.PI / 2);
-        noseBlueMask.scale.set(0.92, 1.0, 0.45);
-        noseBlueMask.position.set(0, 1.28, signDir * (len * 0.5 + 3.05));
-        const cockpitGlass = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.78, 2.4), darkVisorMat);
-        cockpitGlass.position.set(0, 2.52, signDir * (len * 0.5 + 0.55));
-        cockpitGlass.rotation.x = signDir * 0.28;
-        const lampMat = isFrontCab ? leadLampMat : tailLampMat;
-        [-0.85, 0.85].forEach((lx) => {
-          const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.2, 0.35), lampMat);
-          lamp.position.set(lx, 1.38, signDir * (len * 0.5 + 3.65));
-          cg.add(lamp);
-        });
-        cg.add(noseMain, noseBlueMask, cockpitGlass);
-      }
-      if (c === 1 || c === 6) {
-        const panto = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.65, 0.18), this._railAssets.steelMat);
-        panto.position.set(0, 4.35, 0);
-        cg.add(panto);
-      }
       this.railGroup.add(cg);
       cars.push(cg);
     }
 
     this.group.add(this.railGroup);
+    const startZ = this.getRailZ(-22);
     this.autoTrain = {
-      x: -22, // Starts gliding straight into KTX Central Sky Station #1 (x = 0, z = 148)!
-      z: 148,
+      x: -22,
+      z: startZ,
       y: 14.5,
-      speed: 28,
-      maxSpeed: 54, // ~195 km/h KTX high-speed express!
+      speed: 45,
+      maxSpeed: 132, // ~475 km/h Japan L0 Maglev autonomous high-speed express!
       stopTimer: 0,
       lastStopStationIdx: -999999,
       state: 'CRUISING',
-      currentStation: '🚄 KTX CENTRAL SKY STATION #1',
+      currentStation: '🚄 L0 MAGLEV CENTRAL #1',
       cars,
-      stations: [{ pos: new THREE.Vector3(0, 14.5, 148), col: '#38bdf8', short: 'KTX #1' }],
+      jetFlames,
+      stations: [{ pos: new THREE.Vector3(0, 14.5, 148), col: '#38bdf8', short: 'L0 #1' }],
       doorLightMat,
       curvePoints: [],
-      leadPos: new THREE.Vector3(-22, 16.6, 148),
-      leadYaw: Math.PI / 2,
+      leadPos: new THREE.Vector3(-22, 16.2, startZ),
+      leadYaw: this.getRailYaw(-22),
       isEndless: true,
     };
     this._updateEndlessRailChunks(0);
@@ -2909,55 +3028,79 @@ export class VillageMap {
     const tr = this.autoTrain;
     if (!tr || !tr.cars || tr.cars.length === 0) return;
 
-    // Stream endless bridges, tunnels & stations ahead of BOTH the train AND the player forever!
     this._updateEndlessRailChunks(tr.x, playerPos ? playerPos.x : tr.x);
 
-    const nearestIdx = Math.round(tr.x / 360);
-    const nearestStationX = nearestIdx * 360;
+    const nearestIdx = Math.round(tr.x / 1440);
+    const nearestStationX = nearestIdx * 1440;
     const distToStation = nearestStationX - tr.x;
 
     if (tr.stopTimer > 0) {
       tr.stopTimer = Math.max(0, tr.stopTimer - dt);
       tr.speed = THREE.MathUtils.lerp(tr.speed, 0, Math.min(1, dt * 8));
       tr.state = 'STATION STOP';
-    } else if (Math.abs(distToStation) < 4.5 && tr.lastStopStationIdx !== nearestIdx) {
-      // Smooth automatic stop at every endless station (#1, #2, #3, #4 ... forever!)
-      tr.stopTimer = 3.2;
+    } else if (Math.abs(distToStation) < 6.5 && tr.lastStopStationIdx !== nearestIdx) {
+      tr.stopTimer = 2.8;
       tr.lastStopStationIdx = nearestIdx;
-      tr.currentStation = nearestIdx === 0 ? '🚄 KTX CENTRAL SKY STATION #1' : `🚄 KTX SKY STATION #${nearestIdx + 1}`;
+      tr.currentStation = nearestIdx === 0 ? '🚄 L0 MAGLEV CENTRAL #1' : `🚄 L0 MAGLEV STATION #${nearestIdx + 1}`;
       tr.state = 'STATION STOP';
     } else {
-      const approaching = distToStation > 0 && distToStation < 68 && tr.lastStopStationIdx !== nearestIdx;
-      const targetSpeed = approaching ? 12 : tr.maxSpeed;
-      tr.speed = THREE.MathUtils.lerp(tr.speed, targetSpeed, Math.min(1, dt * 1.9));
+      const approaching = distToStation > 0 && distToStation < 110 && tr.lastStopStationIdx !== nearestIdx;
+      const targetSpeed = approaching ? 18 : tr.maxSpeed;
+      tr.speed = THREE.MathUtils.lerp(tr.speed, targetSpeed, Math.min(1, dt * 2.2));
       tr.state = 'CRUISING';
-      tr.currentStation = nearestIdx === 0 ? '🚄 KTX CENTRAL SKY STATION #1' : `🚄 KTX SKY STATION #${nearestIdx + 1}`;
+      tr.currentStation = nearestIdx === 0 ? '🚄 L0 MAGLEV CENTRAL #1' : `🚄 L0 MAGLEV STATION #${nearestIdx + 1}`;
     }
 
-    tr.x += tr.speed * dt;
+    // Advance smoothly along the curving Maglev track using true arc-length dx = speed * dt / sqrt(1 + slope^2)!
+    const slopeNow = this.getRailSlope(tr.x);
+    tr.x += (tr.speed * dt) / Math.hypot(1, slopeNow);
+    tr.z = this.getRailZ(tr.x);
+
     if (tr.doorLightMat) {
       tr.doorLightMat.color.set(tr.state === 'STATION STOP' ? '#22c55e' : '#38bdf8');
     }
 
-    // Update live minimap track line & nearby endless stations!
-    tr.curvePoints = [
-      new THREE.Vector3(tr.x - 420, tr.y, tr.z),
-      new THREE.Vector3(tr.x + 420, tr.y, tr.z),
-    ];
-    tr.stations = [-1, 0, 1].map((off) => ({
-      pos: new THREE.Vector3((nearestIdx + off) * 360, tr.y, tr.z),
-      col: off === 0 ? '#facc15' : '#38bdf8',
-      short: `ST #${nearestIdx + off + 1}`,
-    }));
+    // Flicker glowing jet engine flames proportional to speed!
+    if (tr.jetFlames && tr.jetFlames.length > 0) {
+      const fScale = 0.25 + (tr.speed / Math.max(1, tr.maxSpeed)) * 1.25 * (0.88 + Math.sin(elapsed * 32) * 0.14);
+      for (const fg of tr.jetFlames) {
+        fg.visible = tr.speed > 2;
+        fg.scale.set(0.9, 0.9, fScale);
+      }
+    }
 
-    // Position all 6 bullet train cars along the endless elevated sky-rail (facing East +X -> yaw = +PI/2)!
+    // Live curved minimap rail polyline (32 curved samples around the player/train!)
+    const refX = playerPos ? playerPos.x : tr.x;
+    tr.curvePoints = [];
+    for (let k = -16; k <= 16; k++) {
+      const sx = refX + k * 40;
+      tr.curvePoints.push(new THREE.Vector3(sx, tr.y, this.getRailZ(sx)));
+    }
+    tr.stations = [-1, 0, 1].map((off) => {
+      const sx = (nearestIdx + off) * 1440;
+      return {
+        pos: new THREE.Vector3(sx, tr.y, this.getRailZ(sx)),
+        col: off === 0 ? '#facc15' : '#38bdf8',
+        short: `L0 #${nearestIdx + off + 1}`,
+      };
+    });
+
+    // Position ONLY the Front Car (i=0) and Back/Last Car (i=1) cleanly along the curving track!
+    let curX = tr.x;
     for (let i = 0; i < tr.cars.length; i++) {
-      const cx = tr.x - i * 12.6;
-      tr.cars[i].position.set(cx, tr.y + 0.16, tr.z);
-      tr.cars[i].rotation.y = Math.PI / 2;
+      if (i > 0) {
+        const prevSlope = this.getRailSlope(curX);
+        curX -= 10.4 / Math.hypot(1, prevSlope);
+      }
+      const cz = this.getRailZ(curX);
+      const yaw = this.getRailYaw(curX);
+      const curv = this.getRailCurvature(curX);
+      const bankRoll = THREE.MathUtils.clamp(curv * tr.speed * tr.speed * 0.012, -0.14, 0.14);
+      tr.cars[i].position.set(curX, tr.y + 0.12, cz);
+      tr.cars[i].rotation.set(0, yaw, bankRoll);
       if (i === 0) {
-        tr.leadPos.set(cx, tr.y + 2.1, tr.z);
-        tr.leadYaw = Math.PI / 2;
+        tr.leadPos.set(curX, tr.y + 1.65, cz);
+        tr.leadYaw = yaw;
       }
     }
   }
@@ -2967,8 +3110,9 @@ export class VillageMap {
     for (const car of this.autoTrain.cars) {
       if (Math.hypot(pos.x - car.position.x, pos.z - car.position.z) < 18) return true;
     }
-    const nearestStationX = Math.round(pos.x / 360) * 360;
-    if (Math.hypot(pos.x - nearestStationX, pos.z - 158) < 28) return true;
+    const nearestStationX = Math.round(pos.x / 1440) * 1440;
+    const nearestStationZ = this.getRailZ(nearestStationX);
+    if (Math.hypot(pos.x - nearestStationX, pos.z - (nearestStationZ + 10)) < 32) return true;
     return false;
   }
 }

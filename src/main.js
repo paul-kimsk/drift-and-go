@@ -109,7 +109,10 @@ const carOrder = [
   'militarycube',
   'railcube',
   'onewheelcube',
+  'rectmonster',
   'railcar',
+  'passengercar',
+  'yamaha',
   'limousine',
   'policecar',
   'policebike',
@@ -2347,6 +2350,10 @@ function toggleYachtMode() {
     showToast('🚌 Blue Bus Mini-Game! Only the Blue Monster Bus is allowed here! (Press [2] for Water Mode!)');
     return;
   }
+  if (carModel && carModel.carType === 'railcar') {
+    showToast('🚄 L0 자기부상열차는 전용 커브 레일 위에서만 초고속 주행합니다! (이탈 방지)');
+    return;
+  }
   if (isBlockedInsideHouse()) {
     showToast('🏠 집 안 실내에서는 차량을 꺼낼 수 없습니다! 앞마당으로 나와서 타세요!');
     return;
@@ -3917,6 +3924,10 @@ function toggleFighterJetMode() {
     showToast('🚌 Blue Bus Mini-Game! Only the Blue Monster Bus is allowed here! Drive into the Exit Portal to leave!');
     return;
   }
+  if (carModel && carModel.carType === 'railcar') {
+    showToast('🚄 L0 자기부상열차는 전용 커브 레일 위에서만 초고속 주행합니다! (이탈 방지)');
+    return;
+  }
   if (isBlockedInsideHouse()) {
     showToast('🏠 집 안 실내에서는 전투기로 변신할 수 없습니다! 마당으로 나와 주세요!');
     return;
@@ -4112,8 +4123,10 @@ function toggleSansWalkMode() {
     physics.isDrifting = false;
     sansChar.spawnBesideCar(physics.pos, physics.yaw);
     if (carModel.carType === 'railcar') {
-      // Step out on the south (+Z) station platform side of the KTX instead of off the north viaduct edge!
-      sansChar.pos.set(physics.pos.x, 14.55, physics.pos.z + 3.2);
+      // Step out cleanly onto the platform side beside the curving L0 Maglev track!
+      const sideX = Math.cos(physics.yaw);
+      const sideZ = -Math.sin(physics.yaw);
+      sansChar.pos.set(physics.pos.x - sideX * 3.4, 14.55, physics.pos.z - sideZ * 3.4);
       sansChar.root.position.copy(sansChar.pos);
     }
 
@@ -4189,20 +4202,24 @@ function selectCar(carId, keepCustomColor = false) {
     autoTrainMode = false;
     if (btnAutoTrain) btnAutoTrain.textContent = '🚆 자동기차 [L]';
     physics.engineOff = false;
+    const spawnRailZ = typeof villageMap.getRailZ === 'function' ? villageMap.getRailZ(24) : 148.0;
+    const spawnRailYaw = typeof villageMap.getRailYaw === 'function' ? villageMap.getRailYaw(24) : Math.PI / 2;
     if (typeof villageMap._updateEndlessRailChunks === 'function') {
       villageMap._updateEndlessRailChunks(24, 24);
     }
-    physics.pos.set(24, 14.66, 148.0);
-    physics.yaw = Math.PI / 2;
+    physics.pos.set(24, 14.66, spawnRailZ);
+    physics.yaw = spawnRailYaw;
     physics.vel.set(0, 0, 0);
     physics.forwardSpeed = 0;
     physics.lateralSpeed = 0;
     physics.vy = 0;
     physics.airborne = false;
+    physics.flying = false;
+    physics.jetMode = false;
     physics._syncTransform();
     camSnapNextFrame = true;
     if (gameStarted) {
-      showToast('🚄 초대형 마을 전용 KTX 고속열차! 철로 위에서 직선으로만 고속 주행합니다 (W/↑ 전진 · S/↓ 후진 · SHIFT 니트로)!');
+      showToast('🚄⚡ 일본 L0 자기부상열차 (603km/h)! 2량 제트 부스터 · 커브 레일 & 무한 대강 철교 질주! (W/↑ 전진 · SHIFT 부스트)');
     }
   }
   updateCarUI();
@@ -4212,6 +4229,10 @@ function selectCar(carId, keepCustomColor = false) {
 function cycleCarModel() {
   if (activeWorld === 'busminigame') {
     showToast('🚌 Blue Bus Mini-Game! Only the Blue Monster Bus is allowed here! Drive into the Exit Portal to leave!');
+    return;
+  }
+  if (carModel && carModel.carType === 'railcar') {
+    showToast('🚄 L0 자기부상열차는 전용 커브 레일 위에서만 초고속 주행합니다! (이탈 방지)');
     return;
   }
   if (isBlockedInsideHouse()) {
@@ -5068,7 +5089,23 @@ function drawMinimap() {
           mmCtx.stroke();
         }
       }
-      // Draw REAL Point-to-Point Cross-Village Railway Line, 4 Walkable Train Stations & Live Moving 6-Car Bullet Train on Minimap!
+      // Draw NEVER-ENDING Very Long Sparkling Village River on Minimap!
+      if (typeof villageMap.getRiverCenterZ === 'function') {
+        const refPos = isWalking ? sansChar.pos : physics.pos;
+        const rHalf = typeof villageMap.getRiverHalfWidth === 'function' ? villageMap.getRiverHalfWidth() : 86;
+        mmCtx.strokeStyle = 'rgba(14, 165, 233, 0.52)';
+        mmCtx.lineWidth = Math.max(8, (rHalf * 2 / (VILLAGE_HALF_SIZE * 2)) * h);
+        mmCtx.beginPath();
+        for (let k = -16; k <= 16; k++) {
+          const rx = refPos.x + k * 40;
+          const px = mapX(rx);
+          const pz = mapZ(villageMap.getRiverCenterZ(rx));
+          if (k === -16) mmCtx.moveTo(px, pz);
+          else mmCtx.lineTo(px, pz);
+        }
+        mmCtx.stroke();
+      }
+      // Draw REAL Curving Endless L0 Maglev Railway Line, Stations & Live 2-Car Maglev Train on Minimap!
       if (villageMap.autoTrain) {
         const tr = villageMap.autoTrain;
         if (tr.curvePoints && tr.curvePoints.length > 1) {
@@ -5885,12 +5922,12 @@ function updateCamera(dt, elapsed) {
       targetLook.y = physics.pos.y + 0.42;
       targetFov = 84;
     } else if (isKtxTrain) {
-      // 🚄 KTX Engineer Front Cab View cleanly ahead of the aerodynamic bullet nose!
-      targetPos.copy(physics.pos).addScaledVector(fwd, 5.8);
-      targetPos.y = physics.pos.y + 2.65;
-      targetLook.copy(physics.pos).addScaledVector(fwd, 48);
-      targetLook.y = physics.pos.y + 1.8;
-      targetFov = 74;
+      // 🚄 Japan L0 Maglev Engineer Front Cab View cleanly ahead of the smooth low-slung rounded nose!
+      targetPos.copy(physics.pos).addScaledVector(fwd, 5.2);
+      targetPos.y = physics.pos.y + 1.88;
+      targetLook.copy(physics.pos).addScaledVector(fwd, 54);
+      targetLook.y = physics.pos.y + 1.45;
+      targetFov = 76;
     } else {
       targetPos.copy(physics.pos).addScaledVector(fwd, isMegaTitan ? 3.8 : 0.75);
       targetPos.y = physics.pos.y + (isMegaTitan ? 14.5 : 1.48);

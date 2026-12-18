@@ -249,18 +249,56 @@ export const CAR_SPECS = {
     gears: 6,
     gearMaxSpeeds: [0, 18, 36, 54, 72, 88, 105],
   },
+  rectmonster: {
+    id: 'rectmonster',
+    nameKr: '🟦⬜ 4륜 블루·화이트 렉탱글 몬스터',
+    nameEn: 'BLUE & WHITE 4x4 RECTANGLE MONSTER TRUCK',
+    defaultColor: '#2563eb',
+    canFly: false,
+    isArmored: true,
+    topSpeedNormal: 78,
+    topSpeedBoost: 112,
+    accelPower: 62,
+    gears: 6,
+    gearMaxSpeeds: [0, 18, 38, 58, 78, 96, 112],
+  },
   railcar: {
     id: 'railcar',
-    nameKr: '🚄 마을 전용 KTX 고속열차',
-    nameEn: 'HUGE VILLAGE KTX HIGH-SPEED BULLET TRAIN',
+    nameKr: '🚄⚡ 일본 L0 리니어 자기부상열차 (603km/h)',
+    nameEn: 'JAPAN L0 SERIES SCMAGLEV • 603 KM/H JET TRAIN',
     defaultColor: '#f8fafc',
     canFly: false,
     isArmored: true,
-    topSpeedNormal: 84,
-    topSpeedBoost: 125,
-    accelPower: 64,
+    topSpeedNormal: 145,
+    topSpeedBoost: 175,
+    accelPower: 112,
     gears: 6,
-    gearMaxSpeeds: [0, 22, 42, 64, 84, 104, 125],
+    gearMaxSpeeds: [0, 32, 62, 92, 122, 148, 175],
+  },
+  passengercar: {
+    id: 'passengercar',
+    nameKr: '🚗 일반 승용차',
+    nameEn: 'NORMAL PASSENGER CAR • EVERYDAY 4-DOOR SEDAN',
+    defaultColor: '#cbd5e1',
+    canFly: false,
+    topSpeedNormal: 58,
+    topSpeedBoost: 76,
+    accelPower: 34,
+    gears: 6,
+    gearMaxSpeeds: [0, 14, 28, 42, 54, 66, 76],
+  },
+  yamaha: {
+    id: 'yamaha',
+    nameKr: '🏍️💙 야마하 YZF-R1M 슈퍼바이크',
+    nameEn: 'YAMAHA YZF-R1M • RACING BLUE SUPERBIKE',
+    defaultColor: '#0047ab',
+    canFly: false,
+    isBike: true,
+    topSpeedNormal: 112,
+    topSpeedBoost: 145,
+    accelPower: 82,
+    gears: 6,
+    gearMaxSpeeds: [0, 26, 52, 78, 102, 124, 145],
   },
   policecar: {
     id: 'policecar',
@@ -855,6 +893,7 @@ export class SportsCarModel {
       this.carType === 'customcube' ||
       this.carType === 'militarycube' ||
       this.carType === 'onewheelcube' ||
+      this.carType === 'rectmonster' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -1985,8 +2024,14 @@ export class SportsCarModel {
       this._buildRailCubeBody();
     } else if (this.carType === 'onewheelcube') {
       this._buildOneWheelCubeBody();
+    } else if (this.carType === 'rectmonster') {
+      this._buildRectMonsterBody();
     } else if (this.carType === 'railcar') {
       this._buildRailCarBody();
+    } else if (this.carType === 'passengercar') {
+      this._buildPassengerCarBody();
+    } else if (this.carType === 'yamaha') {
+      this._buildYamahaSuperbikeBody();
     } else if (this.carType === 'policecar') {
       this._buildPoliceCarBody();
     } else if (this.carType === 'policebike') {
@@ -4939,6 +4984,88 @@ export class SportsCarModel {
     this.cubeJetGroup = cubeJetGroup;
   }
 
+  // ==================== 🟦⬜ 4-WHEEL BLUE & WHITE RECTANGLE MONSTER TRUCK (REAR & BACK LIGHTS ONLY) ====================
+  _buildRectMonsterBody() {
+    const blueMat = new THREE.MeshPhysicalMaterial({
+      color: '#1d4ed8',
+      metalness: 0.42,
+      roughness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+    });
+    const whiteMat = new THREE.MeshPhysicalMaterial({
+      color: '#f8fafc',
+      metalness: 0.16,
+      roughness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+    });
+    const skyAccentMat = new THREE.MeshPhysicalMaterial({
+      color: '#38bdf8',
+      metalness: 0.35,
+      roughness: 0.22,
+      clearcoat: 0.9,
+    });
+    const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.82, roughness: 0.32 });
+    const coilMat = new THREE.MeshStandardMaterial({ color: '#2563eb', metalness: 0.65, roughness: 0.25 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.95, roughness: 0.12 });
+
+    const g = new THREE.Group();
+
+    // Heavy-duty Monster Truck Steel Ladder Chassis & Solid Front/Rear Axles (2 front + 2 rear monster wheels!)
+    const chassisRailL = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.28, 4.9), frameMat);
+    chassisRailL.position.set(-0.78, 1.56, 0);
+    const chassisRailR = chassisRailL.clone();
+    chassisRailR.position.x = 0.78;
+    const skidPlate = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 4.6), frameMat);
+    skidPlate.position.set(0, 1.44, 0);
+    g.add(chassisRailL, chassisRailR, skidPlate);
+
+    // Solid Axles + 4 Monster Coil-Over Shocks connecting the Rectangle Body to the 2 Front & 2 Rear Monster Wheels!
+    [1.92, -1.92].forEach((az) => {
+      const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.4, 14), frameMat);
+      axle.rotation.z = Math.PI / 2;
+      axle.position.set(0, 1.18, az);
+      const diff = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), frameMat);
+      diff.position.set(0, 1.18, az);
+      g.add(axle, diff);
+
+      [-1.12, 1.12].forEach((sx) => {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.95, 10), chromeMat);
+        rod.position.set(sx, 1.55, az);
+        const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.56, 12), coilMat);
+        coil.position.set(sx, 1.66, az);
+        g.add(rod, coil);
+      });
+    });
+
+    // Crisp Two-Tone Blue & White RECTANGLE Monolith Body (2.68m W × 1.54m H × 5.40m L) — ZERO front lights!
+    const lowerWhiteRect = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.72, 5.4), whiteMat);
+    lowerWhiteRect.position.set(0, 2.08, 0);
+    lowerWhiteRect.castShadow = true;
+
+    const midStripe = new THREE.Mesh(new THREE.BoxGeometry(2.71, 0.12, 5.42), skyAccentMat);
+    midStripe.position.set(0, 2.48, 0);
+
+    const upperBlueRect = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.72, 5.4), blueMat);
+    upperBlueRect.position.set(0, 2.9, 0);
+    upperBlueRect.castShadow = true;
+
+    // Clean Top White Racing Twin Stripes along the Blue Rectangle Roof
+    [-0.46, 0.46].forEach((rx) => {
+      const topStripe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.03, 5.36), whiteMat);
+      topStripe.position.set(rx, 3.27, 0);
+      g.add(topStripe);
+    });
+
+    // Crisp Clean Rear Bumper Trim Bar (Strictly on the Rear Face at z = -2.72)
+    const rearHousing = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.42, 0.08), frameMat);
+    rearHousing.position.set(0, 2.38, -2.7);
+    g.add(lowerWhiteRect, midStripe, upperBlueRect, rearHousing);
+
+    this.bodyGroup.add(g);
+  }
+
   toggleCubeJetMode() {
     this.cubeJetMode = !this.cubeJetMode;
     return this.cubeJetMode;
@@ -4948,225 +5075,482 @@ export class SportsCarModel {
     this.cubeJumpAnimTimer = 0.55;
   }
 
-  // ==================== 🚄 HUGE VILLAGE EXCLUSIVE KTX HIGH-SPEED BULLET TRAIN ====================
+  // ==================== 🚄⚡ JAPAN L0 SERIES SCMAGLEV JET TRAIN (603 KM/H, LOW STANCE, SMOOTH ROUNDED ENDS, FRONT + BACK CAR ONLY!) ====================
   _buildRailCarBody() {
-    const ktxWhiteMat = new THREE.MeshPhysicalMaterial({
+    const l0WhiteMat = new THREE.MeshPhysicalMaterial({
       color: '#f8fafc',
-      metalness: 0.22,
-      roughness: 0.16,
+      metalness: 0.24,
+      roughness: 0.12,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
+      clearcoatRoughness: 0.06,
     });
-    const ktxBlueMat = new THREE.MeshPhysicalMaterial({
-      color: '#1d4ed8',
+    const l0BlueMat = new THREE.MeshPhysicalMaterial({
+      color: '#0047ab',
+      metalness: 0.48,
+      roughness: 0.18,
+      clearcoat: 0.95,
+    });
+    const l0CyanGlowMat = new THREE.MeshStandardMaterial({
+      color: '#38bdf8',
+      emissive: '#0284c7',
+      emissiveIntensity: 1.45,
+      roughness: 0.18,
       metalness: 0.45,
-      roughness: 0.2,
-      clearcoat: 0.9,
     });
-    const ktxSkyMat = new THREE.MeshStandardMaterial({ color: '#0ea5e9', metalness: 0.4, roughness: 0.25 });
-    const silverMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.8, roughness: 0.22 });
-    const darkSteelMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.75, roughness: 0.35 });
-    const glassMat = new THREE.MeshPhysicalMaterial({ color: '#090d16', metalness: 0.92, roughness: 0.06, clearcoat: 1.0 });
+    const silverMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.85, roughness: 0.18 });
+    const darkSteelMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.78, roughness: 0.3 });
+    const glassMat = new THREE.MeshPhysicalMaterial({ color: '#060a12', metalness: 0.94, roughness: 0.05, clearcoat: 1.0 });
     const cabinGlowWinMat = new THREE.MeshStandardMaterial({
       color: '#0f172a',
       emissive: '#38bdf8',
-      emissiveIntensity: 0.55,
+      emissiveIntensity: 0.65,
       roughness: 0.12,
-      metalness: 0.75,
+      metalness: 0.78,
     });
-    const hlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 6.0 });
-    const tlMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1122', emissiveIntensity: 4.5 });
+    const hlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 6.5 });
+    const tlMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1122', emissiveIntensity: 5.0 });
+    const jetHousingMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.88, roughness: 0.22 });
+    const jetCoreMat = new THREE.MeshStandardMaterial({
+      color: '#e0f2fe',
+      emissive: '#38bdf8',
+      emissiveIntensity: 4.5,
+      roughness: 0.15,
+    });
+    const flameOuterMat = new THREE.MeshBasicMaterial({
+      color: '#38bdf8',
+      transparent: true,
+      opacity: 0.85,
+    });
+    const flameInnerMat = new THREE.MeshBasicMaterial({
+      color: '#fef08a',
+      transparent: true,
+      opacity: 0.95,
+    });
 
-    // Bold KTX Side Branding Texture ("KTX · KORAIL EXPRESS")
-    const ktxCanvas = document.createElement('canvas');
-    ktxCanvas.width = 512;
-    ktxCanvas.height = 128;
-    const kctx = ktxCanvas.getContext('2d');
-    kctx.fillStyle = '#f8fafc';
-    kctx.fillRect(0, 0, 512, 128);
-    kctx.fillStyle = '#1d4ed8';
-    kctx.fillRect(0, 86, 512, 42);
-    kctx.fillStyle = '#0ea5e9';
-    kctx.fillRect(0, 74, 512, 12);
-    kctx.fillStyle = '#1d4ed8';
-    kctx.font = 'italic 900 68px sans-serif';
-    kctx.textAlign = 'center';
-    kctx.textBaseline = 'middle';
-    kctx.fillText('KTX', 256, 44);
-    const ktxLogoMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(ktxCanvas) });
+    // Authentic Japan JR Central L0 Series SCMaglev Side Branding Texture ("JR L0 · SCMAGLEV 603 km/h")
+    const l0Canvas = document.createElement('canvas');
+    l0Canvas.width = 512;
+    l0Canvas.height = 128;
+    const lctx = l0Canvas.getContext('2d');
+    lctx.fillStyle = '#f8fafc';
+    lctx.fillRect(0, 0, 512, 128);
+    lctx.fillStyle = '#0047ab';
+    lctx.fillRect(0, 78, 512, 34);
+    lctx.fillStyle = '#38bdf8';
+    lctx.fillRect(0, 112, 512, 16);
+    lctx.fillStyle = '#0047ab';
+    lctx.font = 'italic 900 54px sans-serif';
+    lctx.textAlign = 'center';
+    lctx.textBaseline = 'middle';
+    lctx.fillText('JR L0 MAGLEV', 256, 40);
+    lctx.fillStyle = '#ffffff';
+    lctx.font = '800 22px sans-serif';
+    lctx.fillText('JAPAN 603 KM/H JET', 256, 95);
+    const l0LogoMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(l0Canvas) });
+
+    // Helper: Smooth Rounded Ellipsoidal L0 Aerodynamic Nose/Tail Dome (ZERO pointy cones!)
+    const buildSmoothRoundedNose = (dirSign) => {
+      const ng = new THREE.Group();
+      // Single seamless smooth aerodynamic rounded L0 dome (no pointy cone, no separate round ball!)
+      const domeGeo = new THREE.SphereGeometry(1.36, 28, 18, 0, Math.PI * 2, 0, Math.PI * 0.5);
+      domeGeo.rotateX(dirSign > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const dome = new THREE.Mesh(domeGeo, l0WhiteMat);
+      dome.scale.set(1.01, 0.62, 3.45);
+      dome.position.set(0, 1.06, 0);
+
+      const blueWrapGeo = new THREE.SphereGeometry(1.375, 28, 14, 0, Math.PI * 2, Math.PI * 0.18, Math.PI * 0.32);
+      blueWrapGeo.rotateX(dirSign > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const blueWrap = new THREE.Mesh(blueWrapGeo, l0BlueMat);
+      blueWrap.scale.set(1.02, 0.34, 3.35);
+      blueWrap.position.set(0, 0.72, 0);
+
+      const chin = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.24, 3.4), darkSteelMat);
+      chin.position.set(0, 0.36, dirSign * 1.9);
+
+      const visorGeo = new THREE.SphereGeometry(1.16, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.48);
+      visorGeo.rotateX(dirSign > 0 ? Math.PI / 2 : -Math.PI / 2);
+      const visor = new THREE.Mesh(visorGeo, glassMat);
+      visor.scale.set(0.96, 0.44, 1.85);
+      visor.position.set(0, 1.54, dirSign * 0.45);
+
+      const lampMat = dirSign > 0 ? hlMat : tlMat;
+      [-0.84, 0.84].forEach((lx) => {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.56), lampMat);
+        lamp.position.set(lx, 0.96, dirSign * 3.15);
+        lamp.rotation.y = dirSign * (lx < 0 ? -0.32 : 0.32);
+        ng.add(lamp);
+      });
+
+      ng.add(dome, blueWrap, chin, visor);
+      return ng;
+    };
+
+    // Helper: Supersonic Jet Booster Engine Pod with Animated Glowing Afterburner Flame!
+    this.railCarJetFlames = [];
+    const buildJetEnginePod = (scale = 1.0) => {
+      const pod = new THREE.Group();
+      const bodyGeo = new THREE.CylinderGeometry(0.34 * scale, 0.42 * scale, 2.55 * scale, 18);
+      bodyGeo.rotateX(Math.PI / 2);
+      const body = new THREE.Mesh(bodyGeo, jetHousingMat);
+      const intakeGeo = new THREE.TorusGeometry(0.35 * scale, 0.055 * scale, 10, 20);
+      const intake = new THREE.Mesh(intakeGeo, silverMat);
+      intake.position.z = 1.28 * scale;
+      const nozzleGeo = new THREE.CylinderGeometry(0.3 * scale, 0.4 * scale, 0.55 * scale, 18);
+      nozzleGeo.rotateX(Math.PI / 2);
+      const nozzle = new THREE.Mesh(nozzleGeo, darkSteelMat);
+      nozzle.position.z = -1.45 * scale;
+      const core = new THREE.Mesh(new THREE.CircleGeometry(0.27 * scale, 16), jetCoreMat);
+      core.rotation.y = Math.PI;
+      core.position.z = -1.73 * scale;
+      const pylon = new THREE.Mesh(new THREE.BoxGeometry(0.45 * scale, 0.22 * scale, 1.35 * scale), l0BlueMat);
+      pylon.position.set(0, 0, 0.1 * scale);
+
+      const flameGroup = new THREE.Group();
+      flameGroup.position.set(0, 0, -1.72 * scale);
+      const outerGeo = new THREE.ConeGeometry(0.3 * scale, 2.8 * scale, 16);
+      outerGeo.rotateX(-Math.PI / 2);
+      outerGeo.translate(0, 0, -1.4 * scale);
+      const outerCone = new THREE.Mesh(outerGeo, flameOuterMat);
+      const innerGeo = new THREE.ConeGeometry(0.17 * scale, 1.75 * scale, 14);
+      innerGeo.rotateX(-Math.PI / 2);
+      innerGeo.translate(0, 0, -0.88 * scale);
+      const innerCone = new THREE.Mesh(innerGeo, flameInnerMat);
+      flameGroup.add(outerCone, innerCone);
+      this.railCarJetFlames.push(flameGroup);
+
+      pod.add(body, intake, nozzle, core, pylon, flameGroup);
+      return pod;
+    };
 
     const g = new THREE.Group();
+    this.railCarFrontGroup = new THREE.Group();
+    this.railCarRearPivot = new THREE.Group();
+    this.railCarRearPivot.position.set(0, 0, -4.65);
 
-    // 1. LEAD KTX BULLET POWER CAR (Streamlined Pearl-White & Royal-Blue Shark Nose!)
-    const leadUnder = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.36, 9.2), darkSteelMat);
-    leadUnder.position.set(0, 0.68, 0.2);
+    // 1. FRONT CAR (Low-Slung Sleek L0 Series Lead Car — NO tall pantograph, hugs the rails!)
+    const leadUnder = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.26, 8.8), darkSteelMat);
+    leadUnder.position.set(0, 0.36, 0.1);
+    const leadMagGlowL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 8.6), l0CyanGlowMat);
+    leadMagGlowL.position.set(-1.38, 0.34, 0.1);
+    const leadMagGlowR = leadMagGlowL.clone();
+    leadMagGlowR.position.x = 1.38;
 
-    const leadSkirt = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.72, 8.8), ktxBlueMat);
-    leadSkirt.position.set(0, 1.18, 0.0);
+    const leadSkirt = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.44, 8.6), l0BlueMat);
+    leadSkirt.position.set(0, 0.72, 0.0);
+    const leadBody = new THREE.Mesh(new THREE.BoxGeometry(2.74, 1.02, 8.4), l0WhiteMat);
+    leadBody.position.set(0, 1.44, -0.1);
+    const leadRoofGeo = new THREE.CylinderGeometry(1.22, 1.36, 8.4, 20, 1, false, -Math.PI * 0.5, Math.PI);
+    leadRoofGeo.rotateZ(Math.PI / 2);
+    leadRoofGeo.rotateY(Math.PI / 2);
+    const leadRoof = new THREE.Mesh(leadRoofGeo, l0WhiteMat);
+    leadRoof.scale.set(1.0, 0.32, 1.0);
+    leadRoof.position.set(0, 1.92, -0.1);
 
-    const leadUpper = new THREE.Mesh(new THREE.BoxGeometry(2.72, 1.48, 8.4), ktxWhiteMat);
-    leadUpper.position.set(0, 2.26, -0.2);
+    const leadBlueStripe = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 8.5), l0CyanGlowMat);
+    leadBlueStripe.position.set(0, 1.02, -0.05);
 
-    const leadBlueStripe = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.16, 8.6), ktxSkyMat);
-    leadBlueStripe.position.set(0, 1.62, -0.05);
+    const frontNose = buildSmoothRoundedNose(1);
+    frontNose.position.set(0, 0, 4.1);
 
-    const leadRoof = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.34, 8.0), silverMat);
-    leadRoof.position.set(0, 3.12, -0.4);
-
-    // Iconic Multi-Section Pointed Aerodynamic KTX Bullet Nose Cone!
-    const noseMid = new THREE.Mesh(new THREE.BoxGeometry(2.54, 1.24, 2.4), ktxWhiteMat);
-    noseMid.position.set(0, 1.68, 4.95);
-    noseMid.rotation.x = 0.24;
-
-    const noseBlueLower = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.58, 2.7), ktxBlueMat);
-    noseBlueLower.position.set(0, 1.06, 5.15);
-    noseBlueLower.rotation.x = 0.08;
-
-    const noseTipGeo = new THREE.ConeGeometry(1.15, 3.2, 20);
-    noseTipGeo.rotateX(Math.PI / 2);
-    const noseTip = new THREE.Mesh(noseTipGeo, ktxWhiteMat);
-    noseTip.scale.set(1.06, 0.62, 1.0);
-    noseTip.position.set(0, 1.24, 6.85);
-
-    const noseChin = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.34, 1.9), ktxBlueMat);
-    noseChin.position.set(0, 0.84, 6.65);
-
-    // Swept Panoramic Black KTX Cockpit Visor Windshield
-    const cockpitGlass = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.78, 1.75), glassMat);
-    cockpitGlass.position.set(0, 2.48, 4.45);
-    cockpitGlass.rotation.x = 0.42;
-
-    // Slanted Glowing KTX LED Headlamps on Both Cheeks of the Bullet Nose!
-    [-0.86, 0.86].forEach((lx) => {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.42), hlMat);
-      hl.position.set(lx, 1.38, 5.95);
-      hl.rotation.y = lx < 0 ? -0.35 : 0.35;
-      hl.rotation.z = lx < 0 ? 0.18 : -0.18;
-      g.add(hl);
-    });
-
-    // Side KTX Branding Plaques + Sleek Continuous Black Passenger Window Band on Lead Car
-    [-1.375, 1.375].forEach((sx) => {
-      const sideSign = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.72), ktxLogoMat);
+    [-1.385, 1.385].forEach((sx) => {
+      const sideSign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.62), l0LogoMat);
       sideSign.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
-      sideSign.position.set(sx, 1.56, 2.2);
-      g.add(sideSign);
-
-      const winBand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.64, 6.4), cabinGlowWinMat);
-      winBand.position.set(sx, 2.38, -0.75);
-      g.add(winBand);
+      sideSign.position.set(sx, 1.06, 1.65);
+      const winBand = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 6.4), cabinGlowWinMat);
+      winBand.position.set(sx, 1.56, -0.75);
+      this.railCarFrontGroup.add(sideSign, winBand);
     });
 
-    // Folding Overhead KTX Pantograph contacting the Village Railway Catenary Wire!
-    const pBase = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 1.15), darkSteelMat);
-    pBase.position.set(0, 3.34, -2.5);
-    const pArm1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.45, 0.08), silverMat);
-    pArm1.position.set(0, 3.92, -2.85);
-    pArm1.rotation.x = -0.45;
-    const pArm2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.45, 0.08), silverMat);
-    pArm2.position.set(0, 4.92, -2.52);
-    pArm2.rotation.x = 0.45;
-    const pCollector = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.08, 0.16), ktxBlueMat);
-    pCollector.position.set(0, 5.46, -2.2);
-
-    // 2. ARTICULATED ACCORDION GANGWAY + 2ND KTX PASSENGER COACH TRAILING BEHIND!
-    const bellows = new THREE.Mesh(new THREE.BoxGeometry(2.32, 2.35, 0.95), darkSteelMat);
-    bellows.position.set(0, 1.98, -4.85);
-
-    const coachUnder = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.36, 9.4), darkSteelMat);
-    coachUnder.position.set(0, 0.68, -10.0);
-    const coachSkirt = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.72, 9.4), ktxBlueMat);
-    coachSkirt.position.set(0, 1.18, -10.0);
-    const coachUpper = new THREE.Mesh(new THREE.BoxGeometry(2.72, 1.48, 9.4), ktxWhiteMat);
-    coachUpper.position.set(0, 2.26, -10.0);
-    const coachStripe = new THREE.Mesh(new THREE.BoxGeometry(2.76, 0.16, 9.44), ktxSkyMat);
-    coachStripe.position.set(0, 1.62, -10.0);
-    const coachRoof = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.34, 9.0), silverMat);
-    coachRoof.position.set(0, 3.12, -10.0);
-
-    // Rear Streamlined KTX Tail Cone + Glowing Red LED Tail Lights!
-    const tailTipGeo = new THREE.ConeGeometry(1.12, 2.8, 20);
-    tailTipGeo.rotateX(-Math.PI / 2);
-    const tailTip = new THREE.Mesh(tailTipGeo, ktxWhiteMat);
-    tailTip.scale.set(1.06, 0.65, 1.0);
-    tailTip.position.set(0, 1.32, -16.0);
-    const tailGlass = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.74, 1.5), glassMat);
-    tailGlass.position.set(0, 2.42, -14.85);
-    tailGlass.rotation.x = -0.38;
-
-    [-0.86, 0.86].forEach((lx) => {
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.16, 0.36), tlMat);
-      tl.position.set(lx, 1.36, -15.3);
-      g.add(tl);
+    // Twin Sleek Side-Mounted Jet Booster Engines on the Front Car!
+    [-1.66, 1.66].forEach((jx) => {
+      const pod = buildJetEnginePod(0.88);
+      pod.position.set(jx, 1.05, -2.6);
+      this.railCarFrontGroup.add(pod);
     });
 
-    [-1.375, 1.375].forEach((sx) => {
-      const coachWin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.64, 8.2), cabinGlowWinMat);
-      coachWin.position.set(sx, 2.38, -10.0);
-      const coachSign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.68), ktxLogoMat);
-      coachSign.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
-      coachSign.position.set(sx, 1.56, -10.0);
-      g.add(coachWin, coachSign);
+    this.railCarFrontGroup.add(
+      leadUnder,
+      leadMagGlowL,
+      leadMagGlowR,
+      leadSkirt,
+      leadBody,
+      leadRoof,
+      leadBlueStripe,
+      frontNose
+    );
+
+    // 2. ARTICULATED LOW ACCORDION GANGWAY + BACK / LAST CAR ONLY (Strictly 2 Cars Total: Front + Back!)
+    const bellows = new THREE.Mesh(new THREE.BoxGeometry(2.38, 1.62, 0.95), darkSteelMat);
+    bellows.position.set(0, 1.14, -0.2);
+
+    const rearUnder = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.26, 8.6), darkSteelMat);
+    rearUnder.position.set(0, 0.36, -4.95);
+    const rearMagGlowL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 8.4), l0CyanGlowMat);
+    rearMagGlowL.position.set(-1.38, 0.34, -4.95);
+    const rearMagGlowR = rearMagGlowL.clone();
+    rearMagGlowR.position.x = 1.38;
+
+    const rearSkirt = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.44, 8.6), l0BlueMat);
+    rearSkirt.position.set(0, 0.72, -4.95);
+    const rearBody = new THREE.Mesh(new THREE.BoxGeometry(2.74, 1.02, 8.6), l0WhiteMat);
+    rearBody.position.set(0, 1.44, -4.95);
+    const rearRoof = new THREE.Mesh(leadRoofGeo, l0WhiteMat);
+    rearRoof.scale.set(1.0, 0.32, 1.02);
+    rearRoof.position.set(0, 1.92, -4.95);
+    const rearStripe = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.14, 8.64), l0CyanGlowMat);
+    rearStripe.position.set(0, 1.02, -4.95);
+
+    const rearTailNose = buildSmoothRoundedNose(-1);
+    rearTailNose.position.set(0, 0, -9.2);
+
+    [-1.385, 1.385].forEach((sx) => {
+      const rearWin = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 7.2), cabinGlowWinMat);
+      rearWin.position.set(sx, 1.56, -4.95);
+      const rearSign = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.62), l0LogoMat);
+      rearSign.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+      rearSign.position.set(sx, 1.06, -4.95);
+      this.railCarRearPivot.add(rearWin, rearSign);
     });
 
-    // 8 Flanged Steel KTX Railway Wheels aligned at EXACTLY x = ±1.12m (matching Village twin steel rails!)
+    // Twin Giant Rear Turbojet Thruster Engines on the Back/Last Car for 603+ km/h Maglev Blast!
+    [-1.68, 1.68].forEach((jx) => {
+      const pod = buildJetEnginePod(1.08);
+      pod.position.set(jx, 1.08, -8.35);
+      this.railCarRearPivot.add(pod);
+    });
+
     const steelWheelMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.92, roughness: 0.18 });
-    const flangeMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.9, roughness: 0.22 });
-    const wheelGeo = new THREE.CylinderGeometry(0.46, 0.46, 0.22, 22);
+    const wheelGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.18, 18);
     wheelGeo.rotateZ(Math.PI / 2);
-    const flangeGeo = new THREE.CylinderGeometry(0.54, 0.54, 0.05, 22);
-    flangeGeo.rotateZ(Math.PI / 2);
-    const axleGeo = new THREE.CylinderGeometry(0.08, 0.08, 2.36, 12);
-    axleGeo.rotateZ(Math.PI / 2);
 
     this.railCarWheels = [];
-    [3.1, -3.1, -6.9, -13.1].forEach((wz) => {
-      const bogie = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.34, 1.35), darkSteelMat);
-      bogie.position.set(0, 0.52, wz);
-      const axle = new THREE.Mesh(axleGeo, darkSteelMat);
-      axle.position.set(0, 0.46, wz);
-      g.add(bogie, axle);
-
+    const addBogie = (parent, wz, worldZ) => {
+      const bogie = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.24, 1.25), darkSteelMat);
+      bogie.position.set(0, 0.28, wz);
+      parent.add(bogie);
       [-1.12, 1.12].forEach((wx) => {
         const pivot = new THREE.Group();
-        pivot.position.set(wx, 0.46, wz);
+        pivot.position.set(wx, 0.26, wz);
         const spin = new THREE.Group();
         const wMesh = new THREE.Mesh(wheelGeo, steelWheelMat);
-        const fMesh = new THREE.Mesh(flangeGeo, flangeMat);
-        fMesh.position.x = wx < 0 ? 0.11 : -0.11;
-        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.08, 0.72), darkSteelMat);
-        spin.add(wMesh, fMesh, spoke);
+        spin.add(wMesh);
         pivot.add(spin);
-        g.add(pivot);
-        this.railCarWheels.push({ pivot, spinGroup: spin, front: false, localPos: new THREE.Vector3(wx, 0.46, wz) });
+        parent.add(pivot);
+        this.railCarWheels.push({ pivot, spinGroup: spin, front: false, localPos: new THREE.Vector3(wx, 0.26, worldZ) });
       });
+    };
+    addBogie(this.railCarFrontGroup, 2.8, 2.8);
+    addBogie(this.railCarFrontGroup, -2.8, -2.8);
+    addBogie(this.railCarRearPivot, -2.2, -6.85);
+    addBogie(this.railCarRearPivot, -7.8, -12.45);
+
+    this.railCarRearPivot.add(
+      bellows,
+      rearUnder,
+      rearMagGlowL,
+      rearMagGlowR,
+      rearSkirt,
+      rearBody,
+      rearRoof,
+      rearStripe,
+      rearTailNose
+    );
+
+    g.add(this.railCarFrontGroup, this.railCarRearPivot);
+    this.bodyGroup.add(g);
+  }
+
+  // ==================== 🚗 NORMAL PASSENGER CAR (EVERYDAY 4-DOOR FAMILY SEDAN!) ====================
+  _buildPassengerCarBody() {
+    const paint = this.paintMat;
+    const trim = this.darkTrimMat;
+    const glass = this.glassMat;
+    const chrome = this.chromeMat;
+    const hlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fef9c3', emissiveIntensity: 3.4 });
+    const tlMat = new THREE.MeshStandardMaterial({ color: '#dc2626', emissive: '#ef4444', emissiveIntensity: 3.0 });
+
+    const lowerBody = this._registerDeformable(makeDeformableBox(1.88, 0.56, 4.46, 4, 2, 8, paint), 'center');
+    lowerBody.position.set(0, 0.64, 0.0);
+
+    const hood = this._registerDeformable(makeDeformableBox(1.82, 0.16, 1.38, 4, 2, 4, paint), 'front');
+    hood.position.set(0, 0.96, 1.44);
+    hood.rotation.x = 0.06;
+    const trunk = this._registerDeformable(makeDeformableBox(1.82, 0.16, 1.05, 4, 2, 3, paint), 'rear');
+    trunk.position.set(0, 0.98, -1.62);
+    trunk.rotation.x = -0.04;
+
+    const cabinRoof = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.1, 1.88), paint);
+    cabinRoof.position.set(0, 1.46, -0.14);
+    const cabinCore = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.54, 2.02), glass);
+    cabinCore.position.set(0, 1.18, -0.12);
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.58, 0.1), glass);
+    windshield.position.set(0, 1.18, 0.92);
+    windshield.rotation.x = -0.58;
+    const rearGlass = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.56, 0.1), glass);
+    rearGlass.position.set(0, 1.18, -1.16);
+    rearGlass.rotation.x = 0.56;
+
+    [-0.82, 0.82].forEach((sx) => {
+      const bPillar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.54, 0.12), trim);
+      bPillar.position.set(sx, 1.18, -0.1);
+      const aPillar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.58, 0.09), paint);
+      aPillar.position.set(sx, 1.18, 0.88);
+      aPillar.rotation.x = -0.58;
+      const cPillar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.56, 0.14), paint);
+      cPillar.position.set(sx, 1.18, -1.12);
+      cPillar.rotation.x = 0.55;
+      const hFront = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.2), chrome);
+      hFront.position.set(sx > 0 ? 0.95 : -0.95, 0.84, 0.25);
+      const hRear = hFront.clone();
+      hRear.position.z = -0.68;
+      this.bodyGroup.add(bPillar, aPillar, cPillar, hFront, hRear);
     });
 
-    g.add(
-      leadUnder,
-      leadSkirt,
-      leadUpper,
-      leadBlueStripe,
-      leadRoof,
-      noseMid,
-      noseBlueLower,
-      noseTip,
-      noseChin,
-      cockpitGlass,
-      pBase,
-      pArm1,
-      pArm2,
-      pCollector,
-      bellows,
-      coachUnder,
-      coachSkirt,
-      coachUpper,
-      coachStripe,
-      coachRoof,
-      tailTip,
-      tailGlass
+    const fBumper = new THREE.Group();
+    const fBar = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.34, 0.22), paint);
+    fBar.position.set(0, 0.44, 2.26);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.28, 0.12), trim);
+    grille.position.set(0, 0.62, 2.24);
+    const grilleBar = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.045, 0.14), chrome);
+    grilleBar.position.set(0, 0.64, 2.25);
+    const plateF = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.04), new THREE.MeshBasicMaterial({ color: '#f8fafc' }));
+    plateF.position.set(0, 0.42, 2.38);
+    [-0.68, 0.68].forEach((lx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.14), hlMat);
+      hl.position.set(lx, 0.72, 2.24);
+      fBumper.add(hl);
+    });
+    fBumper.add(fBar, grille, grilleBar, plateF);
+    this._registerDetachable('frontBumper', '프론트 범퍼', fBumper);
+
+    const rBumper = new THREE.Group();
+    const rBar = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.34, 0.2), paint);
+    rBar.position.set(0, 0.44, -2.26);
+    const plateR = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.04), new THREE.MeshBasicMaterial({ color: '#f8fafc' }));
+    plateR.position.set(0, 0.66, -2.26);
+    [-0.68, 0.68].forEach((lx) => {
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.12), tlMat);
+      tl.position.set(lx, 0.78, -2.24);
+      rBumper.add(tl);
+    });
+    rBumper.add(rBar, plateR);
+    this._registerDetachable('rearBumper', '리어 범퍼', rBumper);
+
+    this._addSideMirrors(1.04, 1.02, 0.62, paint);
+    this.bodyGroup.add(lowerBody, hood, trunk, cabinRoof, cabinCore, windshield, rearGlass, fBumper, rBumper);
+  }
+
+  // ==================== 🏍️💙 YAMAHA YZF-R1M RACING BLUE SUPERBIKE ====================
+  _buildYamahaSuperbikeBody() {
+    const yamahaBlue = this.paintMat;
+    const carbon = this.carbonMat;
+    const silverMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.85, roughness: 0.18 });
+    const ohlinsGold = new THREE.MeshStandardMaterial({ color: '#eab308', metalness: 0.9, roughness: 0.16 });
+    const ledDrlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 5.5 });
+    const titaniumMat = new THREE.MeshStandardMaterial({ color: '#94a3b8', metalness: 0.92, roughness: 0.22 });
+
+    const yCanvas = document.createElement('canvas');
+    yCanvas.width = 256;
+    yCanvas.height = 96;
+    const yctx = yCanvas.getContext('2d');
+    yctx.fillStyle = '#0047ab';
+    yctx.fillRect(0, 0, 256, 96);
+    yctx.fillStyle = '#0f172a';
+    yctx.fillRect(0, 62, 256, 34);
+    yctx.fillStyle = '#ffffff';
+    yctx.font = 'italic 900 38px sans-serif';
+    yctx.textAlign = 'center';
+    yctx.textBaseline = 'middle';
+    yctx.fillText('YAMAHA', 128, 32);
+    yctx.fillStyle = '#38bdf8';
+    yctx.font = '900 24px sans-serif';
+    yctx.fillText('YZF-R1M', 128, 79);
+    const yamahaDecalMat = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(yCanvas) });
+
+    const mainFairing = this._registerDeformable(makeDeformableBox(0.68, 0.64, 1.92, 4, 2, 6, yamahaBlue), 'center');
+    mainFairing.position.set(0, 0.84, 0.12);
+    const bellyPan = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.26, 1.48), carbon);
+    bellyPan.position.set(0, 0.44, 0.08);
+    const fuelTank = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.36, 0.92), silverMat);
+    fuelTank.position.set(0, 1.18, 0.16);
+    fuelTank.rotation.x = 0.14;
+    const tankBlueCap = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.38, 0.88), yamahaBlue);
+    tankBlueCap.position.set(0, 1.19, 0.16);
+    tankBlueCap.rotation.x = 0.14;
+
+    const noseCowling = this._registerDeformable(makeDeformableBox(0.62, 0.42, 0.82, 3, 2, 3, yamahaBlue), 'front');
+    noseCowling.position.set(0, 1.02, 1.06);
+    noseCowling.rotation.x = 0.34;
+    this._registerDetachable('frontBumper', 'R1M 프론트 카울', noseCowling);
+
+    const ramAir = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.24), carbon);
+    ramAir.position.set(0, 0.94, 1.44);
+    [-0.21, 0.21].forEach((ex) => {
+      const drl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.055, 0.14), ledDrlMat);
+      drl.position.set(ex, 1.04, 1.46);
+      drl.rotation.z = ex < 0 ? -0.26 : 0.26;
+      const proj = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), ledDrlMat);
+      proj.position.set(ex * 0.92, 0.94, 1.45);
+      const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.04, 0.36), carbon);
+      winglet.position.set(ex * 2.15, 0.96, 0.96);
+      winglet.rotation.z = ex < 0 ? 0.22 : -0.22;
+      this.bodyGroup.add(drl, proj, winglet);
+    });
+
+    [-0.352, 0.352].forEach((sx) => {
+      const decal = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.38), yamahaDecalMat);
+      decal.rotation.y = sx > 0 ? Math.PI / 2 : -Math.PI / 2;
+      decal.position.set(sx, 0.86, 0.32);
+      this.bodyGroup.add(decal);
+    });
+
+    const windscreen = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.055, 0.58), this.glassMat);
+    windscreen.position.set(0, 1.32, 0.94);
+    windscreen.rotation.x = 0.66;
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.7), carbon);
+    seat.position.set(0, 1.06, -0.58);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.22, 0.86), yamahaBlue);
+    tail.position.set(0, 1.16, -1.1);
+    tail.rotation.x = -0.28;
+    const tailCowl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.48), silverMat);
+    tailCowl.position.set(0, 1.24, -1.06);
+    tailCowl.rotation.x = -0.22;
+
+    [-0.18, 0.18].forEach((fx) => {
+      const fork = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 1.06, 10), ohlinsGold);
+      fork.position.set(fx, 0.84, 1.12);
+      fork.rotation.x = -0.34;
+      this.bodyGroup.add(fork);
+    });
+    const frontFender = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.06, 0.52), carbon);
+    frontFender.position.set(0, 0.78, 1.18);
+    frontFender.rotation.x = 0.2;
+    const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.88, 8), carbon);
+    handlebar.rotation.z = Math.PI / 2;
+    handlebar.position.set(0, 1.24, 0.76);
+    const muffler = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, 0.96, 12), titaniumMat);
+    muffler.rotation.x = Math.PI / 2 - 0.28;
+    muffler.position.set(0.32, 0.64, -0.84);
+    const mufflerTip = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.076, 0.14, 12), carbon);
+    mufflerTip.rotation.x = Math.PI / 2 - 0.28;
+    mufflerTip.position.set(0.32, 0.78, -1.3);
+
+    this.bodyGroup.add(
+      mainFairing,
+      bellyPan,
+      fuelTank,
+      tankBlueCap,
+      noseCowling,
+      ramAir,
+      windscreen,
+      seat,
+      tail,
+      tailCowl,
+      frontFender,
+      handlebar,
+      muffler,
+      mufflerTip
     );
-    this.bodyGroup.add(g);
   }
 
   // ==================== 🚓⚡ LAMBORGHINI REVUELTO POLICE INTERCEPTOR ====================
@@ -6834,7 +7218,8 @@ export class SportsCarModel {
       this.carType === 'cybermonster' ||
       isMegaWheel ||
       this.carType === 'monsterbus' ||
-      this.carType === 'customcube';
+      this.carType === 'customcube' ||
+      this.carType === 'rectmonster';
     const isMonsterBus = this.carType === 'monsterbus' || this.carType === 'customcube';
     const isApc = this.carType === 'apc';
     const isCityBus = this.carType === 'citybus';
@@ -6848,7 +7233,11 @@ export class SportsCarModel {
     const isPickup = this.carType === 'pickup' || this.carType === 'jeep' || isCybertruck || isRailCube;
     const isKart = this.carType === 'gokart';
     const isIndoorQuad = this.carType === 'indoorquad' || this.carType === 'airportcart';
-    const isBike = this.carType === 'motorcycle' || this.carType === 'dirtbike' || this.carType === 'policebike';
+    const isBike =
+      this.carType === 'motorcycle' ||
+      this.carType === 'dirtbike' ||
+      this.carType === 'policebike' ||
+      this.carType === 'yamaha';
 
     const tireRadius = isMegaWheel
       ? 5.9 // EXACT 5x the current monster truck wheel radius (1.18 * 5 = 5.9m -> 11.8m TALL TIRES!)
@@ -6868,7 +7257,7 @@ export class SportsCarModel {
               ? 0.25
               : this.carType === 'dirtbike'
                 ? 0.46
-                : this.carType === 'motorcycle'
+                : this.carType === 'motorcycle' || this.carType === 'yamaha'
                   ? 0.4
                   : 0.4;
     const tireWidth = isMegaWheel
@@ -6887,7 +7276,7 @@ export class SportsCarModel {
               ? 0.24
               : this.carType === 'dirtbike'
                 ? 0.22
-                : this.carType === 'motorcycle'
+                : this.carType === 'motorcycle' || this.carType === 'yamaha'
                   ? 0.28
                   : 0.36;
 
@@ -6900,7 +7289,7 @@ export class SportsCarModel {
     const rimGeo = new THREE.CylinderGeometry(rimRadius, rimRadius, tireWidth + 0.02, 16);
     rimGeo.rotateZ(Math.PI / 2);
     const rimMat = new THREE.MeshStandardMaterial({
-      color: isMonster ? '#f97316' : this.carType === 'tesla' ? '#1e293b' : '#e2e8f0',
+      color: this.carType === 'rectmonster' ? '#2563eb' : isMonster ? '#f97316' : this.carType === 'yamaha' ? '#0047ab' : this.carType === 'tesla' ? '#1e293b' : '#e2e8f0',
       metalness: 0.9,
       roughness: 0.18,
     });
@@ -7020,14 +7409,20 @@ export class SportsCarModel {
     });
     this.hlRightMat = this.hlLeftMat.clone();
 
-    const isBike = this.carType === 'motorcycle' || this.carType === 'dirtbike' || this.carType === 'policebike';
+    const isBike =
+      this.carType === 'motorcycle' ||
+      this.carType === 'dirtbike' ||
+      this.carType === 'policebike' ||
+      this.carType === 'yamaha';
     const hasCustomFrontLights =
       isBike ||
+      this.carType === 'passengercar' ||
       this.carType === 'cybermonster' ||
       this.carType === 'megamonster' ||
       this.carType === 'customcube' ||
       this.carType === 'militarycube' ||
       this.carType === 'onewheelcube' ||
+      this.carType === 'rectmonster' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -7139,10 +7534,40 @@ export class SportsCarModel {
       const bikeTail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.08), this.taillightMat);
       bikeTail.position.set(0, this.carType === 'dirtbike' ? 1.38 : 1.18, -1.46);
       this.bodyGroup.add(bikeTail);
-    } else if (this.carType !== 'rollsroyce' && this.carType !== 'railcube' && this.carType !== 'onewheelcube' && this.carType !== 'railcar' && (!hasCustomFrontLights || this.carType === 'bmwi8')) {
+    } else if (this.carType !== 'rollsroyce' && this.carType !== 'railcube' && this.carType !== 'onewheelcube' && this.carType !== 'rectmonster' && this.carType !== 'railcar' && (!hasCustomFrontLights || this.carType === 'bmwi8')) {
       const tailBar = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.095, 0.1), this.taillightMat);
       tailBar.position.set(0, 0.82, tailZ);
       this.bodyGroup.add(tailBar);
+    }
+
+    // 🟦⬜ Blue & White Rectangle Monster Truck: ONLY Rear Lights (Red Tail/Brake) + Back Lights (Bright White Reverse)!
+    if (this.carType === 'rectmonster') {
+      const rearRedBar = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.13, 0.07), this.taillightMat);
+      rearRedBar.position.set(0, 2.48, -2.74);
+      this.bodyGroup.add(rearRedBar);
+
+      [-0.86, 0.86].forEach((lx) => {
+        const brakeLamp = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.07), this.brakeLampMat);
+        brakeLamp.position.set(lx, 2.28, -2.74);
+        this.bodyGroup.add(brakeLamp);
+      });
+
+      this.reverseLampMat = new THREE.MeshStandardMaterial({
+        color: '#e2e8f0',
+        emissive: '#ffffff',
+        emissiveIntensity: 1.8,
+        roughness: 0.14,
+      });
+      [-0.36, 0.36].forEach((rx) => {
+        const backLight = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.07), this.reverseLampMat);
+        backLight.position.set(rx, 2.28, -2.74);
+        this.bodyGroup.add(backLight);
+      });
+
+      this.reversePointLight = new THREE.PointLight('#ffffff', 0, 16);
+      this.reversePointLight.position.set(0, 2.28, -3.15);
+      this.bodyGroup.add(this.reversePointLight);
+      if (this.headlightSpot) this.headlightSpot.intensity = 0;
     }
 
     // Rear crimson brake glow PointLight ([Space] lights up red brake lights cleanly on every car!)
@@ -7252,7 +7677,7 @@ export class SportsCarModel {
     }
 
     // Exhaust / SpaceX Booster Nozzles + Flames (dragracer shoots exhaust from its 12 SIDE zoomie pipes, NOT the back!)
-    const pipeOffsets = isBike || this.carType === 'dragracer' || this.carType === 'railcube' || this.carType === 'onewheelcube' || this.carType === 'railcar'
+    const pipeOffsets = isBike || this.carType === 'dragracer' || this.carType === 'railcube' || this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'railcar'
       ? []
       : this.carType === 'f1car'
         ? [0]
@@ -7321,6 +7746,7 @@ export class SportsCarModel {
       this.carType === 'customcube' ||
       this.carType === 'militarycube' ||
       this.carType === 'onewheelcube' ||
+      this.carType === 'rectmonster' ||
       this.carType === 'railcar' ||
       this.carType === 'dragracer' ||
       (this.jetModeActive && this.jetType === 'privatejet')
@@ -7573,7 +7999,7 @@ export class SportsCarModel {
 
   getExhaustWorldPositions() {
     this.root.updateMatrixWorld(true);
-    if (this.carType === 'motorcycle' || this.carType === 'dirtbike') {
+    if (this.carType === 'motorcycle' || this.carType === 'dirtbike' || this.carType === 'yamaha') {
       return [new THREE.Vector3(0.3, 0.72, -1.28).applyMatrix4(this.root.matrixWorld)];
     }
     if (this.carType === 'dragracer') {
@@ -7607,8 +8033,8 @@ export class SportsCarModel {
         new THREE.Vector3(1.33, 3.82, -2.55).applyMatrix4(m),
       ];
     }
-    if (this.carType === 'onewheelcube' || this.carType === 'railcar') {
-      // Zero exhaust on the 2m Gold Cube & Electric Village Rail Car!
+    if (this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'railcar') {
+      // Zero exhaust on the 2m Gold Cube, Blue & White Rectangle Monster & Electric Maglev Train!
       return [];
     }
     if (this.carType === 'railcube') {
@@ -7867,7 +8293,8 @@ export class SportsCarModel {
       this.carType === 'customcube' ||
       this.carType === 'militarycube' ||
       this.carType === 'monsterbus' ||
-      this.carType === 'trackedbus';
+      this.carType === 'trackedbus' ||
+      this.carType === 'rectmonster';
     // 🏎️ Sleek Lowered Ride Height: Jet Cyber i8 sits extra low (-0.26m), 1m×1m×1m Cube sits flush at 0!
     const baseRideDropY =
       this.carType === 'onewheelcube' || this.carType === 'railcar'
@@ -7916,6 +8343,12 @@ export class SportsCarModel {
       this.bodyGroup.position.y = baseRideDropY + this.airSuspY + offroadLiftY + offroadBounce;
       this.bodyGroup.rotation.z = this.airSuspRoll;
       this.bodyGroup.rotation.x = this.airSuspPitch;
+    } else if (this.carType === 'railcar') {
+      // Strictly hug the curving Maglev guideway (never lift off the rails!)
+      this.bodyGroup.position.y = 0;
+      const targetBank = THREE.MathUtils.clamp(-(state.lateralAccel || 0) * 0.0055, -0.1, 0.1);
+      this.bodyGroup.rotation.z = THREE.MathUtils.lerp(this.bodyGroup.rotation.z, targetBank, Math.min(1, dt * 10));
+      this.bodyGroup.rotation.x = 0;
     } else {
       this.bodyGroup.position.y = baseRideDropY + offroadLiftY + offroadBounce;
       const targetRoll = isBike
@@ -7932,6 +8365,29 @@ export class SportsCarModel {
       this.droneRotors.forEach((r, idx) => {
         r.rotation.y += (idx % 2 === 0 ? 1 : -1) * spinRate * dt;
       });
+    }
+
+    // 🚄🔥 Animate Japan L0 Maglev Jet Booster Flames & Articulated Back Car Curving!
+    if (this.carType === 'railcar') {
+      const spdNorm = THREE.MathUtils.clamp((state.speed || 0) / 145, 0, 1.35);
+      const boostExtra = state.boosting ? 0.65 : 0;
+      const flicker = 0.88 + Math.sin(performance.now() * 0.045) * 0.16;
+      if (this.railCarJetFlames && this.railCarJetFlames.length > 0) {
+        const lenScale = (0.28 + spdNorm * 1.15 + boostExtra) * flicker;
+        const radScale = 0.72 + spdNorm * 0.35 + (state.boosting ? 0.25 : 0);
+        this.railCarJetFlames.forEach((fg) => {
+          fg.visible = (state.speed || 0) > 1.5 || !!state.boosting;
+          fg.scale.set(radScale, radScale, lenScale);
+        });
+      }
+      if (this.railCarRearPivot) {
+        const curveBend = THREE.MathUtils.clamp(-(state.yawRate || 0) * 0.14, -0.22, 0.22);
+        this.railCarRearPivot.rotation.y = THREE.MathUtils.lerp(
+          this.railCarRearPivot.rotation.y,
+          curveBend,
+          Math.min(1, dt * 10)
+        );
+      }
     }
 
     // Tank Turret tracks steering; Excavator Hydraulic Joints bend smoothly with [6][7][8][9] OR automated Dig/Dump cycle!
@@ -8241,8 +8697,23 @@ export class SportsCarModel {
         this.underglowLight.intensity = inten;
       } else {
         this.underglowLight.color.set('#0077ff');
-        const isBusNoBlueGlow = this.carType === 'monsterbus' || this.carType === 'trackedbus' || this.carType === 'onewheelcube';
+        const isBusNoBlueGlow = this.carType === 'monsterbus' || this.carType === 'trackedbus' || this.carType === 'onewheelcube' || this.carType === 'rectmonster';
         this.underglowLight.intensity = isBusNoBlueGlow ? 0 : 2.4;
+      }
+    }
+    // 🟦⬜ Blue & White Rectangle Monster: ONLY rear tail/brake lights & back/reverse lights (ZERO front headlights or underglow!)
+    if (this.carType === 'rectmonster') {
+      if (this.headlightSpot) this.headlightSpot.intensity = 0;
+      if (this.underglowLight) this.underglowLight.intensity = 0;
+      if (this.boostLight) this.boostLight.intensity = 0;
+      if (this.brakePointLight) {
+        this.brakePointLight.position.set(0, 2.38, -3.15);
+        this.brakePointLight.intensity = braking ? 20.0 : 4.0;
+      }
+      if (this.reverseLampMat && !reversing) {
+        // Keep clean white back lights softly visible, blazing bright white when reversing!
+        this.reverseLampMat.color.set('#f8fafc');
+        this.reverseLampMat.emissiveIntensity = 1.6;
       }
     }
     // 🟨 Gold 2m Cube: FRONT headlights stay ON, while rear brake light, underglow & boost glow stay OFF!

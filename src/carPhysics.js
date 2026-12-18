@@ -102,13 +102,15 @@ export class CarPhysics {
 
   resetOnTrack(fullRepair = true) {
     if (this.carModel && this.carModel.carType === 'railcar') {
-      this.pos.set(24, 14.66, 148.0);
+      const rz = typeof this.map.getRailZ === 'function' ? this.map.getRailZ(24) : 148.0;
+      const ryaw = typeof this.map.getRailYaw === 'function' ? this.map.getRailYaw(24) : Math.PI / 2;
+      this.pos.set(24, 14.66, rz);
       this.vy = 0;
       this.airborne = false;
       this.flying = false;
       this.jetMode = false;
       this.pitch = 0;
-      this.yaw = Math.PI / 2;
+      this.yaw = ryaw;
       this.vel.set(0, 0, 0);
       this.forwardSpeed = 0;
       this.lateralSpeed = 0;
@@ -163,6 +165,10 @@ export class CarPhysics {
   }
 
   toggleFreeFall() {
+    if (this.carModel && this.carModel.carType === 'railcar') {
+      this.freeFallMode = false;
+      return false;
+    }
     this.freeFallMode = !this.freeFallMode;
     if (this.freeFallMode) {
       this.flying = false;
@@ -180,6 +186,10 @@ export class CarPhysics {
   }
 
   toggleParachute() {
+    if (this.carModel && this.carModel.carType === 'railcar') {
+      this.parachuteOpen = false;
+      return false;
+    }
     this.parachuteOpen = !this.parachuteOpen;
     if (this.parachuteOpen) {
       this.freeFallMode = false;
@@ -191,6 +201,11 @@ export class CarPhysics {
   }
 
   toggleJetMode() {
+    if (this.carModel && this.carModel.carType === 'railcar') {
+      this.jetMode = false;
+      this.flying = false;
+      return false;
+    }
     this.jetMode = !this.jetMode;
     if (this.jetMode) {
       this.flying = true;
@@ -299,30 +314,43 @@ export class CarPhysics {
       this.nitro = Math.max(0, this.nitro - nitroDrain * dt);
     }
 
-    // 🚆 HUGE VILLAGE EXCLUSIVE RAILROAD CAR: Strictly locked straight in a line on the twin steel rails (z = 148, y = 14.66)!
-    if (this.carModel.carType === 'railcar' && !this.jetMode) {
-      const topSpd = this.boosting ? (spec.topSpeedBoost || 125) : (spec.topSpeedNormal || 84);
+    // 🚄⚡ JAPAN L0 SERIES SCMAGLEV JET TRAIN: Strictly locked onto the Curving Endless Maglev Railway (NEVER flies off rails!)
+    if (this.carModel.carType === 'railcar') {
+      this.jetMode = false;
+      this.flying = false;
+      this.freeFallMode = false;
+      this.parachuteOpen = false;
+      const topSpd = this.boosting ? (spec.topSpeedBoost || 175) : (spec.topSpeedNormal || 145);
       let railAccel = 0;
       if (brakeQ || this.handbrake) {
         if (Math.abs(this.forwardSpeed) > 1.2) {
-          railAccel = -Math.sign(this.forwardSpeed) * 145;
+          railAccel = -Math.sign(this.forwardSpeed) * 195;
         } else {
           this.forwardSpeed = 0;
         }
       } else if (throttleIn > 0) {
-        railAccel = (spec.accelPower || 64) + (this.boosting ? 75 : 0);
+        railAccel = (spec.accelPower || 112) + (this.boosting ? 95 : 0);
       } else if (brakeIn > 0) {
-        railAccel = this.forwardSpeed > 1.0 ? -115 : -48;
+        railAccel = this.forwardSpeed > 1.0 ? -145 : -68;
       } else {
-        railAccel = -this.forwardSpeed * 0.42;
+        railAccel = -this.forwardSpeed * 0.35;
       }
-      this.forwardSpeed = THREE.MathUtils.clamp(this.forwardSpeed + railAccel * dt, -48, topSpd);
+      this.forwardSpeed = THREE.MathUtils.clamp(this.forwardSpeed + railAccel * dt, -68, topSpd);
       if (!throttleIn && !brakeIn && Math.abs(this.forwardSpeed) < 0.2) this.forwardSpeed = 0;
 
-      // Hard-locked straight along the Huge Village elevated railroad (NEVER steers off the rails!)
-      this.yaw = Math.PI / 2;
-      this.yawRate = 0;
+      // Follow the smooth endless S-curving Maglev guideway using exact arc-length advancement!
+      const slopeNow = typeof this.map.getRailSlope === 'function' ? this.map.getRailSlope(this.pos.x) : 0;
+      const dsScale = Math.hypot(1, slopeNow);
+      const prevYaw = this.yaw;
+      this.pos.x += (this.forwardSpeed * dt) / dsScale;
+      this.pos.z = typeof this.map.getRailZ === 'function' ? this.map.getRailZ(this.pos.x) : 148.0;
+      this.pos.y = 14.66;
+      const newYaw = typeof this.map.getRailYaw === 'function' ? this.map.getRailYaw(this.pos.x) : Math.PI / 2;
+      this.yaw = newYaw;
+      this.yawRate = dt > 0.0001 ? (newYaw - prevYaw) / dt : 0;
       this.steerAngle = 0;
+      const curv = typeof this.map.getRailCurvature === 'function' ? this.map.getRailCurvature(this.pos.x) : 0;
+      this.lateralAccel = curv * this.forwardSpeed * this.forwardSpeed * 0.45;
       this.lateralSpeed = 0;
       this.pitch = 0;
       this.vy = 0;
@@ -331,15 +359,12 @@ export class CarPhysics {
       this.isDrifting = false;
       this.driftIntensity = 0;
       this.slipAngleDeg = 0;
-      this.pos.x += this.forwardSpeed * dt;
-      this.pos.z = 148.0;
-      this.pos.y = 14.66;
-      this.vel.set(this.forwardSpeed, 0, 0);
+      this.vel.set(Math.sin(this.yaw) * this.forwardSpeed, 0, Math.cos(this.yaw) * this.forwardSpeed);
       this.speed = Math.abs(this.forwardSpeed);
       this.speedKmh = this.speed * 3.6 * dispScale;
 
-      if (!wantsBoost) this.nitro = Math.min(100, this.nitro + 8 * dt);
-      const gm = spec.gearMaxSpeeds || [0, 22, 42, 64, 84, 104, 125];
+      if (!wantsBoost) this.nitro = Math.min(100, this.nitro + 10 * dt);
+      const gm = spec.gearMaxSpeeds || [0, 32, 62, 92, 122, 148, 175];
       let gNow = 1;
       for (let i = 1; i < gm.length; i++) {
         if (this.speed > gm[i - 1]) gNow = i;
@@ -566,8 +591,14 @@ export class CarPhysics {
     const absFwd = Math.abs(this.forwardSpeed);
     this.slipAngleDeg = absFwd > 2.5 ? THREE.MathUtils.radToDeg(Math.atan2(absLat, Math.max(2.5, absFwd))) : 0;
 
-    // Entering / maintaining drift: ALWAYS disabled on Rail Cube (zero drift & zero tire marks/smoke while skiing!)
+    // Entering / maintaining drift: PC keeps full drifting like before; mobile phone (touch) disables drifting for smooth grip!
+    const isMobileNoDrift =
+      typeof window !== 'undefined' &&
+      ('ontouchstart' in window || (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)) &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches;
     const isF1NoDrift =
+      isMobileNoDrift ||
       this.carModel.carType === 'f1car' ||
       this.carModel.carType === 'railcube' ||
       this.carModel.carType === 'onewheelcube';
