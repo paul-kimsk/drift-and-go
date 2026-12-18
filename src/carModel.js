@@ -5378,21 +5378,10 @@ export class SportsCarModel {
         tubeGeo.translate(0, 0.77, 0);
         const tube = new THREE.Mesh(tubeGeo, frameMat);
 
-        // Bright Royal-Blue Helical Coil Spring Rings (0.18..0.76) that compress/stretch cleanly!
-        const coilCoreGeo = new THREE.CylinderGeometry(radius * 0.64, radius * 0.64, 0.54, 10);
-        coilCoreGeo.translate(0, 0.47, 0);
-        const coilCore = new THREE.Mesh(coilCoreGeo, coilMat);
-        linkGroup.add(rod, tube, coilCore);
+        // Clean straight telescoping steel/chrome damper strut — ZERO coil springs!
+        linkGroup.add(rod, tube);
 
-        const ringCount = 6;
-        for (let r = 0; r < ringCount; r++) {
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.95, radius * 0.22, 8, 16), coilMat);
-          ring.rotation.x = Math.PI / 2;
-          ring.position.y = 0.2 + (r / (ringCount - 1)) * 0.54;
-          linkGroup.add(ring);
-        }
-
-        // Joint clevises at both ends so the connection is visibly bolted at wheel & rectangle!
+        // Joint clevises at both ends so the connection is visibly bolted at wheel & body!
         const botCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.72, 10, 8), frameMat);
         const topCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.78, 10, 8), frameMat);
         topCap.position.y = 1.0;
@@ -5577,18 +5566,8 @@ export class SportsCarModel {
         const tubeGeo = new THREE.CylinderGeometry(radius * 0.88, radius * 0.82, 0.46, 12);
         tubeGeo.translate(0, 0.77, 0);
         const tube = new THREE.Mesh(tubeGeo, frameMat);
-        const coilCoreGeo = new THREE.CylinderGeometry(radius * 0.64, radius * 0.64, 0.54, 10);
-        coilCoreGeo.translate(0, 0.47, 0);
-        const coilCore = new THREE.Mesh(coilCoreGeo, coilMat);
-        linkGroup.add(rod, tube, coilCore);
-
-        const ringCount = 6;
-        for (let r = 0; r < ringCount; r++) {
-          const ring = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.95, radius * 0.22, 8, 16), coilMat);
-          ring.rotation.x = Math.PI / 2;
-          ring.position.y = 0.2 + (r / (ringCount - 1)) * 0.54;
-          linkGroup.add(ring);
-        }
+        // Clean straight telescoping steel/chrome damper strut — ZERO coil springs!
+        linkGroup.add(rod, tube);
         const botCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.72, 10, 8), frameMat);
         const topCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.78, 10, 8), frameMat);
         topCap.position.y = 1.0;
