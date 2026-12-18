@@ -5660,229 +5660,158 @@ export class SportsCarModel {
     this._updateRectConnectedSuspension();
   }
 
-  // ==================== 🌈🏍️ TILTING RECTANGLE MONSTER BIKE (2x MONSTER WHEELS · ACTIVE TILT · RAINBOW LEDs) ====================
+  // ==================== 🌈🏍️ TILTING RECTANGLE MONSTER BIKE (PURE RECTANGLE · 2x MONSTER WHEELS · ACTIVE TILT · TRUE RAINBOW LED BOARDS) ====================
   _buildMonsterBikeBody() {
-    const bodyMat = new THREE.MeshPhysicalMaterial({
-      color: '#111827',
-      metalness: 0.58,
+    const bodyWhiteMat = new THREE.MeshPhysicalMaterial({
+      color: '#f8fafc',
+      metalness: 0.14,
       roughness: 0.16,
       clearcoat: 1.0,
       clearcoatRoughness: 0.06,
     });
-    const whiteTrimMat = new THREE.MeshPhysicalMaterial({
-      color: '#f8fafc',
-      metalness: 0.22,
-      roughness: 0.16,
+    const bodyDarkMat = new THREE.MeshPhysicalMaterial({
+      color: '#0f172a',
+      metalness: 0.52,
+      roughness: 0.2,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.08,
     });
     const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.85, roughness: 0.28 });
     const armMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.82, roughness: 0.24 });
     const chromeMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', metalness: 0.96, roughness: 0.1 });
-    const saddleMat = new THREE.MeshStandardMaterial({ color: '#0b0f19', roughness: 0.82, metalness: 0.08 });
 
-    // 🌈 7-Segment Animated Rainbow Emissive Materials (Continuously Flowing Full Spectrum!)
-    this.rainbowLightMats = [];
-    for (let i = 0; i < 7; i++) {
-      const c = new THREE.Color().setHSL(i / 7, 1.0, 0.54);
-      this.rainbowLightMats.push(
-        new THREE.MeshStandardMaterial({
-          color: c.clone(),
-          emissive: c.clone(),
-          emissiveIntensity: 5.8,
-          roughness: 0.12,
+    // 🌈 7 PURE, ULTRA-VIVID RAINBOW LED MATERIALS (toneMapped: false so ACESFilmic NEVER washes them out to white!)
+    const rainbowHexes = ['#ff1744', '#ff6d00', '#ffea00', '#00e676', '#00b0ff', '#2962ff', '#d500f9'];
+    this.rainbowLightMats = rainbowHexes.map(
+      (hex) =>
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(hex),
+          toneMapped: false,
         })
-      );
-    }
+    );
+    this.monsterBikeHandlebar = null;
+    this.monsterBikeTiltPistons = [];
 
     const g = new THREE.Group();
 
-    // 1. Crisp Bold RECTANGULAR Bike Monolith Body (1.12m W × 1.06m H × 3.74m L) perched above the 2 Giant Monster Wheels!
-    const lowerRect = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.52, 3.74), whiteTrimMat);
-    lowerRect.position.set(0, 1.92, 0);
-    lowerRect.castShadow = true;
+    // 1. PURE, BOLD, UNMISTAKABLE RECTANGLE MONOLITH BODY (1.72m W × 1.44m H × 4.70m L — ZERO bike clutter on top!)
+    const lowerWhiteRect = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.72, 4.7), bodyWhiteMat);
+    lowerWhiteRect.position.set(0, 2.08, 0);
+    lowerWhiteRect.castShadow = true;
 
-    const upperRect = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.52, 3.74), bodyMat);
-    upperRect.position.set(0, 2.46, 0);
-    upperRect.castShadow = true;
+    const upperDarkRect = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.72, 4.7), bodyDarkMat);
+    upperDarkRect.position.set(0, 2.8, 0);
+    upperDarkRect.castShadow = true;
 
-    const spineRail = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.16, 3.52), frameMat);
-    spineRail.position.set(0, 1.58, 0);
-    g.add(lowerRect, upperRect, spineRail);
+    // Crisp Steel Under-Chassis Plate bolted directly under the Rectangle
+    const underPlate = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.14, 4.28), frameMat);
+    underPlate.position.set(0, 1.65, 0);
+    g.add(lowerWhiteRect, upperDarkRect, underPlate);
 
-    // 2. Sculpted Top Rider Saddle & Wide Motocross Tilting Handlebars!
-    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 1.24), saddleMat);
-    saddle.position.set(0, 2.8, -0.35);
-    g.add(saddle);
-
-    const hbPivot = new THREE.Group();
-    hbPivot.position.set(0, 2.82, 1.18);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.34, 10), chromeMat);
-    stem.position.set(0, 0.12, 0);
-    const crossBar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 1.38, 12), chromeMat);
-    crossBar.rotation.z = Math.PI / 2;
-    crossBar.position.set(0, 0.28, -0.05);
-    [-0.64, 0.64].forEach((gx) => {
-      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.24, 10), saddleMat);
-      grip.rotation.z = Math.PI / 2;
-      grip.position.set(gx, 0.28, -0.05);
-      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.12, 0.18), this.rainbowLightMats[gx > 0 ? 4 : 0]);
-      guard.position.set(gx * 1.12, 0.28, 0.05);
-      hbPivot.add(grip, guard);
-    });
-    const dash = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.12, 0.2), this.rainbowLightMats[3]);
-    dash.position.set(0, 0.24, 0.12);
-    hbPivot.add(stem, crossBar, dash);
-    this.monsterBikeHandlebar = hbPivot;
-    g.add(hbPivot);
-
-    // 3. 🔩 DIRECTLY CONNECTED FRONT MONSTER FORKS (Bolted from Rectangle Body down to Front Monster Wheel Axle z = +1.84, y = 1.18!)
-    const frontAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.22, 12), chromeMat);
+    // 2. 🔩 DIRECTLY CONNECTED FRONT MONSTER FORKS (Bolted from underside of Rectangle straight to Front Monster Wheel Axle z = +1.84, y = 1.18!)
+    const frontAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.32, 12), chromeMat);
     frontAxle.rotation.z = Math.PI / 2;
     frontAxle.position.set(0, 1.18, 1.84);
-    const frontClamp = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.18, 0.34), frameMat);
-    frontClamp.position.set(0, 2.52, 1.56);
-    g.add(frontAxle, frontClamp);
-    [-0.54, 0.54].forEach((fx) => {
-      const pTop = new THREE.Vector3(fx, 2.52, 1.56);
+    g.add(frontAxle);
+    [-0.56, 0.56].forEach((fx) => {
+      const pTop = new THREE.Vector3(fx, 1.72, 1.56);
       const pBot = new THREE.Vector3(fx, 1.18, 1.84);
       const dir = new THREE.Vector3().subVectors(pTop, pBot);
       const len = dir.length();
       const forkGroup = new THREE.Group();
       forkGroup.position.copy(pBot);
       forkGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-      const lowerStanchion = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.058, len, 12), chromeMat);
-      lowerStanchion.position.y = len * 0.5;
-      const upperTube = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.082, len * 0.52, 12), frameMat);
-      upperTube.position.y = len * 0.74;
-      const forkAccent = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.098, 0.16, 12), this.rainbowLightMats[fx > 0 ? 4 : 1]);
-      forkAccent.position.y = len * 0.56;
-      forkGroup.add(lowerStanchion, upperTube, forkAccent);
+      const stanchion = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, len, 12), chromeMat);
+      stanchion.position.y = len * 0.5;
+      const upperTube = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, len * 0.54, 12), frameMat);
+      upperTube.position.y = len * 0.72;
+      forkGroup.add(stanchion, upperTube);
       g.add(forkGroup);
     });
 
-    // 4. 🔩 DIRECTLY CONNECTED REAR MONSTER SWINGARM & RAINBOW COIL-OVER MONOSHOCK (Rectangle -> Rear Monster Wheel Axle z = -1.84, y = 1.18!)
-    const rearAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 1.22, 12), chromeMat);
+    // 3. 🔩 DIRECTLY CONNECTED REAR MONSTER SWINGARM & RAINBOW COIL-OVER SHOCK (Rectangle -> Rear Monster Wheel Axle z = -1.84, y = 1.18!)
+    const rearAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.32, 12), chromeMat);
     rearAxle.rotation.z = Math.PI / 2;
     rearAxle.position.set(0, 1.18, -1.84);
     g.add(rearAxle);
-    [-0.54, 0.54].forEach((rx) => {
-      const pPivot = new THREE.Vector3(rx * 0.88, 1.64, -0.45);
+    [-0.56, 0.56].forEach((rx) => {
+      const pPivot = new THREE.Vector3(rx * 0.92, 1.72, -0.58);
       const pHub = new THREE.Vector3(rx, 1.18, -1.84);
       const dir = new THREE.Vector3().subVectors(pPivot, pHub);
       const len = dir.length();
       const swingArm = new THREE.Group();
       swingArm.position.copy(pHub);
       swingArm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.12, len, 0.2), armMat);
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.13, len, 0.22), armMat);
       beam.position.y = len * 0.5;
       swingArm.add(beam);
       g.add(swingArm);
     });
-    const monoTop = new THREE.Vector3(0, 1.72, -0.78);
-    const monoBot = new THREE.Vector3(0, 1.24, -1.52);
-    const monoDir = new THREE.Vector3().subVectors(monoTop, monoBot);
-    const monoLen = monoDir.length();
-    const monoGroup = new THREE.Group();
-    monoGroup.position.copy(monoBot);
-    monoGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), monoDir.clone().normalize());
-    const monoRod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, monoLen, 10), chromeMat);
-    monoRod.position.y = monoLen * 0.5;
-    monoGroup.add(monoRod);
-    for (let r = 0; r < 6; r++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.026, 8, 16), this.rainbowLightMats[r % 7]);
-      ring.rotation.x = Math.PI / 2;
-      ring.position.y = monoLen * (0.2 + (r / 5) * 0.6);
-      monoGroup.add(ring);
-    }
-    g.add(monoGroup);
 
-    // 5. ⚙️ PROBO LEVEL 7 SMART TILTING SERVO MOTOR & HYDRAULIC STABILIZER LINKAGES under the Rectangle!
-    const servoHousing = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.34, 0.56), new THREE.MeshStandardMaterial({ color: '#1d4ed8', metalness: 0.55, roughness: 0.28 }));
-    servoHousing.position.set(0, 1.46, 0.42);
-    const servoCap = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.1, 0.6), frameMat);
-    servoCap.position.set(0, 1.62, 0.42);
+    // 4. ⚙️ Compact Probo Tilting Servo Hub tucked neatly underneath the Rectangle
+    const servoHousing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.26, 0.52), frameMat);
+    servoHousing.position.set(0, 1.54, 0.25);
     const servoHornPivot = new THREE.Group();
-    servoHornPivot.position.set(0, 1.42, 0.72);
-    const servoDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16), chromeMat);
-    servoDisc.rotation.x = Math.PI / 2;
-    const servoArm = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.1, 0.08), chromeMat);
-    servoHornPivot.add(servoDisc, servoArm);
+    servoHornPivot.position.set(0, 1.5, 0.54);
+    const servoArm = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.09, 0.07), chromeMat);
+    servoHornPivot.add(servoArm);
     this.monsterBikeServoHorn = servoHornPivot;
-    g.add(servoHousing, servoCap, servoHornPivot);
+    g.add(servoHousing, servoHornPivot);
 
-    // Probo Technic L-Bracket Side Trusses with Bolt Heads bolted along the Rectangle edges!
-    [-0.57, 0.57].forEach((bx) => {
-      const technicBar = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, 3.68), frameMat);
-      technicBar.position.set(bx, 1.72, 0);
-      g.add(technicBar);
-      for (let bz = -1.6; bz <= 1.61; bz += 0.4) {
-        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.07, 8), chromeMat);
-        bolt.rotation.z = Math.PI / 2;
-        bolt.position.set(bx, 1.72, bz);
-        g.add(bolt);
-      }
-    });
-
-    this.monsterBikeTiltPistons = [];
-    [-0.42, 0.42].forEach((px, idx) => {
-      const pistonGroup = new THREE.Group();
-      pistonGroup.position.set(px, 1.56, 0.18);
-      const housing = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.44, 12), frameMat);
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.55, 10), chromeMat);
-      rod.position.y = -0.22;
-      const glowBand = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.1, 12), this.rainbowLightMats[idx === 0 ? 0 : 4]);
-      pistonGroup.add(housing, rod, glowBand);
-      g.add(pistonGroup);
-      this.monsterBikeTiltPistons.push({ group: pistonGroup, rod, side: px > 0 ? 1 : -1 });
-    });
-
-    // 6. 🌈 FULL VIBRANT RAINBOW LED LIGHT BARS (Front + Both Sides + Top Edges + Rear!)
+    // 5. 🌈 CRISP, EVENLY-SPACED 7-COLOR RAINBOW LED BOARDS ON ALL 4 SIDES + TOP BORDER OF THE RECTANGLE!
     const segCount = 7;
-    const frontBezel = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.34, 0.07), frameMat);
-    frontBezel.position.set(0, 2.22, 1.88);
-    g.add(frontBezel);
-    const fSegW = 0.96 / segCount;
+
+    // Front Full-Width Rainbow LED Board (z = +2.36)
+    const frontBoard = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.52, 0.06), frameMat);
+    frontBoard.position.set(0, 2.44, 2.36);
+    g.add(frontBoard);
+    const fSegW = 1.54 / segCount;
     for (let i = 0; i < segCount; i++) {
-      const x = -0.48 + (i + 0.5) * fSegW;
-      const fLed = new THREE.Mesh(new THREE.BoxGeometry(fSegW - 0.012, 0.2, 0.07), this.rainbowLightMats[i]);
-      fLed.position.set(x, 2.22, 1.92);
-      g.add(fLed);
+      const x = -0.77 + (i + 0.5) * fSegW;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(fSegW - 0.015, 0.38, 0.055), this.rainbowLightMats[i]);
+      seg.position.set(x, 2.44, 2.39);
+      g.add(seg);
     }
 
-    const rearBezel = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.34, 0.07), frameMat);
-    rearBezel.position.set(0, 2.22, -1.88);
-    g.add(rearBezel);
+    // Rear Full-Width Rainbow LED Board (z = -2.36)
+    const rearBoard = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.52, 0.06), frameMat);
+    rearBoard.position.set(0, 2.44, -2.36);
+    g.add(rearBoard);
     for (let i = 0; i < segCount; i++) {
-      const x = -0.48 + (i + 0.5) * fSegW;
-      const rLed = new THREE.Mesh(new THREE.BoxGeometry(fSegW - 0.012, 0.2, 0.07), this.rainbowLightMats[(segCount - 1 - i) % segCount]);
-      rLed.position.set(x, 2.22, -1.92);
-      g.add(rLed);
+      const x = -0.77 + (i + 0.5) * fSegW;
+      const seg = new THREE.Mesh(new THREE.BoxGeometry(fSegW - 0.015, 0.38, 0.055), this.rainbowLightMats[i]);
+      seg.position.set(x, 2.44, -2.39);
+      g.add(seg);
     }
 
-    const sSegL = 3.56 / segCount;
-    [-0.58, 0.58].forEach((sx) => {
+    // Left & Right Full-Length Rainbow LED Boards flush along both flanks of the Rectangle (x = ±0.87)
+    const sSegL = 4.48 / segCount;
+    [-0.87, 0.87].forEach((sx) => {
+      const sideFrame = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.44, 4.56), frameMat);
+      sideFrame.position.set(sx, 2.44, 0);
+      g.add(sideFrame);
       for (let i = 0; i < segCount; i++) {
-        const z = 1.78 - (i + 0.5) * sSegL;
-        const sideLed = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, sSegL - 0.02), this.rainbowLightMats[i]);
-        sideLed.position.set(sx, 2.19, z);
-        const topLed = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.055, sSegL - 0.02), this.rainbowLightMats[(i + 2) % segCount]);
-        topLed.position.set(sx * 0.92, 2.74, z);
+        const z = 2.24 - (i + 0.5) * sSegL;
+        const sideLed = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.32, sSegL - 0.025), this.rainbowLightMats[i]);
+        sideLed.position.set(sx + (sx > 0 ? 0.018 : -0.018), 2.44, z);
+        // Clean flush Rainbow LED strips along the Top Roof Edges too!
+        const topLed = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, sSegL - 0.025), this.rainbowLightMats[i]);
+        topLed.position.set(sx * 0.86, 3.17, z);
         g.add(sideLed, topLed);
       }
     });
 
-    // 7. 💨 Twin Chrome Rear Exhaust Cannons tucked under the rear of the Rectangle!
+    // 6. 💨 Twin Chrome Rear Exhaust Pipes tucked cleanly under the rear of the Rectangle
     const boreMat = new THREE.MeshBasicMaterial({ color: '#090d16' });
-    const pipeGeo = new THREE.CylinderGeometry(0.085, 0.085, 0.46, 14);
+    const pipeGeo = new THREE.CylinderGeometry(0.095, 0.095, 0.48, 14);
     pipeGeo.rotateX(Math.PI / 2);
-    const boreGeo = new THREE.CylinderGeometry(0.062, 0.062, 0.08, 12);
+    const boreGeo = new THREE.CylinderGeometry(0.07, 0.07, 0.08, 12);
     boreGeo.rotateX(Math.PI / 2);
-    [-0.34, 0.34].forEach((ex) => {
+    [-0.44, 0.44].forEach((ex) => {
       const pipe = new THREE.Mesh(pipeGeo, chromeMat);
-      pipe.position.set(ex, 1.66, -1.98);
+      pipe.position.set(ex, 1.72, -2.42);
       const bore = new THREE.Mesh(boreGeo, boreMat);
-      bore.position.set(ex, 1.66, -2.2);
+      bore.position.set(ex, 1.72, -2.65);
       g.add(pipe, bore);
     });
 
@@ -9272,8 +9201,8 @@ export class SportsCarModel {
     if (this.carType === 'monsterbike') {
       const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
       return [
-        new THREE.Vector3(-0.34, 1.66, -2.24).applyMatrix4(m),
-        new THREE.Vector3(0.34, 1.66, -2.24).applyMatrix4(m),
+        new THREE.Vector3(-0.44, 1.72, -2.68).applyMatrix4(m),
+        new THREE.Vector3(0.44, 1.72, -2.68).applyMatrix4(m),
       ];
     }
     if (this.carType === 'motorcycle' || this.carType === 'dirtbike' || this.carType === 'yamaha') {
@@ -10107,30 +10036,27 @@ export class SportsCarModel {
         }
       }
     }
-    // 🌈🏍️ Animate Flowing Rainbow LED Lights & Rainbow Underglow on Tilting Rectangle Monster Bike!
+    // 🌈🏍️ Animate Flowing TRUE-RAINBOW LED Boards & Rainbow Underglow on Tilting Rectangle Monster Bike!
     if (this.carType === 'monsterbike' && this.rainbowLightMats && this.rainbowLightMats.length > 0) {
       const nowSec = performance.now() * 0.001;
-      const baseHue = (nowSec * 0.38) % 1.0;
-      const boostInt = state.boosting ? 8.5 : braking ? 7.8 : 5.8;
+      const baseHue = (nowSec * 0.28) % 1.0;
       for (let i = 0; i < this.rainbowLightMats.length; i++) {
         const h = (baseHue + i / this.rainbowLightMats.length) % 1.0;
-        this.rainbowLightMats[i].color.setHSL(h, 1.0, 0.56);
-        this.rainbowLightMats[i].emissive.setHSL(h, 1.0, 0.52);
-        this.rainbowLightMats[i].emissiveIntensity = boostInt;
+        this.rainbowLightMats[i].color.setHSL(h, 1.0, 0.52);
       }
       if (this.headlightSpot) {
-        this.headlightSpot.position.set(0, 2.22, 1.98);
-        this.headlightSpot.color.setHSL(baseHue, 0.65, 0.78);
+        this.headlightSpot.position.set(0, 2.44, 2.45);
+        this.headlightSpot.color.setHSL(baseHue, 0.85, 0.65);
         this.headlightSpot.intensity = 46;
       }
       if (this.underglowLight) {
-        this.underglowLight.color.setHSL((baseHue + 0.33) % 1.0, 1.0, 0.55);
+        this.underglowLight.color.setHSL((baseHue + 0.33) % 1.0, 1.0, 0.5);
         this.underglowLight.intensity = state.boosting ? 8.5 : 5.8;
       }
       if (this.brakePointLight) {
-        this.brakePointLight.position.set(0, 2.22, -2.18);
-        this.brakePointLight.color.setHSL(braking ? 0.0 : (baseHue + 0.66) % 1.0, 1.0, 0.52);
-        this.brakePointLight.intensity = braking ? 24.0 : 8.5;
+        this.brakePointLight.position.set(0, 2.44, -2.65);
+        this.brakePointLight.color.setHSL(braking ? 0.0 : (baseHue + 0.66) % 1.0, 1.0, 0.5);
+        this.brakePointLight.intensity = braking ? 22.0 : 8.5;
       }
     }
     // 🟨 Gold 2m Cube: FRONT headlights stay ON, while rear brake light, underglow & boost glow stay OFF!
