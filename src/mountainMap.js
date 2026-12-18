@@ -2,7 +2,16 @@ import * as THREE from 'three';
 import { createPortalGate } from './portalGate.js';
 import { createConvenienceStoreMesh } from './convenienceStore.js';
 
-export const MOUNTAIN_HALF_SIZE = 320; // Massive 640m x 640m Open-World Climbable Mountain Range!
+export const MOUNTAIN_HALF_SIZE = 380; // Minimap radar window; actual off-road mountains & lakes stream INFINITELY!
+const CHUNK_SIZE = 120;
+const CHUNK_SEGS = 24;
+const CHUNK_RADIUS = 2; // 5x5 = 25 active chunks (600m x 600m streamed seamlessly around the player forever!)
+
+function hash2D(ix, iz) {
+  let h = (ix * 374761393 + iz * 668265263) ^ 0x5bf03635;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return (h ^ (h >>> 16)) >>> 0;
+}
 
 function createMountainDirtTexture() {
   const c = document.createElement('canvas');
@@ -11,7 +20,7 @@ function createMountainDirtTexture() {
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#5c4b37';
   ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 18000; i++) {
+  for (let i = 0; i < 16000; i++) {
     const pick = Math.random();
     ctx.fillStyle = pick < 0.35 ? '#4a3c2c' : pick < 0.7 ? '#6f5c44' : '#3f6212';
     ctx.fillRect(Math.random() * 512, Math.random() * 512, 3 + Math.random() * 3, 3 + Math.random() * 3);
@@ -19,14 +28,15 @@ function createMountainDirtTexture() {
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(22, 22);
+  tex.repeat.set(4, 4);
   return tex;
 }
 
 /**
- * ⛰️ OPEN-WORLD FREE-ROAM MOUNTAIN OFF-ROAD ARENA (자유 산악 오프로드)
- * - ZERO fixed course! Drive freely over 480m x 480m of rugged peaks, ridges, valleys, dirt jumps & boulders!
- * - Built specifically for Off-Road Buggies, Dirtbikes, Cyber Monster Trucks, and 4x4 Pickups!
+ * ⛰️🏞️ INFINITE OPEN-WORLD MOUNTAIN & LAKES OFF-ROAD COURSE (무한 산악 & 호수 오프로드)
+ * - Repeats INFINITELY in ALL 4 directions (ZERO boundary walls!)
+ * - Scenic turquoise alpine lakes appear in select valleys and repeat infinitely forever so you can splash & off-road endlessly!
+ * - Towering climbable snow-capped peaks, dirt ridges, rock crawls, pine forests & wooden jump ramps!
  */
 export class MountainMap {
   constructor(scene) {
@@ -36,22 +46,10 @@ export class MountainMap {
 
     this.isOpenArena = true;
     this.isMountain = true;
-    this.arenaHalfSize = MOUNTAIN_HALF_SIZE - 8;
+    this.isInfiniteOffroad = true;
+    this.arenaHalfSize = MOUNTAIN_HALF_SIZE;
     this.halfRoad = MOUNTAIN_HALF_SIZE;
-    this.totalLength = 1400;
-
-    this.samples = [
-      {
-        t: 0,
-        pos: new THREE.Vector3(0, this.getTerrainHeightAt(0, 20), 20),
-        tangent: new THREE.Vector3(0, 0, -1),
-        right: new THREE.Vector3(1, 0, 0),
-        normal: new THREE.Vector3(0, 1, 0),
-        zoneName: '⛰️ 자유 산악 오프로드 · 베이스캠프',
-        zoneSub: 'OPEN MOUNTAIN OFF-ROAD • NO FIXED COURSE • BUGGY PLAYGROUND',
-        routeNo: 'MTN',
-      },
-    ];
+    this.totalLength = 2400;
 
     this.boostPads = [];
     this.destructibles = [];
@@ -60,15 +58,16 @@ export class MountainMap {
     this.portals = [];
     this.storeZones = [];
     this.storeCoins = [];
-    // 6 Giant Directly-Climbable Snow-Capped Mountain Peaks inside the playable arena!
     this.mountainPeaks = [
-      { name: '🏔️ 중앙 대설산 정상', x: 0, z: -145, r: 145, h: 88, conquered: false },
-      { name: '⛰️ 서쪽 알프스 봉우리', x: -165, z: -95, r: 130, h: 72, conquered: false },
-      { name: '⛰️ 동쪽 암벽 정상', x: 170, z: -85, r: 135, h: 78, conquered: false },
-      { name: '🏔️ 남서쪽 능선 정상', x: -155, z: 145, r: 125, h: 64, conquered: false },
-      { name: '🏔️ 남동쪽 만년설 봉우리', x: 160, z: 150, r: 130, h: 68, conquered: false },
-      { name: '⛰️ 남쪽 전망봉', x: 0, z: 205, r: 118, h: 58, conquered: false },
+      { name: '🏔️ 중앙 대설산 정상', x: 0, z: -155, r: 120, h: 78, conquered: false },
+      { name: '⛰️ 서쪽 알프스 봉우리', x: -165, z: -95, r: 115, h: 68, conquered: false },
+      { name: '⛰️ 동쪽 암벽 정상', x: 185, z: -40, r: 115, h: 72, conquered: false },
     ];
+
+    this.chunkMap = new Map();
+    this._lastChunkX = null;
+    this._lastChunkZ = null;
+    this._lakeCache = new Map();
 
     this.skyDome = null;
     this.sunLight = null;
@@ -76,12 +75,56 @@ export class MountainMap {
     this.ambientLight = null;
     this.timeMode = 'sunset';
 
+    this._initSharedAssets();
     this._setupLightingAndSky();
-    this._buildMountainTerrain();
-    this._buildAlpineForestRocksAndRamps();
-    this._buildCampStoreAndPortals();
 
+    this.samples = [
+      {
+        t: 0,
+        pos: new THREE.Vector3(0, this.getTerrainHeightAt(0, 20), 20),
+        tangent: new THREE.Vector3(0, 0, -1),
+        right: new THREE.Vector3(1, 0, 0),
+        normal: new THREE.Vector3(0, 1, 0),
+        zoneName: '⛰️🏞️ 무한 산악 & 호수 오프로드 · 베이스캠프',
+        zoneSub: 'INFINITE OFF-ROAD MOUNTAINS & SCENIC LAKES • DRIVE FOREVER!',
+        routeNo: 'MTN',
+      },
+    ];
+
+    this._buildCampStoreAndPortals();
+    this._updateChunksAround(0, 0);
     this.setTimeOfDay('sunset');
+  }
+
+  _initSharedAssets() {
+    this._assets = {
+      terrainMat: new THREE.MeshStandardMaterial({
+        map: createMountainDirtTexture(),
+        vertexColors: true,
+        roughness: 0.9,
+        metalness: 0.04,
+      }),
+      lakeMat: new THREE.MeshPhysicalMaterial({
+        color: '#0284c7',
+        emissive: '#0369a1',
+        emissiveIntensity: 0.25,
+        roughness: 0.12,
+        metalness: 0.25,
+        transmission: 0.2,
+        transparent: true,
+        opacity: 0.84,
+      }),
+      trunkMat: new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.9 }),
+      pineMat1: new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.85 }),
+      pineMat2: new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.85 }),
+      boulderMat: new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.92 }),
+      woodRampMat: new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.8 }),
+      trunkGeo: new THREE.CylinderGeometry(0.34, 0.5, 3.2, 6),
+      cone1Geo: new THREE.ConeGeometry(2.6, 5.2, 7),
+      cone2Geo: new THREE.ConeGeometry(1.9, 4.4, 7),
+      rockGeo: new THREE.DodecahedronGeometry(1.6, 0),
+      rampGeo: new THREE.BoxGeometry(9.6, 0.52, 15.0),
+    };
   }
 
   setVisible(visible) {
@@ -93,62 +136,129 @@ export class MountainMap {
   }
 
   /**
-   * Continuous smooth multi-peak alpine heightmap — climbable ALL THE WAY up to 88m snow-capped mountain summits!
+   * 🏞️ Deterministic infinite lake placement — select scenic valleys (~38% of chunks, plus a close starter lake) repeat infinitely!
    */
-  getTerrainHeightAt(x, z) {
-    // Keep central basecamp spawn meadow gently flat (~0.5m) for easy start
-    const distFromCenter = Math.hypot(x, z - 24);
-    const centerFlat = THREE.MathUtils.smoothstep(distFromCenter, 16, 48);
+  _getLakeForChunk(cx, cz) {
+    const key = `${cx},${cz}`;
+    if (this._lakeCache.has(key)) return this._lakeCache.get(key);
+    if (cx === 0 && cz === 0) {
+      this._lakeCache.set(key, null);
+      return null;
+    }
+    const h = hash2D(cx * 41 + 7, cz * 53 + 13);
+    // Guaranteed scenic lake right near Basecamp at (1, -1) + ~38% of infinite chunks everywhere!
+    const hasLake = (cx === 1 && cz === -1) || (cx === -1 && cz === 1) || (h % 100) < 38;
+    if (!hasLake) {
+      this._lakeCache.set(key, null);
+      return null;
+    }
+    const ox = cx * CHUNK_SIZE;
+    const oz = cz * CHUNK_SIZE;
+    const lx = cx === 1 && cz === -1 ? 96 : ox + (((h >>> 4) % 44) - 22);
+    const lz = cx === 1 && cz === -1 ? -86 : oz + (((h >>> 10) % 44) - 22);
+    const radius = 26 + ((h >>> 16) % 16); // 26m .. 41m wide sparkling mountain lake!
+    // Base water surface sits naturally in the valley floor
+    const baseH = this._getBaseTerrainHeightAt(lx, lz);
+    const waterY = Math.max(2.2, Math.min(18.0, baseH * 0.55 + 1.8));
+    const lake = { x: lx, z: lz, r: radius, y: waterY };
+    this._lakeCache.set(key, lake);
+    return lake;
+  }
 
-    // Sweeping rolling mountain ridges + off-road hills
-    const majorHills =
-      Math.sin(x * 0.017) * Math.cos(z * 0.016) * 10.5 +
-      Math.sin(x * 0.01 - z * 0.012) * 8.5;
-    const midRidges =
-      Math.cos(x * 0.038 + z * 0.032) * 3.4 +
-      Math.sin(x * 0.052 - z * 0.044) * 1.9;
-    const trailBumps = Math.sin(x * 0.11) * Math.sin(z * 0.11) * 0.55;
-
-    // 6 Giant Directly-Climbable Snow-Capped Mountains right inside the arena!
-    let peakSum = 0;
-    const peaks = this.mountainPeaks || [
-      { x: 0, z: -145, r: 145, h: 88 },
-      { x: -165, z: -95, r: 130, h: 72 },
-      { x: 170, z: -85, r: 135, h: 78 },
-      { x: -155, z: 145, r: 125, h: 64 },
-      { x: 160, z: 150, r: 130, h: 68 },
-      { x: 0, z: 205, r: 118, h: 58 },
-    ];
-    for (const pk of peaks) {
-      const d = Math.hypot(x - pk.x, z - pk.z);
-      if (d < pk.r) {
-        const u = 1 - d / pk.r;
-        // Smooth rounded summit plateau + thrilling steep climbable flanks!
-        peakSum += pk.h * Math.pow(u, 1.48);
+  getActiveLakesNear(x, z) {
+    const cx0 = Math.round(x / CHUNK_SIZE);
+    const cz0 = Math.round(z / CHUNK_SIZE);
+    const out = [];
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const lk = this._getLakeForChunk(cx0 + dx, cz0 + dz);
+        if (lk) out.push(lk);
       }
     }
+    return out;
+  }
 
-    const raw = (majorHills + midRidges + trailBumps + peakSum) * centerFlat;
-    return Math.max(0.25, raw + 4.0 * centerFlat + 0.25);
+  isInWater(x, z) {
+    const cx0 = Math.round(x / CHUNK_SIZE);
+    const cz0 = Math.round(z / CHUNK_SIZE);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const lk = this._getLakeForChunk(cx0 + dx, cz0 + dz);
+        if (lk && Math.hypot(x - lk.x, z - lk.z) < lk.r * 0.96) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  _getBaseTerrainHeightAt(x, z) {
+    // Keep Basecamp meadow gently flat around (0, 24)
+    const distFromCenter = Math.hypot(x, z - 24);
+    const centerFlat = THREE.MathUtils.smoothstep(distFromCenter, 22, 58);
+
+    // Infinite repeating rolling mountain ridges, high climbable peaks & off-road valleys!
+    const macroPeak =
+      Math.pow(0.5 + 0.5 * Math.sin(x * 0.0105) * Math.cos(z * 0.0105), 1.65) * 68.0 +
+      Math.pow(0.5 + 0.5 * Math.sin(x * 0.0075 - z * 0.0085 + 1.1), 1.45) * 34.0;
+    const majorHills =
+      Math.sin(x * 0.018) * Math.cos(z * 0.017) * 9.5 +
+      Math.sin(x * 0.011 - z * 0.013) * 7.2;
+    const midRidges =
+      Math.cos(x * 0.038 + z * 0.032) * 3.1 +
+      Math.sin(x * 0.052 - z * 0.044) * 1.7;
+    const trailBumps = Math.sin(x * 0.11) * Math.sin(z * 0.11) * 0.48;
+
+    const raw = (macroPeak + majorHills + midRidges + trailBumps) * centerFlat;
+    return Math.max(0.25, raw + 2.8 * centerFlat + 0.25);
+  }
+
+  /**
+   * ⛰️🏞️ Continuous INFINITE alpine heightmap with carved natural lake basins in select repeating valleys!
+   */
+  getTerrainHeightAt(x, z) {
+    let h = this._getBaseTerrainHeightAt(x, z);
+    const cx0 = Math.round(x / CHUNK_SIZE);
+    const cz0 = Math.round(z / CHUNK_SIZE);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const lk = this._getLakeForChunk(cx0 + dx, cz0 + dz);
+        if (!lk) continue;
+        const d = Math.hypot(x - lk.x, z - lk.z);
+        const outerR = lk.r * 1.55;
+        if (d < outerR) {
+          // Smooth natural bank sloping gently into a splashable shallow lake floor!
+          const t = THREE.MathUtils.smoothstep(d, lk.r * 0.72, outerR);
+          const lakeBedY = lk.y - 0.55;
+          h = THREE.MathUtils.lerp(lakeBedY, h, t);
+        }
+      }
+    }
+    return Math.max(0.25, h);
   }
 
   getClosestRoadSample(worldPos) {
     const h = this.getTerrainHeightAt(worldPos.x, worldPos.z);
-    let zoneName = '⛰️ 자유 산악 오프로드 (직접 산 정상까지 등반 가능!)';
-    let zoneSub = 'CLIMBABLE ALPINE MOUNTAINS • DRIVE TO THE SNOWY SUMMITS!';
+    const inLake = this.isInWater(worldPos.x, worldPos.z);
+    let zoneName = '⛰️🏞️ 무한 산악 & 호수 오프로드 (끝없이 질주!)';
+    let zoneSub = 'INFINITE OFF-ROAD MOUNTAINS & LAKES • NO LIMITS!';
     let routeNo = 'MTN';
 
-    if (h >= 52) {
-      zoneName = `🏔️ 만년설 산 정상 등반!! (고도 ${Math.round(h)}M)`;
+    if (inLake) {
+      zoneName = '🏞️💦 산악 오프로드 에메랄드 호수!! (물보라 오프로드!)';
+      zoneSub = 'ALPINE OFF-ROAD LAKE • SPLASH & EXPLORE INFINITE VALLEYS!';
+      routeNo = 'LAKE';
+    } else if (h >= 50) {
+      zoneName = `🏔️ 무한 만년설 정상 등반!! (고도 ${Math.round(h)}M)`;
       zoneSub = `HIGH ALPINE SUMMIT • ELEV ${Math.round(h)}M`;
       routeNo = 'TOP';
     } else if (h >= 22) {
-      zoneName = `🌲 가파른 산악 등반 코스 (고도 ${Math.round(h)}M)`;
-      zoneSub = `MOUNTAIN CLIMB SLOPE • ELEV ${Math.round(h)}M`;
+      zoneName = `🌲 가파른 산악 오프로드 능선 (고도 ${Math.round(h)}M)`;
+      zoneSub = `INFINITE MOUNTAIN RIDGE • ELEV ${Math.round(h)}M`;
       routeNo = '4X4';
     } else if (Math.hypot(worldPos.x, worldPos.z - 24) < 35) {
-      zoneName = '⛺ 산악 오프로드 베이스캠프 · 정면 대설산 등반 출발!';
-      zoneSub = 'OFF-ROAD BASECAMP • CLIMB ANY MOUNTAIN PEAK!';
+      zoneName = '⛺ 무한 산악·호수 오프로드 베이스캠프';
+      zoneSub = 'INFINITE OFF-ROAD BASECAMP • LAKES & PEAKS REPEAT FOREVER!';
       routeNo = 'BASE';
     }
 
@@ -167,7 +277,7 @@ export class MountainMap {
       right: new THREE.Vector3(1, 0, 0),
       height: h,
       lateral: 0,
-      arenaHalf: this.arenaHalfSize,
+      arenaHalf: null, // 100% INFINITE — ZERO boundary walls!
       activeExit,
       zoneName,
       zoneSub,
@@ -176,7 +286,7 @@ export class MountainMap {
   }
 
   _setupLightingAndSky() {
-    const skyGeo = new THREE.SphereGeometry(2000, 32, 20);
+    const skyGeo = new THREE.SphereGeometry(2200, 32, 20);
     const skyMat = new THREE.ShaderMaterial({
       side: THREE.BackSide,
       depthWrite: false,
@@ -221,7 +331,7 @@ export class MountainMap {
     this.sunLight = new THREE.DirectionalLight('#fffbeb', 2.45);
     this.sunLight.position.set(160, 210, 140);
     this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.mapSize.set(1024, 1024);
     this.sunLight.shadow.camera.left = -220;
     this.sunLight.shadow.camera.right = 220;
     this.sunLight.shadow.camera.top = 220;
@@ -259,14 +369,19 @@ export class MountainMap {
     }
   }
 
-  _buildMountainTerrain() {
-    const size = MOUNTAIN_HALF_SIZE * 2;
-    const segs = 150;
-    const geo = new THREE.PlaneGeometry(size, size, segs, segs);
-    geo.rotateX(-Math.PI / 2);
+  _buildChunk(cx, cz) {
+    const cg = new THREE.Group();
+    const ox = cx * CHUNK_SIZE;
+    const oz = cz * CHUNK_SIZE;
+    const a = this._assets;
+    const lake = this._getLakeForChunk(cx, cz);
 
+    // 1. Vertex-colored Infinite Alpine Terrain Chunk (sandy shore -> lush meadow -> dirt -> granite -> snow!)
+    const geo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE, CHUNK_SEGS, CHUNK_SEGS);
+    geo.rotateX(-Math.PI / 2);
     const posAttr = geo.attributes.position;
     const colors = new Float32Array(posAttr.count * 3);
+    const cShore = new THREE.Color('#c2a679');
     const cMeadow = new THREE.Color('#4d7c0f');
     const cDirt = new THREE.Color('#785538');
     const cRock = new THREE.Color('#64748b');
@@ -274,13 +389,20 @@ export class MountainMap {
     const tmp = new THREE.Color();
 
     for (let i = 0; i < posAttr.count; i++) {
-      const vx = posAttr.getX(i);
-      const vz = posAttr.getZ(i);
-      const vy = this.getTerrainHeightAt(vx, vz);
+      const wx = ox + posAttr.getX(i);
+      const wz = oz + posAttr.getZ(i);
+      const vy = this.getTerrainHeightAt(wx, wz);
       posAttr.setY(i, vy);
 
-      // Vivid elevation-based alpine biome coloring (meadow -> mountain dirt -> granite cliff -> bright snow summit!)
-      if (vy < 14.0) {
+      let nearLakeShore = false;
+      if (lake) {
+        const dL = Math.hypot(wx - lake.x, wz - lake.z);
+        if (dL < lake.r * 1.18) nearLakeShore = true;
+      }
+
+      if (nearLakeShore) {
+        tmp.copy(cShore);
+      } else if (vy < 14.0) {
         tmp.copy(cMeadow).lerp(cDirt, THREE.MathUtils.clamp((vy - 2.0) / 12.0, 0, 1));
       } else if (vy < 44.0) {
         tmp.copy(cDirt).lerp(cRock, THREE.MathUtils.clamp((vy - 14.0) / 30.0, 0, 1));
@@ -295,103 +417,122 @@ export class MountainMap {
     posAttr.needsUpdate = true;
     geo.computeVertexNormals();
 
-    const mat = new THREE.MeshStandardMaterial({
-      map: createMountainDirtTexture(),
-      vertexColors: true,
-      roughness: 0.9,
-      metalness: 0.04,
-    });
-    const terrain = new THREE.Mesh(geo, mat);
+    const terrain = new THREE.Mesh(geo, a.terrainMat);
+    terrain.position.set(ox, 0, oz);
     terrain.receiveShadow = true;
-    this.group.add(terrain);
+    cg.add(terrain);
 
-    // Mountain summits are kept 100% open and clear (no flags, poles, or beacons on top of peaks!)
+    // 2. 🏞️ Sparkling Turquoise Mountain Lake Surface (when this chunk has a scenic lake!)
+    if (lake) {
+      const lakeGeo = new THREE.CircleGeometry(lake.r, 32);
+      lakeGeo.rotateX(-Math.PI / 2);
+      const lakeMesh = new THREE.Mesh(lakeGeo, a.lakeMat);
+      lakeMesh.position.set(lake.x, lake.y, lake.z);
+      cg.add(lakeMesh);
 
-    // Far-horizon alpine silhouette peaks well outside the climbable range (so every close mountain is 100% climbable!)
-    const ringMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.95 });
-    const capMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.85 });
-    for (let k = 0; k < 24; k++) {
-      const ang = (k / 24) * Math.PI * 2;
-      const dist = MOUNTAIN_HALF_SIZE + 220 + (k % 3) * 55;
-      const h = 135 + (k % 4) * 45;
-      const r = 115 + (k % 3) * 35;
-      const mtn = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), ringMat);
-      mtn.position.set(Math.cos(ang) * dist, h * 0.42, Math.sin(ang) * dist);
-      const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.36, h * 0.34, 6), capMat);
-      cap.position.set(mtn.position.x, h * 0.78, mtn.position.z);
-      this.group.add(mtn, cap);
+      // Natural shoreline boulders ringing parts of the lake bank
+      for (let b = 0; b < 6; b++) {
+        const ang = (b / 6) * Math.PI * 2 + (hash2D(cx + b, cz) % 10) * 0.1;
+        const bx = lake.x + Math.cos(ang) * (lake.r * 1.06);
+        const bz = lake.z + Math.sin(ang) * (lake.r * 1.06);
+        const by = this.getTerrainHeightAt(bx, bz);
+        const rock = new THREE.Mesh(a.rockGeo, a.boulderMat);
+        const s = 0.7 + (b % 3) * 0.45;
+        rock.scale.set(s * 1.25, s * 0.65, s);
+        rock.position.set(bx, by + s * 0.3, bz);
+        rock.rotation.set(b * 0.6, b * 1.1, 0);
+        cg.add(rock);
+      }
     }
-  }
 
-  _buildAlpineForestRocksAndRamps() {
-    const trunkMat = new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.9 });
-    const pineMat1 = new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.85 });
-    const pineMat2 = new THREE.MeshStandardMaterial({ color: '#166534', roughness: 0.85 });
-    const boulderMat = new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.92 });
-    const woodRampMat = new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.8 });
-
-    // 95 Alpine Pine Trees scattered naturally across slopes (leaving open driving valleys!)
-    for (let i = 0; i < 95; i++) {
-      const rx = (Math.sin(i * 19.7) * 0.5 + Math.cos(i * 7.3) * 0.5) * (MOUNTAIN_HALF_SIZE - 26);
-      const rz = (Math.cos(i * 13.1) * 0.5 + Math.sin(i * 23.9) * 0.5) * (MOUNTAIN_HALF_SIZE - 26);
-      if (Math.hypot(rx, rz - 15) < 34) continue; // Keep basecamp clear
-      const ry = this.getTerrainHeightAt(rx, rz);
-      if (ry > 26) continue; // Above treeline
+    // 3. 🌲 Infinite Alpine Pine Trees scattered around slopes & lakeside banks!
+    const isBase = cx === 0 && cz === 0;
+    for (let t = 0; t < 10; t++) {
+      const th = hash2D(cx * 29 + t * 7, cz * 37 + t * 11);
+      const tx = ox + ((th % 108) - 54);
+      const tz = oz + (((th >>> 8) % 108) - 54);
+      if (isBase && Math.hypot(tx, tz - 24) < 38) continue;
+      if (lake && Math.hypot(tx - lake.x, tz - lake.z) < lake.r + 5) continue;
+      const ty = this.getTerrainHeightAt(tx, tz);
+      if (ty > 32) continue;
 
       const tree = new THREE.Group();
-      tree.position.set(rx, ry, rz);
-      const scale = 0.85 + (i % 5) * 0.22;
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * scale, 0.48 * scale, 3.2 * scale, 6), trunkMat);
-      trunk.position.y = 1.6 * scale;
-      const c1 = new THREE.Mesh(new THREE.ConeGeometry(2.6 * scale, 5.2 * scale, 7), i % 2 === 0 ? pineMat1 : pineMat2);
-      c1.position.y = 4.6 * scale;
-      const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.9 * scale, 4.4 * scale, 7), pineMat1);
-      c2.position.y = 7.4 * scale;
+      tree.position.set(tx, ty, tz);
+      const sc = 0.85 + (t % 4) * 0.22;
+      tree.scale.setScalar(sc);
+      const trunk = new THREE.Mesh(a.trunkGeo, a.trunkMat);
+      trunk.position.y = 1.6;
+      const c1 = new THREE.Mesh(a.cone1Geo, t % 2 === 0 ? a.pineMat1 : a.pineMat2);
+      c1.position.y = 4.6;
+      const c2 = new THREE.Mesh(a.cone2Geo, a.pineMat1);
+      c2.position.y = 7.4;
       tree.add(trunk, c1, c2);
-      this.group.add(tree);
+      cg.add(tree);
     }
 
-    // 40 Rugged Mountain Boulders & Rock Outcrops (strictly on lower slopes, keeping mountain tops completely clear!)
-    for (let i = 0; i < 40; i++) {
-      const bx = Math.sin(i * 31.3) * (MOUNTAIN_HALF_SIZE - 30);
-      const bz = Math.cos(i * 29.7) * (MOUNTAIN_HALF_SIZE - 30);
-      if (Math.hypot(bx, bz - 15) < 32) continue;
+    // 4. 🪨 Off-Road Crawl Boulders & Periodic Wooden Jump Ramps!
+    for (let r = 0; r < 4; r++) {
+      const rh = hash2D(cx * 59 + r * 13, cz * 67 + r * 17);
+      const bx = ox + ((rh % 100) - 50);
+      const bz = oz + (((rh >>> 8) % 100) - 50);
+      if (isBase && Math.hypot(bx, bz - 24) < 36) continue;
+      if (lake && Math.hypot(bx - lake.x, bz - lake.z) < lake.r + 4) continue;
       const by = this.getTerrainHeightAt(bx, bz);
-      if (by > 22) continue; // Keep upper peaks completely open!
-      const s = 1.2 + (i % 4) * 0.75;
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), boulderMat);
-      rock.scale.set(1.2, 0.75, 1.0);
+      if (by > 28) continue;
+      const rock = new THREE.Mesh(a.rockGeo, a.boulderMat);
+      const s = 0.85 + (r % 3) * 0.55;
+      rock.scale.set(s * 1.2, s * 0.72, s);
       rock.position.set(bx, by + s * 0.35, bz);
-      rock.rotation.set(i * 0.7, i * 1.1, i * 0.5);
-      this.group.add(rock);
+      rock.rotation.set(r * 0.7, r * 1.3, 0.3);
+      cg.add(rock);
     }
 
-    // 4 Rustic Wooden Off-Road Stunt Jump Ramps scattered in open clearings!
-    [
-      { x: 0, z: -26, len: 18, h: 4.2, hw: 5.5 },
-      { x: -58, z: -48, len: 16, h: 4.5, hw: 5.0 },
-      { x: 64, z: -32, len: 16, h: 4.5, hw: 5.0 },
-      { x: 25, z: 72, len: 16, h: 4.2, hw: 5.0 },
-    ].forEach((r) => {
-      const baseH = this.getTerrainHeightAt(r.x, r.z);
-      const rampMesh = new THREE.Mesh(new THREE.BoxGeometry(r.hw * 2, 0.5, r.len), woodRampMat);
-      rampMesh.position.set(r.x, baseH + r.h * 0.45, r.z);
-      rampMesh.rotation.x = -Math.atan2(r.h, r.len);
-      this.group.add(rampMesh);
-      this.jumpRamps.push({
-        x: r.x,
-        zStart: r.z - r.len / 2,
-        zEnd: r.z + r.len / 2,
-        length: r.len,
-        height: r.h,
-        halfW: r.hw,
-      });
-    });
+    const rampHash = hash2D(cx * 11, cz * 19);
+    if (!isBase && (rampHash % 3) === 0) {
+      const rx = ox + ((rampHash % 48) - 24);
+      const rz = oz + (((rampHash >>> 8) % 48) - 24);
+      if (!lake || Math.hypot(rx - lake.x, rz - lake.z) > lake.r + 12) {
+        const ry = this.getTerrainHeightAt(rx, rz);
+        const ramp = new THREE.Mesh(a.rampGeo, a.woodRampMat);
+        ramp.position.set(rx, ry + 1.85, rz);
+        ramp.rotation.x = -Math.atan2(4.0, 15.0);
+        cg.add(ramp);
+      }
+    }
+
+    return cg;
+  }
+
+  _updateChunksAround(px, pz) {
+    const cx = Math.round(px / CHUNK_SIZE);
+    const cz = Math.round(pz / CHUNK_SIZE);
+    if (cx === this._lastChunkX && cz === this._lastChunkZ) return;
+    this._lastChunkX = cx;
+    this._lastChunkZ = cz;
+
+    const needed = new Set();
+    for (let dx = -CHUNK_RADIUS; dx <= CHUNK_RADIUS; dx++) {
+      for (let dz = -CHUNK_RADIUS; dz <= CHUNK_RADIUS; dz++) {
+        const k = `${cx + dx},${cz + dz}`;
+        needed.add(k);
+        if (!this.chunkMap.has(k)) {
+          const chunk = this._buildChunk(cx + dx, cz + dz);
+          this.group.add(chunk);
+          this.chunkMap.set(k, chunk);
+        }
+      }
+    }
+    for (const [k, chunk] of this.chunkMap.entries()) {
+      if (!needed.has(k)) {
+        this.group.remove(chunk);
+        this.chunkMap.delete(k);
+      }
+    }
   }
 
   _buildCampStoreAndPortals() {
     // Alpine Basecamp Convenience Store + Off-Road Banner
-    const store = createConvenienceStoreMesh('⛺ 산악 오프로드 24시 휴게소');
+    const store = createConvenienceStoreMesh('⛺ 무한 산악·호수 24시 휴게소');
     const sy = this.getTerrainHeightAt(-28, 30);
     store.group.position.set(-28, sy, 30);
     store.group.rotation.y = Math.PI * 0.35;
@@ -454,10 +595,19 @@ export class MountainMap {
   }
 
   update(dt, elapsed, playerPos) {
-    if (playerPos && this.sunLight) {
-      this.sunLight.position.set(playerPos.x + 140, 200, playerPos.z + 120);
-      this.sunLight.target.position.copy(playerPos);
-      this.sunLight.target.updateMatrixWorld();
+    if (playerPos) {
+      this._updateChunksAround(playerPos.x, playerPos.z);
+      if (this.skyDome) {
+        this.skyDome.position.set(playerPos.x, 0, playerPos.z);
+      }
+      if (this.sunLight) {
+        this.sunLight.position.set(playerPos.x + 140, 200, playerPos.z + 120);
+        this.sunLight.target.position.copy(playerPos);
+        this.sunLight.target.updateMatrixWorld();
+      }
+    }
+    if (this._assets && this._assets.lakeMat) {
+      this._assets.lakeMat.emissiveIntensity = 0.22 + Math.sin(elapsed * 2.2) * 0.08;
     }
     for (const c of this.storeCoins) {
       c.rotation.y = elapsed * 2.6;

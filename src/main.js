@@ -630,7 +630,14 @@ window.addEventListener('keydown', (e) => {
   if (code === 'Digit7' || code === 'Numpad7') {
     input.key7 = true;
     const isJetEngineNow = physics.jetMode || (carModel.carType === 'customjet' && physics.flying);
-    if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'onewheelcube' && !input.key6 && !e.repeat) {
+    if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'rectmonster' && !input.key6 && !e.repeat) {
+      // ◀️ [7] Left Orange Edge Blinker on Blue & White Rectangle Monster Truck!
+      turnSignalState = turnSignalState === 'left' ? null : 'left';
+      turnSignalTimer = 0;
+      turnSignalBlinkOn = !!turnSignalState;
+      audio.playTurnSignalClick(true);
+      showToast(turnSignalState === 'left' ? '◀️ [7] 렉탱글 몬스터 왼쪽 주황 깜빡이 ON!' : '◀️ [7] 왼쪽 깜빡이 OFF');
+    } else if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'onewheelcube' && !input.key6 && !e.repeat) {
       const jetOn = typeof carModel.toggleCubeJetMode === 'function' ? carModel.toggleCubeJetMode() : false;
       if (jetOn) {
         audio.playMissileLaunch();
@@ -699,6 +706,14 @@ window.addEventListener('keydown', (e) => {
           ? '🪂 [8] 제트 사이버 i8 낙하산 전개!! 안전하게 천천히 하강합니다!'
           : '⚡ [8] 낙하산을 접었습니다!'
       );
+    }
+    // ▶️ [8] Right Orange Edge Blinker on Blue & White Rectangle Monster Truck!
+    else if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'rectmonster' && !input.key9 && !input.key0 && !e.repeat) {
+      turnSignalState = turnSignalState === 'right' ? null : 'right';
+      turnSignalTimer = 0;
+      turnSignalBlinkOn = !!turnSignalState;
+      audio.playTurnSignalClick(true);
+      showToast(turnSignalState === 'right' ? '▶️ [8] 렉탱글 몬스터 오른쪽 주황 깜빡이 ON!' : '▶️ [8] 오른쪽 깜빡이 OFF');
     }
     // ◀️ [8] Left Turn Signal Blinker (Rolls-Royce Phantom ONLY!)
     else if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'rollsroyce' && !input.key9 && !input.key0 && !e.repeat) {
@@ -1160,6 +1175,21 @@ window.addEventListener('keydown', (e) => {
     }
   }
   if (code === 'KeyO') toggleFighterJetMode();
+  // 🟦⬜ [2] UP / [3] DOWN Adjustable Hydraulic Ride Height on Blue & White Rectangle Monster Truck!
+  if (!isWalking && !physics.jetMode && carModel.carType === 'rectmonster' && !e.repeat) {
+    if ((code === 'Digit2' || code === 'Numpad2') && !input.key3) {
+      rectMonsterLift = Math.min(1.25, Math.round((rectMonsterLift + 0.3) * 100) / 100);
+      audio.playBoostPad();
+      showToast(`⬆️ [2] 렉탱글 몬스터 차고 UP!! (${rectMonsterLift >= 0 ? '+' : ''}${rectMonsterLift.toFixed(2)}m)`);
+      return;
+    }
+    if ((code === 'Digit3' || code === 'Numpad3') && !input.key2) {
+      rectMonsterLift = Math.max(-0.55, Math.round((rectMonsterLift - 0.3) * 100) / 100);
+      audio.playConeHit();
+      showToast(`⬇️ [3] 렉탱글 몬스터 차고 DOWN!! (${rectMonsterLift >= 0 ? '+' : ''}${rectMonsterLift.toFixed(2)}m)`);
+      return;
+    }
+  }
   if ((code === 'Digit3' || code === 'Numpad3') && !isWalking && !input.key2 && carModel.carType === 'railcube' && !e.repeat) {
     // ⛷️❄️ [3] Off-Road Rail Cube Car SKIING MODE — Deploys twin 3D skis underneath & glides smoothly across Ice & Snow!
     physics.railCubeSkiMode = !physics.railCubeSkiMode;
@@ -2408,6 +2438,7 @@ const tankShellMat = new THREE.MeshBasicMaterial({ color: '#f97316' });
 let doubleOrangeBulletMode = false;
 let dragChuteOpen = false;
 let rectMonsterTailOpen = false;
+let rectMonsterLift = 0;
 let cubeJumpLaunchTimer = 0; // 🪂 [9] Drag Racer Rear Blue-Bag Braking Parachute toggle!
 
 // 🚜 EXCAVATOR (포크레인) REAL GRAVEL & DIRT DIGGING + DUMPING SYSTEM (ALL MAPS + CONSTRUCTION SITE MOUNDS!)
@@ -4568,7 +4599,7 @@ document.querySelectorAll('#time-buttons .time-btn').forEach((btn) => {
 });
 
 let mainMenuIntervalTimer = 0;
-const MAIN_MENU_INTERVAL_SEC = 600; // Auto-open Main Menu every 10 minutes (600s)
+const MAIN_MENU_INTERVAL_SEC = 300; // Auto-open Main Menu every 5 minutes (300s)
 const btnMainMenu = document.getElementById('btn-main-menu');
 
 function openMainMenu(fromTimer = false) {
@@ -4592,7 +4623,7 @@ function openMainMenu(fromTimer = false) {
   });
   autoSaveGame();
   if (fromTimer) {
-    showToast('⏰ 10분이 지나 메인 메뉴가 열렸습니다! 차량·맵을 바꾸거나 주행 시작을 눌러 계속하세요!');
+    showToast('⏰ 5분이 지나 메인 메뉴가 열렸습니다! 차량·맵을 바꾸거나 주행 시작을 눌러 계속하세요!');
   }
 }
 
@@ -5015,8 +5046,8 @@ function drawMinimap() {
                     ? mountainWarMap
                     : constructionMap;
     const pPosRef = isWalking ? sansChar.pos : physics.pos;
-    const centerX = isVillage || isSnowMountain ? pPosRef.x : 0;
-    const centerZ = isVillage || isSnowMountain ? pPosRef.z : 0;
+    const centerX = isVillage || isSnowMountain || isMountain ? pPosRef.x : 0;
+    const centerZ = isVillage || isSnowMountain || isMountain ? pPosRef.z : 0;
     const mapX = (x) => ((x - centerX + half) / (half * 2)) * (w - 14) + 7;
     const mapZ = (z) => ((z - centerZ + half) / (half * 2)) * (h - 14) + 7;
 
@@ -5041,6 +5072,22 @@ function drawMinimap() {
     mmCtx.strokeStyle = isEgypt ? '#facc15' : isHouse || isHouseVillage || isVillage ? '#4ade80' : isMountain ? '#a3e635' : isMilitary ? '#38bdf8' : isMountainWar ? '#ef4444' : '#f97316';
     mmCtx.lineWidth = 2;
     mmCtx.strokeRect(6, 6, w - 12, h - 12);
+
+    if ((isMountain || isSnowMountain) && typeof currentMap.getActiveLakesNear === 'function') {
+      const lakes = currentMap.getActiveLakesNear(pPosRef.x, pPosRef.z);
+      mmCtx.fillStyle = '#0ea5e9';
+      mmCtx.strokeStyle = '#bae6fd';
+      mmCtx.lineWidth = 1;
+      for (const lk of lakes) {
+        const lx = mapX(lk.x);
+        const lz = mapZ(lk.z);
+        const lr = Math.max(3, (lk.r / (half * 2)) * (w - 14));
+        mmCtx.beginPath();
+        mmCtx.arc(lx, lz, lr, 0, Math.PI * 2);
+        mmCtx.fill();
+        mmCtx.stroke();
+      }
+    }
 
     if (isHouseVillage) {
       // Draw Blue River down center, Red Suspension Bridge, West House Marker & East Village Roads!
@@ -6671,9 +6718,9 @@ function animate() {
         }
       }
 
-      // ◀️▶️ Update [8] Left / [9] Right Turn Signal 0.38s Blinker Relay (Rolls-Royce Phantom only!) & Dashboard HUD!
-      const isPhantom = carModel.carType === 'rollsroyce';
-      if (isPhantom && turnSignalState && !physics.jetMode) {
+      // ◀️▶️ Update Turn Signal 0.38s Blinker Relay & White Reverse Lights (Rolls-Royce [8]/[9] & Rectangle Monster [7]/[8]!)
+      const hasTurnAndRev = carModel.carType === 'rollsroyce' || carModel.carType === 'rectmonster';
+      if (hasTurnAndRev && turnSignalState && !physics.jetMode) {
         turnSignalTimer += dt;
         if (turnSignalTimer >= 0.38) {
           turnSignalTimer -= 0.38;
@@ -6681,18 +6728,18 @@ function animate() {
           audio.playTurnSignalClick(turnSignalBlinkOn);
         }
       } else {
-        if (!isPhantom) turnSignalState = null;
+        if (!hasTurnAndRev) turnSignalState = null;
         turnSignalBlinkOn = false;
       }
       const brakeLampLit = !!(input.handbrake || physics.braking || physics.burnoutActive) && !physics.flying;
-      const revLampLit = isPhantom && !physics.burnoutActive && !!(input.down || physics.forwardSpeed < -0.5) && !physics.flying;
+      const revLampLit = hasTurnAndRev && !physics.burnoutActive && !!(input.down || physics.forwardSpeed < -0.5) && !physics.flying;
       if (elBlinkLeft) {
-        const onL = isPhantom && turnSignalState === 'left' && turnSignalBlinkOn;
+        const onL = hasTurnAndRev && turnSignalState === 'left' && turnSignalBlinkOn;
         elBlinkLeft.style.color = onL ? '#ff9800' : 'rgba(148,163,184,0.45)';
         elBlinkLeft.style.textShadow = onL ? '0 0 12px #ff9800' : 'none';
       }
       if (elBlinkRight) {
-        const onR = isPhantom && turnSignalState === 'right' && turnSignalBlinkOn;
+        const onR = hasTurnAndRev && turnSignalState === 'right' && turnSignalBlinkOn;
         elBlinkRight.style.color = onR ? '#ff9800' : 'rgba(148,163,184,0.45)';
         elBlinkRight.style.textShadow = onR ? '0 0 12px #ff9800' : 'none';
       }
@@ -6718,8 +6765,8 @@ function animate() {
         handbrake: input.handbrake || physics.handbrake,
         burnout: !!physics.burnoutActive,
         reversing: revLampLit,
-        turnSignal: isPhantom ? turnSignalState : null,
-        turnBlinkOn: isPhantom && turnSignalBlinkOn,
+        turnSignal: hasTurnAndRev ? turnSignalState : null,
+        turnBlinkOn: hasTurnAndRev && turnSignalBlinkOn,
         boosting: physics.boosting,
         flying: physics.flying,
         jetMode: physics.jetMode,
@@ -6728,6 +6775,7 @@ function animate() {
         parachuteOpen: physics.parachuteOpen,
         dragChuteOpen: carModel.carType === 'dragracer' && dragChuteOpen,
         rectMonsterTailOpen: carModel.carType === 'rectmonster' && rectMonsterTailOpen,
+        rectMonsterLift: carModel.carType === 'rectmonster' ? rectMonsterLift : 0,
         underbodyFire: busUnderbodyFire,
         blueFire: busBlueFire,
         busDriveMode: carModel.carType === 'monsterbus' ? physics.busDriveMode : 'normal',
@@ -6794,7 +6842,8 @@ function animate() {
         carModel.carType === 'customcube' ||
         carModel.carType === 'militarycube' ||
         carModel.carType === 'monsterbus' ||
-        carModel.carType === 'trackedbus';
+        carModel.carType === 'trackedbus' ||
+        carModel.carType === 'rectmonster';
       if (onWater) {
         particles.emitWaterWake(dt, wheelWorld, physics.vel, physics.speed, !physics.airborne && !physics.flying, isMonsterWader);
         if (
@@ -6887,13 +6936,22 @@ function animate() {
         }
         if (isHardCornering) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.34 + Math.min(0.4, Math.abs(physics.steerAngle) * 0.55));
         if (physics.offroadMode && physics.speed > 6) tireSmokeIntensity = Math.max(tireSmokeIntensity, 0.42);
+        // 🟦⬜ Extra-thick billowing tire smoke on the Blue & White Rectangle Monster Truck!
+        if (carModel.carType === 'rectmonster') {
+          if (physics.throttle > 0.1 || physics.speed > 2.5 || isHardBraking || isStandingBurnout || groundedDrift) {
+            tireSmokeIntensity = Math.max(tireSmokeIntensity * 1.9, 0.92);
+          }
+          if ((isLaunchWheelspin || groundedDrift || isStandingBurnout || isHardBraking) && wheelWorld.length >= 4) {
+            particles.emitBurnoutSmoke(dt, wheelWorld.slice(2));
+          }
+        }
       }
       const tireDustTint = !!(physics.offroadMode || currentMap.isEgypt || currentMap.isMountain || currentMap.isMonsterArena);
       particles.emitDriftEffects(dt, wheelWorld, physics.vel, physics.driftIntensity, !onWater && groundedDrift, {
         tireSmokeIntensity,
-        laySkidMarks: isHardBraking || isStandingBurnout,
+        laySkidMarks: isHardBraking || isStandingBurnout || (carModel.carType === 'rectmonster' && (groundedDrift || isLaunchWheelspin)),
         groundY: physics.pos.y,
-        sizeScale: isMonsterWader ? 1.45 : 1.0,
+        sizeScale: carModel.carType === 'rectmonster' ? 1.95 : isMonsterWader ? 1.45 : 1.0,
         dustTint: tireDustTint,
       });
       particles.emitEngineDamage(dt, carModel.getEngineWorldPos(), physics.vel, carModel.health.engine);

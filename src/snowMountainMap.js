@@ -46,6 +46,8 @@ export class SnowMountainMap {
     this.isOpenArena = true;
     this.isMountain = true;
     this.isSnowMountain = true;
+    this.isInfiniteOffroad = true;
+    this._lakeCache = new Map();
     this.arenaHalfSize = SNOW_MOUNTAIN_HALF_SIZE;
     this.halfRoad = SNOW_MOUNTAIN_HALF_SIZE;
     this.totalLength = 2400;
@@ -124,6 +126,15 @@ export class SnowMountainMap {
   _initSharedAssets() {
     this._assets = {
       terrainMat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.04 }),
+      lakeMat: new THREE.MeshPhysicalMaterial({
+        color: '#0ea5e9',
+        emissive: '#0284c7',
+        emissiveIntensity: 0.28,
+        roughness: 0.1,
+        metalness: 0.25,
+        transparent: true,
+        opacity: 0.84,
+      }),
       trunkMat: new THREE.MeshStandardMaterial({ color: '#5c3a21', roughness: 0.9 }),
       pineDarkMat: new THREE.MeshStandardMaterial({ color: '#14532d', roughness: 0.85 }),
       snowCapMat: new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.72 }),
@@ -151,11 +162,58 @@ export class SnowMountainMap {
     if (this.ambientLight) this.ambientLight.visible = visible;
   }
 
-  /**
-   * 🏔️ Continuous, deterministic INFINITE Steep, Rocky, Hard-to-Climb Snowy Alpine Mountain heightfield!
-   * Flat cozy Basecamp clearing near (0,0), soaring into dramatic steep 95–120m rocky peaks, craggy ledges & tough off-road moguls!
-   */
-  getTerrainHeightAt(x = 0, z = 0) {
+  _getLakeForChunk(cx, cz) {
+    const key = `${cx},${cz}`;
+    if (this._lakeCache.has(key)) return this._lakeCache.get(key);
+    // Keep Basecamp (0,0) and the Ski Slope chunks directly north/east clear!
+    if ((cx === 0 && cz === 0) || (cx === 0 && cz === -1)) {
+      this._lakeCache.set(key, null);
+      return null;
+    }
+    const h = hash2D(cx * 37 + 11, cz * 61 + 5);
+    const hasLake = (cx === -1 && cz === -1) || (cx === 1 && cz === 1) || (h % 100) < 32;
+    if (!hasLake) {
+      this._lakeCache.set(key, null);
+      return null;
+    }
+    const ox = cx * CHUNK_SIZE;
+    const oz = cz * CHUNK_SIZE;
+    const lx = ox + (((h >>> 5) % 40) - 20);
+    const lz = oz + (((h >>> 11) % 40) - 20);
+    const r = 24 + ((h >>> 17) % 15);
+    const baseH = this._getBaseSnowTerrainHeightAt(lx, lz);
+    const waterY = Math.max(2.0, Math.min(24.0, baseH * 0.55 + 1.6));
+    const lake = { x: lx, z: lz, r, y: waterY };
+    this._lakeCache.set(key, lake);
+    return lake;
+  }
+
+  getActiveLakesNear(x, z) {
+    const cx0 = Math.round(x / CHUNK_SIZE);
+    const cz0 = Math.round(z / CHUNK_SIZE);
+    const out = [];
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        const lk = this._getLakeForChunk(cx0 + dx, cz0 + dz);
+        if (lk) out.push(lk);
+      }
+    }
+    return out;
+  }
+
+  isInWater(x, z) {
+    const cx0 = Math.round(x / CHUNK_SIZE);
+    const cz0 = Math.round(z / CHUNK_SIZE);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const lk = this._getLakeForChunk(cx0 + dx, cz0 + dz);
+        if (lk && Math.hypot(x - lk.x, z - lk.z) < lk.r * 0.96) return true;
+      }
+    }
+    return false;
+  }
+
+  _getBaseSnowTerrainHeightAt(x = 0, z = 0) {
     const distBase = Math.hypot(x, z);
     // Smooth flat Basecamp clearing within 46m of origin so Basecamp, Lodge & Portals sit cleanly!
     const blend = Math.max(0, Math.min(1, (distBase - 38) / 48));
@@ -177,6 +235,28 @@ export class SnowMountainMap {
 
     const rawH = Math.max(0.25, macroPeak + sharpRidge + rockyMoguls);
     return 0.25 + (rawH - 0.25) * smoothBlend;
+  }
+
+  /**
+   * 🏔️ Continuous, deterministic INFINITE Steep, Rocky Snowy Alpine Mountain heightfield with repeating Glacial Lakes!
+   */
+  getTerrainHeightAt(x = 0, z = 0) {
+    let h = this._getBaseSnowTerrainHeightAt(x, z);
+    const cx0 = Math.round(x / CHUNK_SIZE);
+    const cz0 = Math.round(z / CHUNK_SIZE);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const lk = this._getLakeForChunk(cx0 + dx, cz0 + dz);
+        if (!lk) continue;
+        const d = Math.hypot(x - lk.x, z - lk.z);
+        const outerR = lk.r * 1.5;
+        if (d < outerR) {
+          const t = THREE.MathUtils.smoothstep(d, lk.r * 0.72, outerR);
+          h = THREE.MathUtils.lerp(lk.y - 0.55, h, t);
+        }
+      }
+    }
+    return Math.max(0.25, h);
   }
 
   getClosestRoadSample(worldPos) {
@@ -1009,6 +1089,14 @@ export class SnowMountainMap {
 
     const hVal = hash2D(cx, cz);
     const isBasecampChunk = cx === 0 && cz === 0;
+    const lake = this._getLakeForChunk(cx, cz);
+    if (lake) {
+      const lakeGeo = new THREE.CircleGeometry(lake.r, 30);
+      lakeGeo.rotateX(-Math.PI / 2);
+      const lakeMesh = new THREE.Mesh(lakeGeo, a.lakeMat);
+      lakeMesh.position.set(lake.x, lake.y, lake.z);
+      cg.add(lakeMesh);
+    }
 
     if (!isBasecampChunk) {
       // 2. 🏁 DOUBLE OFF-ROAD COURSE CHECKPOINT GATES per chunk (packed steep mountain off-road courses!)
@@ -1057,6 +1145,7 @@ export class SnowMountainMap {
         const th = hash2D(cx * 31 + t * 7, cz * 47 + t * 11);
         const tx = ox + ((th % 110) - 55);
         const tz = oz + (((th >>> 8) % 110) - 55);
+        if (lake && Math.hypot(tx - lake.x, tz - lake.z) < lake.r + 5) continue;
         if (gatePositions.some(([gx, gz]) => Math.hypot(tx - gx, tz - gz) < 11)) continue;
         const ty = this.getTerrainHeightAt(tx, tz);
         const treeScale = 0.85 + ((th >>> 16) % 7) * 0.1;

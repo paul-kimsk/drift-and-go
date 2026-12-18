@@ -933,9 +933,10 @@ export class CarPhysics {
       this.carModel.carType === 'militarycube';
     const canFloatOnWater = !!(spec.isYacht || spec.isAmphibious || isBusAmphibious || isMegaMonster);
     const mapHasWaterCheck = typeof this.map.isInWater === 'function';
+    const isShallowOffroadLake = !!(this.map.isMountain || this.map.isSnowMountain);
     if (mapHasWaterCheck && !this.flying && !this.jetMode) {
       const inWater = this.map.isInWater(this.pos.x, this.pos.z);
-      if (inWater && !canFloatOnWater) {
+      if (inWater && !canFloatOnWater && !isShallowOffroadLake) {
         if (this.sinkingTimer === 0) {
           events.waterSinking = true;
         }
@@ -1179,8 +1180,8 @@ export class CarPhysics {
       }
     }
 
-    // 4. Infinite Open Village (NO boundary walls in ANY direction!)
-    if (this.map.isInfiniteVillage) {
+    // 4. Infinite Open Village & Infinite Off-Road Mountains/Lakes (NO boundary walls in ANY direction!)
+    if (this.map.isInfiniteVillage || this.map.isInfiniteOffroad) {
       this.onKerb = false;
       return;
     }

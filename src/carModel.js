@@ -7630,12 +7630,47 @@ export class SportsCarModel {
       tire.castShadow = true;
       const rim = new THREE.Mesh(rimGeo, rimMat);
 
-      for (let k = 0; k < 5; k++) {
-        const spoke = new THREE.Mesh(spokeGeo, rimMat);
-        spoke.rotation.x = (k * Math.PI) / 5;
-        spinGroup.add(spoke);
+      if (this.carType === 'rectmonster' || this.carType === 'cybertruck') {
+        // 📐 Real Tesla Cybertruck 7-Spoke Angular Geometric Matte-Black Aero Wheel Cover!
+        const sideSign = cfg.x >= 0 ? 1 : -1;
+        const coverX = sideSign * (tireWidth * 0.5 + 0.025);
+        const aeroMat = new THREE.MeshStandardMaterial({ color: '#14171f', metalness: 0.42, roughness: 0.52 });
+        const ribMat = new THREE.MeshStandardMaterial({ color: '#242936', metalness: 0.58, roughness: 0.38 });
+        const hubMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.72, roughness: 0.28 });
+
+        const aeroPlateGeo = new THREE.CylinderGeometry(rimRadius * 1.18, rimRadius * 1.18, 0.075, 7);
+        aeroPlateGeo.rotateZ(Math.PI / 2);
+        const aeroPlate = new THREE.Mesh(aeroPlateGeo, aeroMat);
+        aeroPlate.position.x = coverX;
+
+        const hubCapGeo = new THREE.CylinderGeometry(rimRadius * 0.34, rimRadius * 0.42, 0.11, 7);
+        hubCapGeo.rotateZ(Math.PI / 2);
+        const hubCap = new THREE.Mesh(hubCapGeo, hubMat);
+        hubCap.position.x = coverX + sideSign * 0.02;
+
+        spinGroup.add(tire, rim, aeroPlate, hubCap);
+        for (let k = 0; k < 7; k++) {
+          const ang = (k / 7) * Math.PI * 2;
+          const ribLen = tireRadius * 0.96 - rimRadius * 0.28;
+          const rib = new THREE.Mesh(new THREE.BoxGeometry(0.085, ribLen, tireRadius * 0.14), ribMat);
+          const midR = rimRadius * 0.28 + ribLen * 0.5;
+          rib.position.set(coverX + sideSign * 0.022, Math.cos(ang) * midR, Math.sin(ang) * midR);
+          rib.rotation.x = ang;
+          // Crisp dark angular wedge lug extending slightly onto the outer tire sidewall!
+          const lug = new THREE.Mesh(new THREE.BoxGeometry(0.09, tireRadius * 0.2, tireRadius * 0.22), aeroMat);
+          const lugR = tireRadius * 0.88;
+          lug.position.set(coverX + sideSign * 0.015, Math.cos(ang) * lugR, Math.sin(ang) * lugR);
+          lug.rotation.x = ang;
+          spinGroup.add(rib, lug);
+        }
+      } else {
+        for (let k = 0; k < 5; k++) {
+          const spoke = new THREE.Mesh(spokeGeo, rimMat);
+          spoke.rotation.x = (k * Math.PI) / 5;
+          spinGroup.add(spoke);
+        }
+        spinGroup.add(tire, rim);
       }
-      spinGroup.add(tire, rim);
       pivot.add(spinGroup);
 
       if (!isBike) {
@@ -7810,24 +7845,34 @@ export class SportsCarModel {
       topTailAccent.position.set(0, 3.12, -2.745);
       this.bodyGroup.add(topBrakeLine, topTailAccent);
 
-      // Outer Left & Right EDGES -> Glowing Orange Edge Lights!
-      const orangeEdgeMat = new THREE.MeshStandardMaterial({
-        color: '#ff9500',
-        emissive: '#ff7b00',
-        emissiveIntensity: 4.5,
+      // Outer Left (+X) & Right (-X) EDGES -> Controllable Orange Blinkers ([7] Left / [8] Right)!
+      this.turnLeftMat = new THREE.MeshStandardMaterial({
+        color: '#78350f',
+        emissive: '#ff8c00',
+        emissiveIntensity: 0.06,
         roughness: 0.16,
       });
-      [-1.2, 1.2].forEach((ex) => {
-        const edgeOrange = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 0.08), orangeEdgeMat);
-        edgeOrange.position.set(ex, 2.46, -2.74);
-        this.bodyGroup.add(edgeOrange);
+      this.turnRightMat = new THREE.MeshStandardMaterial({
+        color: '#78350f',
+        emissive: '#ff8c00',
+        emissiveIntensity: 0.06,
+        roughness: 0.16,
       });
+      const edgeOrangeL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 0.08), this.turnLeftMat);
+      edgeOrangeL.position.set(1.2, 2.46, -2.74);
+      const edgeOrangeR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.88, 0.08), this.turnRightMat);
+      edgeOrangeR.position.set(-1.2, 2.46, -2.74);
+      this.turnLeftLight = new THREE.PointLight('#ff8c00', 0, 14);
+      this.turnLeftLight.position.set(1.2, 2.46, -3.15);
+      this.turnRightLight = new THREE.PointLight('#ff8c00', 0, 14);
+      this.turnRightLight.position.set(-1.2, 2.46, -3.15);
+      this.bodyGroup.add(edgeOrangeL, edgeOrangeR, this.turnLeftLight, this.turnRightLight);
 
-      // Clean White Back / Reverse Lights between the orange edges!
+      // Clean White Back / Reverse Lights (OFF normally, blaze bright WHITE ONLY when backing up!)
       this.reverseLampMat = new THREE.MeshStandardMaterial({
-        color: '#e2e8f0',
+        color: '#475569',
         emissive: '#ffffff',
-        emissiveIntensity: 1.8,
+        emissiveIntensity: 0.05,
         roughness: 0.14,
       });
       [-0.48, 0.48].forEach((rx) => {
@@ -8635,7 +8680,9 @@ export class SportsCarModel {
       this.airSuspPitchVel += ((targetPitch - this.airSuspPitch) * kAng - this.airSuspPitchVel * dAng) * dt;
       this.airSuspPitch = THREE.MathUtils.clamp(this.airSuspPitch + this.airSuspPitchVel * dt, -(pitchCap + 0.015), pitchCap + 0.015);
 
-      this.bodyGroup.position.y = baseRideDropY + this.airSuspY + offroadLiftY + offroadBounce;
+      const targetRectLift = isHardRect && !state.jetMode ? (state.rectMonsterLift || 0) : 0;
+      this.rectMonsterLiftY = THREE.MathUtils.lerp(this.rectMonsterLiftY || 0, targetRectLift, Math.min(1, dt * 8.5));
+      this.bodyGroup.position.y = baseRideDropY + this.airSuspY + offroadLiftY + offroadBounce + (isHardRect ? this.rectMonsterLiftY : 0);
       this.bodyGroup.rotation.z = this.airSuspRoll;
       this.bodyGroup.rotation.x = this.airSuspPitch;
     } else if (this.carType === 'railcar') {
@@ -9024,10 +9071,6 @@ export class SportsCarModel {
       if (this.brakePointLight) {
         this.brakePointLight.position.set(0, 3.12, -3.15);
         this.brakePointLight.intensity = braking ? 22.0 : 4.5;
-      }
-      if (this.reverseLampMat && !reversing) {
-        this.reverseLampMat.color.set('#f8fafc');
-        this.reverseLampMat.emissiveIntensity = 1.6;
       }
       if (this.rectMonsterTailGroup) {
         const targetTail = state.rectMonsterTailOpen && !state.jetMode ? 1 : 0;
