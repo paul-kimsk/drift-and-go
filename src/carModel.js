@@ -1172,8 +1172,25 @@ export class SportsCarModel {
       this.bodyGroup.remove(this.bodyGroup.children[0]);
     }
     for (const w of this.wheels) {
-      this.root.remove(w.pivot);
+      if (w.pivot && w.pivot.parent) w.pivot.parent.remove(w.pivot);
     }
+    if (this.rectSuspGroup) {
+      this.root.remove(this.rectSuspGroup);
+      this.rectSuspGroup = null;
+    }
+    this.rectSuspLinks = [];
+    if (this.monsterBikeWheelTiltGroup) {
+      this.root.remove(this.monsterBikeWheelTiltGroup);
+      this.monsterBikeWheelTiltGroup = null;
+    }
+    this.monsterBikeHandlebar = null;
+    this.monsterBikeServoHorn = null;
+    this.monsterBikeTiltPistons = [];
+    this.rainbowLightMats = [];
+    this.rectMonsterTailGroup = null;
+    this.rectMonsterTailBlade = null;
+    this.bodyGroup.position.set(0, 0, 0);
+    this.bodyGroup.rotation.set(0, 0, 0);
     this.wheels = [];
     this.frontWheelPivots = [];
     this.brakeCalipers = [];
@@ -5332,289 +5349,19 @@ export class SportsCarModel {
     this._buildRectConnectedSuspension(true);
   }
 
-  // ==================== 🔩 LIVE-CONNECTED ARTICULATED SUSPENSION (ANCHORED FROM WHEELS DIRECTLY TO THE RECTANGLE!) ====================
-  _buildRectConnectedSuspension(isStreetRect) {
-    const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.85, roughness: 0.28 });
-    const armMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.82, roughness: 0.26 });
-    const chromeMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', metalness: 0.96, roughness: 0.1 });
-    const coilMat = new THREE.MeshStandardMaterial({ color: '#2563eb', metalness: 0.58, roughness: 0.22 });
-
-    const sg = new THREE.Group();
-    this.rectSuspGroup = sg;
+  // ==================== 🔩 SUSPENSION DISABLED (CLEAN RIGID FLEET — BOTTOM FRAMES KEPT INTACT!) ====================
+  _buildRectConnectedSuspension() {
+    this.rectSuspGroup = null;
     this.rectSuspLinks = [];
-
-    const addLink = (wheelAnchor, bodyAnchor, radius, mat, isCoilOver = false) => {
-      const linkGroup = new THREE.Group();
-      if (isCoilOver) {
-        // Telescoping Chrome Damper Piston (spans full 0..1 from wheel/axle straight into the rectangle!)
-        const rodGeo = new THREE.CylinderGeometry(radius * 0.44, radius * 0.44, 1.0, 10);
-        rodGeo.translate(0, 0.5, 0);
-        const rod = new THREE.Mesh(rodGeo, chromeMat);
-
-        // Upper Dark-Steel Shock Body Tube (anchored at the rectangle underside, 0.54..1.0)
-        const tubeGeo = new THREE.CylinderGeometry(radius * 0.88, radius * 0.82, 0.46, 12);
-        tubeGeo.translate(0, 0.77, 0);
-        const tube = new THREE.Mesh(tubeGeo, frameMat);
-
-        // Clean straight telescoping steel/chrome damper strut — ZERO coil springs!
-        linkGroup.add(rod, tube);
-
-        // Joint clevises at both ends so the connection is visibly bolted at wheel & body!
-        const botCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.72, 10, 8), frameMat);
-        const topCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.78, 10, 8), frameMat);
-        topCap.position.y = 1.0;
-        linkGroup.add(botCap, topCap);
-      } else {
-        const barGeo = new THREE.CylinderGeometry(radius, radius, 1.0, 10);
-        barGeo.translate(0, 0.5, 0);
-        const bar = new THREE.Mesh(barGeo, mat);
-        const botJoint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.25, 8, 6), frameMat);
-        const topJoint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.25, 8, 6), frameMat);
-        topJoint.position.y = 1.0;
-        linkGroup.add(bar, botJoint, topJoint);
-      }
-
-      sg.add(linkGroup);
-      this.rectSuspLinks.push({
-        mesh: linkGroup,
-        wheelAnchor: wheelAnchor.clone(),
-        bodyAnchor: bodyAnchor.clone(),
-      });
-    };
-
-    if (isStreetRect) {
-      // 🟦⬜ Street Rectangle Cars (rectcar & rainbowmonster): Clean Straight Double-Wishbone Arms & CV Drive Axles — ZERO Coil Springs & ZERO LEDs!
-      [1, -1].forEach((sz) => {
-        const wz = sz * 1.56;
-        [-1, 1].forEach((sx) => {
-          const knuckle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.24, 0.2), frameMat);
-          knuckle.position.set(sx * 0.98, 0.4, wz);
-          const hubStub = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.18, 10), chromeMat);
-          hubStub.rotation.z = Math.PI / 2;
-          hubStub.position.set(sx * 1.06, 0.4, wz);
-          sg.add(knuckle, hubStub);
-
-          // Lower Wishbone Control Arm (Wheel Knuckle -> Rectangle Steel Subframe!)
-          addLink(
-            new THREE.Vector3(sx * 0.96, 0.31, wz),
-            new THREE.Vector3(sx * 0.52, 0.44, wz - sz * 0.16),
-            0.034,
-            armMat,
-            false
-          );
-          // Upper Wishbone Control Arm (Wheel Knuckle -> Rectangle Underside!)
-          addLink(
-            new THREE.Vector3(sx * 0.96, 0.49, wz),
-            new THREE.Vector3(sx * 0.56, 0.56, wz + sz * 0.14),
-            0.03,
-            armMat,
-            false
-          );
-          // Articulated CV Half-Shaft Drive Axle (Wheel Hub -> Center Diff on Rectangle!)
-          addLink(
-            new THREE.Vector3(sx * 1.08, 0.4, wz),
-            new THREE.Vector3(sx * 0.16, 0.44, wz),
-            0.036,
-            chromeMat,
-            false
-          );
-        });
-      });
-    } else {
-      // 🟦⬜ 4-Wheel Rectangle Monster Truck: Solid Axles + Massive Blue Coil-Over Shocks + 4-Link Bars + Panhard Links!
-      [1, -1].forEach((sz) => {
-        const wz = sz * 1.88;
-        // Solid Heavy-Duty Axle & Differential locked strictly to the 2 Monster Wheels (y = 1.18, x = ±1.76)!
-        const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 3.52, 14), frameMat);
-        axle.rotation.z = Math.PI / 2;
-        axle.position.set(0, 1.18, wz);
-        const diff = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), frameMat);
-        diff.position.set(0, 1.18, wz);
-        sg.add(axle, diff);
-
-        [-1, 1].forEach((sx) => {
-          const clevis = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.22, 0.24), armMat);
-          clevis.position.set(sx * 1.24, 1.22, wz);
-          sg.add(clevis);
-
-          // 1. Massive Telescoping Monster Coil-Over Shock (Solid Axle -> White Rectangle Underside Shock Tower!)
-          addLink(
-            new THREE.Vector3(sx * 1.24, 1.22, wz),
-            new THREE.Vector3(sx * 1.04, 1.96, wz),
-            0.115,
-            coilMat,
-            true
-          );
-          // 2. Lower 4-Link Trailing Bar (Solid Axle -> Rectangle Ladder Chassis!)
-          addLink(
-            new THREE.Vector3(sx * 0.94, 1.1, wz),
-            new THREE.Vector3(sx * 0.72, 1.56, sz * 0.38),
-            0.06,
-            armMat,
-            false
-          );
-          // 3. Upper 4-Link Control Bar (Axle Diff Top -> Rectangle Ladder Chassis!)
-          addLink(
-            new THREE.Vector3(sx * 0.26, 1.36, wz),
-            new THREE.Vector3(sx * 0.72, 1.66, sz * 0.62),
-            0.052,
-            chromeMat,
-            false
-          );
-        });
-
-        // 4. Diagonal Panhard Lateral Track Bar (Left Axle -> Right Underside of the Rectangle!)
-        addLink(
-          new THREE.Vector3(-1.12, 1.24, wz),
-          new THREE.Vector3(0.9, 1.72, wz),
-          0.048,
-          chromeMat,
-          false
-        );
-      });
-    }
-
-    this.root.add(sg);
-    this._updateRectConnectedSuspension();
   }
 
   _updateRectConnectedSuspension() {
-    if (!this.rectSuspGroup || !this.rectSuspLinks || this.rectSuspLinks.length === 0) return;
-    this.rectSuspGroup.visible = this.bodyGroup ? this.bodyGroup.visible : true;
-    if (!this.rectSuspGroup.visible) return;
-    if (!this._suspTopVec) {
-      this._suspTopVec = new THREE.Vector3();
-      this._suspDirVec = new THREE.Vector3();
-      this._suspUpVec = new THREE.Vector3(0, 1, 0);
-    }
-    this.bodyGroup.updateMatrix();
-    const bm = this.bodyGroup.matrix;
-    for (let i = 0; i < this.rectSuspLinks.length; i++) {
-      const link = this.rectSuspLinks[i];
-      this._suspTopVec.copy(link.bodyAnchor).applyMatrix4(bm);
-      this._suspDirVec.subVectors(this._suspTopVec, link.wheelAnchor);
-      const dist = this._suspDirVec.length();
-      if (dist > 0.001) {
-        link.mesh.position.copy(link.wheelAnchor);
-        this._suspDirVec.divideScalar(dist);
-        link.mesh.quaternion.setFromUnitVectors(this._suspUpVec, this._suspDirVec);
-        link.mesh.scale.set(1, dist, 1);
-      }
-    }
+    return;
   }
 
-  // ==================== 🔩 UNIVERSAL LIVE-CONNECTED MONSTER TRUCK SUSPENSION ====================
-  _buildMonsterTruckConnectedSuspension(opts) {
-    const {
-      axlesZ = [1.88, -1.88],
-      axleY = 1.18,
-      axleLen = 3.52,
-      axleRadius = 0.14,
-      diffRadius = 0.28,
-      shockX = 1.24,
-      bodyShockX = 1.02,
-      bodyShockY = 2.02,
-      shockRadius = 0.115,
-      coilColor = '#38bdf8',
-      include4Link = true,
-      linkBodyY = 1.54,
-      linkBodyZ = 0.38,
-      linkAxleX = 0.92,
-      linkBodyX = 0.72,
-      includePanhard = true,
-      panhardBodyY = 1.68,
-      panhardX = 1.08,
-    } = opts;
-
-    const frameMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.85, roughness: 0.28 });
-    const armMat = new THREE.MeshStandardMaterial({ color: '#334155', metalness: 0.82, roughness: 0.26 });
-    const chromeMat = new THREE.MeshStandardMaterial({ color: '#f1f5f9', metalness: 0.96, roughness: 0.1 });
-    const coilMat = new THREE.MeshStandardMaterial({ color: coilColor, metalness: 0.55, roughness: 0.24 });
-
-    const sg = new THREE.Group();
-    this.rectSuspGroup = sg;
+  _buildMonsterTruckConnectedSuspension() {
+    this.rectSuspGroup = null;
     this.rectSuspLinks = [];
-
-    const addLink = (wheelAnchor, bodyAnchor, radius, mat, isCoilOver = false) => {
-      const linkGroup = new THREE.Group();
-      if (isCoilOver) {
-        const rodGeo = new THREE.CylinderGeometry(radius * 0.44, radius * 0.44, 1.0, 10);
-        rodGeo.translate(0, 0.5, 0);
-        const rod = new THREE.Mesh(rodGeo, chromeMat);
-        const tubeGeo = new THREE.CylinderGeometry(radius * 0.88, radius * 0.82, 0.46, 12);
-        tubeGeo.translate(0, 0.77, 0);
-        const tube = new THREE.Mesh(tubeGeo, frameMat);
-        // Clean straight telescoping steel/chrome damper strut — ZERO coil springs!
-        linkGroup.add(rod, tube);
-        const botCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.72, 10, 8), frameMat);
-        const topCap = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.78, 10, 8), frameMat);
-        topCap.position.y = 1.0;
-        linkGroup.add(botCap, topCap);
-      } else {
-        const barGeo = new THREE.CylinderGeometry(radius, radius, 1.0, 10);
-        barGeo.translate(0, 0.5, 0);
-        const bar = new THREE.Mesh(barGeo, mat);
-        const botJoint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.25, 8, 6), frameMat);
-        const topJoint = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.25, 8, 6), frameMat);
-        topJoint.position.y = 1.0;
-        linkGroup.add(bar, botJoint, topJoint);
-      }
-      sg.add(linkGroup);
-      this.rectSuspLinks.push({
-        mesh: linkGroup,
-        wheelAnchor: wheelAnchor.clone(),
-        bodyAnchor: bodyAnchor.clone(),
-      });
-    };
-
-    axlesZ.forEach((wz) => {
-      const sz = wz >= 0 ? 1 : -1;
-      const axle = new THREE.Mesh(new THREE.CylinderGeometry(axleRadius, axleRadius, axleLen, 14), frameMat);
-      axle.rotation.z = Math.PI / 2;
-      axle.position.set(0, axleY, wz);
-      const diff = new THREE.Mesh(new THREE.SphereGeometry(diffRadius, 14, 12), frameMat);
-      diff.position.set(0, axleY, wz);
-      sg.add(axle, diff);
-
-      [-1, 1].forEach((sx) => {
-        addLink(
-          new THREE.Vector3(sx * shockX, axleY + axleRadius * 0.3, wz),
-          new THREE.Vector3(sx * bodyShockX, bodyShockY, wz),
-          shockRadius,
-          coilMat,
-          true
-        );
-        if (include4Link) {
-          addLink(
-            new THREE.Vector3(sx * linkAxleX, axleY - axleRadius * 0.45, wz),
-            new THREE.Vector3(sx * linkBodyX, linkBodyY, sz * linkBodyZ),
-            shockRadius * 0.52,
-            armMat,
-            false
-          );
-          addLink(
-            new THREE.Vector3(sx * diffRadius * 0.9, axleY + diffRadius * 0.6, wz),
-            new THREE.Vector3(sx * linkBodyX, linkBodyY + shockRadius * 1.2, sz * (linkBodyZ * 1.5)),
-            shockRadius * 0.44,
-            chromeMat,
-            false
-          );
-        }
-      });
-
-      if (includePanhard) {
-        addLink(
-          new THREE.Vector3(-panhardX, axleY + axleRadius * 0.35, wz),
-          new THREE.Vector3(panhardX * 0.82, panhardBodyY, wz),
-          shockRadius * 0.42,
-          chromeMat,
-          false
-        );
-      }
-    });
-
-    this.root.add(sg);
-    this._updateRectConnectedSuspension();
   }
 
   // ==================== 🌈🏍️ TILTING RECTANGLE MONSTER BIKE (PURE RECTANGLE · 2x MONSTER WHEELS · ACTIVE TILT · TRUE RAINBOW LED BOARDS) ====================
@@ -5660,52 +5407,11 @@ export class SportsCarModel {
     upperDarkRect.position.set(0, 2.8, 0);
     upperDarkRect.castShadow = true;
 
-    // Crisp Steel Under-Chassis Plate bolted directly under the Rectangle
+    // Crisp Steel Under-Chassis Plate bolted directly under the Rectangle (ZERO fork/swingarm suspension struts!)
     const underPlate = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.14, 4.28), frameMat);
     underPlate.position.set(0, 1.65, 0);
     g.add(lowerWhiteRect, upperDarkRect, underPlate);
 
-    // 2. 🔩 DIRECTLY CONNECTED FRONT MONSTER FORKS (Bolted from underside of Rectangle straight to Front Monster Wheel Axle z = +1.84, y = 1.18!)
-    const frontAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.32, 12), chromeMat);
-    frontAxle.rotation.z = Math.PI / 2;
-    frontAxle.position.set(0, 1.18, 1.84);
-    g.add(frontAxle);
-    [-0.56, 0.56].forEach((fx) => {
-      const pTop = new THREE.Vector3(fx, 1.72, 1.56);
-      const pBot = new THREE.Vector3(fx, 1.18, 1.84);
-      const dir = new THREE.Vector3().subVectors(pTop, pBot);
-      const len = dir.length();
-      const forkGroup = new THREE.Group();
-      forkGroup.position.copy(pBot);
-      forkGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-      const stanchion = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.072, len, 12), chromeMat);
-      stanchion.position.y = len * 0.5;
-      const upperTube = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.095, len * 0.54, 12), frameMat);
-      upperTube.position.y = len * 0.72;
-      forkGroup.add(stanchion, upperTube);
-      g.add(forkGroup);
-    });
-
-    // 3. 🔩 DIRECTLY CONNECTED REAR MONSTER SWINGARM & RAINBOW COIL-OVER SHOCK (Rectangle -> Rear Monster Wheel Axle z = -1.84, y = 1.18!)
-    const rearAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.32, 12), chromeMat);
-    rearAxle.rotation.z = Math.PI / 2;
-    rearAxle.position.set(0, 1.18, -1.84);
-    g.add(rearAxle);
-    [-0.56, 0.56].forEach((rx) => {
-      const pPivot = new THREE.Vector3(rx * 0.92, 1.72, -0.58);
-      const pHub = new THREE.Vector3(rx, 1.18, -1.84);
-      const dir = new THREE.Vector3().subVectors(pPivot, pHub);
-      const len = dir.length();
-      const swingArm = new THREE.Group();
-      swingArm.position.copy(pHub);
-      swingArm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.clone().normalize());
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.13, len, 0.22), armMat);
-      beam.position.y = len * 0.5;
-      swingArm.add(beam);
-      g.add(swingArm);
-    });
-
-    // 4. Clean underside — ZERO floating servo boxes, ZERO springs!
     this.monsterBikeServoHorn = null;
 
     // 5. 🌈 CRISP, EVENLY-SPACED 7-COLOR RAINBOW LED BOARDS ON ALL 4 SIDES + TOP BORDER OF THE RECTANGLE!
@@ -9612,42 +9318,17 @@ export class SportsCarModel {
         ? Math.sin(performance.now() * 0.014) * Math.min(0.11, state.speed * 0.0024) * this.offroadMorph
         : 0;
     if (isMonsterAirSusp) {
-      // 🎈 Upgraded High-Performance Monster Truck Air Suspension (planted, crisp, zero wobble!)
+      // 🧱 Rigid zero-suspension ride across all monster & rectangle cars (keeps [2]/[3] hydraulic lift on rectmonster/rectcar!)
       const isHardRect = this.carType === 'rectmonster' || this.carType === 'rectcar';
-      const rollCap = isHardRect ? 0.055 : 0.095;
-      const pitchCap = isHardRect ? 0.042 : 0.072;
-      const targetRoll = THREE.MathUtils.clamp(-state.lateralAccel * (isHardRect ? 0.0042 : 0.0072), -rollCap, rollCap);
-      const targetPitch = THREE.MathUtils.clamp(-state.longitudinalAccel * (isHardRect ? 0.0026 : 0.0045), -pitchCap, pitchCap);
-      const bumpMult = isHardRect ? 0.35 : 0.65;
-      const bumpExcite =
-        (state.speed > 1.5
-          ? Math.sin(performance.now() * 0.011) * Math.min(0.095, state.speed * 0.002) +
-            Math.cos(performance.now() * 0.017) * Math.min(0.048, state.speed * 0.001)
-          : Math.sin(performance.now() * 0.0032) * 0.015) * bumpMult;
-      const accelDip = THREE.MathUtils.clamp(-Math.abs(state.longitudinalAccel) * (isHardRect ? 0.0009 : 0.0016), isHardRect ? -0.04 : -0.075, 0);
-      const targetY = bumpExcite + accelDip;
-
-      // Firm, well-damped monster suspension springs!
-      const kY = isHardRect ? 110 : 68;
-      const dY = isHardRect ? 16.5 : 11.8;
-      const yCap = isHardRect ? 0.075 : 0.14;
-      this.airSuspVy += ((targetY - this.airSuspY) * kY - this.airSuspVy * dY) * dt;
-      this.airSuspY = THREE.MathUtils.clamp(this.airSuspY + this.airSuspVy * dt, -yCap, yCap);
-
-      const kAng = isHardRect ? 95 : 62;
-      const dAng = isHardRect ? 15.0 : 10.8;
-      this.airSuspRollVel += ((targetRoll - this.airSuspRoll) * kAng - this.airSuspRollVel * dAng) * dt;
-      this.airSuspRoll = THREE.MathUtils.clamp(this.airSuspRoll + this.airSuspRollVel * dt, -(rollCap + 0.015), rollCap + 0.015);
-
-      this.airSuspPitchVel += ((targetPitch - this.airSuspPitch) * kAng - this.airSuspPitchVel * dAng) * dt;
-      this.airSuspPitch = THREE.MathUtils.clamp(this.airSuspPitch + this.airSuspPitchVel * dt, -(pitchCap + 0.015), pitchCap + 0.015);
-
       const targetRectLift = isHardRect && !state.jetMode ? (state.rectMonsterLift || 0) : 0;
       this.rectMonsterLiftY = THREE.MathUtils.lerp(this.rectMonsterLiftY || 0, targetRectLift, Math.min(1, dt * 8.5));
-      this.bodyGroup.position.y = baseRideDropY + this.airSuspY + offroadLiftY + offroadBounce + (isHardRect ? this.rectMonsterLiftY : 0);
-      this.bodyGroup.rotation.z = this.airSuspRoll;
-      this.bodyGroup.rotation.x = this.airSuspPitch;
-      if (this.rectSuspLinks && this.rectSuspLinks.length > 0) this._updateRectConnectedSuspension();
+      this.airSuspY = 0;
+      this.airSuspVy = 0;
+      this.airSuspRoll = 0;
+      this.airSuspPitch = 0;
+      this.bodyGroup.position.y = baseRideDropY + offroadLiftY + (isHardRect ? this.rectMonsterLiftY : 0);
+      this.bodyGroup.rotation.z = 0;
+      this.bodyGroup.rotation.x = 0;
     } else if (this.carType === 'rainbowmonster') {
       // 🌈🚗 100% Rigid Rainbow LED Rectangle Car — ZERO suspension bounce, roll, or pitch!
       this.bodyGroup.position.y = baseRideDropY;
