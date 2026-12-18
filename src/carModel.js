@@ -5249,7 +5249,7 @@ export class SportsCarModel {
 
     const g = new THREE.Group();
 
-    // Sleek Steel Subframe & Suspension Anchor Brackets bolted directly beneath the White Rectangle!
+    // Sleek Steel Subframe bolted directly beneath the White Rectangle (ZERO springs, ZERO floating bolts!)
     const underPan = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.12, 4.62), frameMat);
     underPan.position.set(0, 0.42, 0);
     g.add(underPan);
@@ -5257,13 +5257,6 @@ export class SportsCarModel {
       const diffBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.34), frameMat);
       diffBox.position.set(0, 0.44, az);
       g.add(diffBox);
-      [-0.76, 0.76].forEach((sx) => {
-        const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.22), frameMat);
-        bracket.position.set(sx, 0.48, az);
-        const capBolt = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.06, 10), chromeMat);
-        capBolt.position.set(sx, 0.43, az);
-        g.add(bracket, capBolt);
-      });
     });
 
     // Crisp Two-Tone Blue & White RECTANGLE Street Body (2.26m W × 1.18m H × 4.94m L)
@@ -5755,15 +5748,8 @@ export class SportsCarModel {
       g.add(swingArm);
     });
 
-    // 4. ⚙️ Compact Probo Tilting Servo Hub tucked neatly underneath the Rectangle
-    const servoHousing = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.26, 0.52), frameMat);
-    servoHousing.position.set(0, 1.54, 0.25);
-    const servoHornPivot = new THREE.Group();
-    servoHornPivot.position.set(0, 1.5, 0.54);
-    const servoArm = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.09, 0.07), chromeMat);
-    servoHornPivot.add(servoArm);
-    this.monsterBikeServoHorn = servoHornPivot;
-    g.add(servoHousing, servoHornPivot);
+    // 4. Clean underside — ZERO floating servo boxes, ZERO springs!
+    this.monsterBikeServoHorn = null;
 
     // 5. 🌈 CRISP, EVENLY-SPACED 7-COLOR RAINBOW LED BOARDS ON ALL 4 SIDES + TOP BORDER OF THE RECTANGLE!
     const segCount = 7;
