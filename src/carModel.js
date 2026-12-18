@@ -2315,11 +2315,6 @@ export class SportsCarModel {
       axle.rotation.z = Math.PI / 2;
       axle.position.set(0, 1.08, az);
       this.bodyGroup.add(axle);
-      [-1.18, 1.18].forEach((sx) => {
-        const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.68, 8), neonBlueMat);
-        coil.position.set(sx, 1.38, az);
-        this.bodyGroup.add(coil);
-      });
     });
 
     // Long sculpted Pink & Electric Blue two-tone dragster fuselage!
@@ -4709,23 +4704,6 @@ export class SportsCarModel {
     const underFrame = new THREE.Mesh(new THREE.BoxGeometry(1.95, 0.48, 4.75), darkSteel);
     underFrame.position.set(0, 1.48, 0);
     liftGroup.add(underFrame);
-
-    [[-1.34, 1.75], [1.34, 1.75], [-1.34, -1.75], [1.34, -1.75]].forEach(([sx, sz]) => {
-      const airBag = new THREE.Group();
-      airBag.position.set(sx, 1.65, sz);
-      airBag.rotation.z = sx > 0 ? 0.18 : -0.18;
-      for (let b = -1; b <= 1; b++) {
-        const pillow = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.34, 12), airBellowMat);
-        pillow.position.y = b * 0.32;
-        airBag.add(pillow);
-      }
-      [-0.48, 0.48].forEach((cy) => {
-        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.14, 10), airCollarMat);
-        cap.position.y = cy;
-        airBag.add(cap);
-      });
-      liftGroup.add(airBag);
-    });
 
     // Muscular Jet-Black Pickup Truck Frame: Long Hood + Crew Cab + Open Pickup Cargo Bed!
     const lowerBody = this._registerDeformable(makeDeformableBox(2.38, 0.84, 5.4, 6, 3, 8, blackMat), 'center');
@@ -7501,7 +7479,7 @@ export class SportsCarModel {
     engBlock.position.set(0, 1.12, -1.45);
     this.bodyGroup.add(engBlock);
 
-    // Wide Long-Travel Desert A-Arms & Bright Yellow Coilover Springs!
+    // Wide Long-Travel Desert A-Arms (ZERO springs!)
     [
       [-1.12, 1.48],
       [1.12, 1.48],
@@ -7510,10 +7488,7 @@ export class SportsCarModel {
     ].forEach(([sx, sz]) => {
       const arm = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.1, 0.22), darkMat);
       arm.position.set(sx * 0.72, 0.65, sz);
-      const spring = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.65, 8), springMat);
-      spring.position.set(sx * 0.82, 0.95, sz);
-      spring.rotation.z = sx > 0 ? 0.25 : -0.25;
-      this.bodyGroup.add(arm, spring);
+      this.bodyGroup.add(arm);
     });
 
     // Front Tubular Desert Skid Bar
