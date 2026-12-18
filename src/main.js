@@ -113,6 +113,7 @@ const carOrder = [
   'rectcar',
   'monsterbike',
   'rainbowmonster',
+  'rainbowtruck',
   'thrustssc',
   'solarcar',
   'passengercar',
@@ -760,7 +761,7 @@ window.addEventListener('keydown', (e) => {
     input.key9 = true;
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
     // 🪽 On Blue & White Rectangle Monster Truck: [9] deploys / retracts the Active Rear Aero Tail Wing!
-    if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') && !input.key8 && !input.key0 && !e.repeat) {
+    if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' || carModel.carType === 'rainbowtruck') && !input.key8 && !input.key0 && !e.repeat) {
       rectMonsterTailOpen = !rectMonsterTailOpen;
       if (rectMonsterTailOpen) audio.playBoostPad();
       else audio.playConeHit();
@@ -1208,7 +1209,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (code === 'KeyO') toggleFighterJetMode();
   // 🟦⬜ [2] UP / [3] DOWN Adjustable Hydraulic Ride Height on Blue & White Rectangle Monster & Street Car!
-  if (!isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') && !e.repeat) {
+  if (!isWalking && !physics.jetMode && (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' || carModel.carType === 'rainbowtruck') && !e.repeat) {
     const isStreetR = carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster';
     const maxLift = isStreetR ? 0.55 : 1.25;
     const minLift = isStreetR ? -0.18 : -0.55;
@@ -6829,8 +6830,8 @@ function animate() {
         mechLaser: mechLaserActive,
         parachuteOpen: physics.parachuteOpen,
         dragChuteOpen: carModel.carType === 'dragracer' && dragChuteOpen,
-        rectMonsterTailOpen: (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster') && rectMonsterTailOpen,
-        rectMonsterLift: carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' ? rectMonsterLift : 0,
+        rectMonsterTailOpen: (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' || carModel.carType === 'rainbowtruck') && rectMonsterTailOpen,
+        rectMonsterLift: carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' || carModel.carType === 'rainbowtruck' ? rectMonsterLift : 0,
         solarWingsOpen: carModel.carType === 'solarcar' && solarWingsOpen,
         underbodyFire: busUnderbodyFire,
         blueFire: busBlueFire,
@@ -6900,6 +6901,7 @@ function animate() {
         carModel.carType === 'monsterbus' ||
         carModel.carType === 'trackedbus' ||
         carModel.carType === 'rectmonster' ||
+        carModel.carType === 'rainbowtruck' ||
         carModel.carType === 'monsterbike';
       if (onWater) {
         particles.emitWaterWake(dt, wheelWorld, physics.vel, physics.speed, !physics.airborne && !physics.flying, isMonsterWader);

@@ -1371,6 +1371,7 @@ export class CarPhysics {
           : this.carModel.carType === 'cybermonster' ||
             this.carModel.carType === 'rectmonster' ||
             this.carModel.carType === 'rainbowmonster' ||
+            this.carModel.carType === 'rainbowtruck' ||
             this.carModel.carType === 'monsterbike' ||
             this.carModel.carType === 'railcube' ||
             isFiveXMega ||
