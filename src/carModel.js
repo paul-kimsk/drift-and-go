@@ -276,6 +276,20 @@ export const CAR_SPECS = {
     gears: 7,
     gearMaxSpeeds: [0, 28, 56, 86, 115, 142, 160, 175],
   },
+  solarcar: {
+    id: 'solarcar',
+    nameKr: '☀️🔋 6륜 태양광 솔라카',
+    nameEn: '6-WHEELED SOLAR-PANELED CRUISER CAR',
+    defaultColor: '#f8fafc',
+    canFly: false,
+    isArmored: false,
+    fuelBurnMult: 0.0,   // 100% Self-Charging Solar Electric Power!
+    topSpeedNormal: 18,  // Calm, relaxed ~126 km/h solar car cruise (slower & smoother!)
+    topSpeedBoost: 27,   // ~190 km/h solar power boost!
+    accelPower: 22,
+    gears: 5,
+    gearMaxSpeeds: [0, 6, 12, 18, 23, 27],
+  },
   railcar: {
     id: 'railcar',
     nameKr: '🚄⚡ 일본 L0 리니어 자기부상열차 (603km/h)',
@@ -910,6 +924,7 @@ export class SportsCarModel {
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
       this.carType === 'thrustssc' ||
+      this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -2044,6 +2059,8 @@ export class SportsCarModel {
       this._buildRectMonsterBody();
     } else if (this.carType === 'thrustssc') {
       this._buildThrustSSCBody();
+    } else if (this.carType === 'solarcar') {
+      this._buildSolarCarBody();
     } else if (this.carType === 'railcar') {
       this._buildRailCarBody();
     } else if (this.carType === 'passengercar') {
@@ -5323,6 +5340,170 @@ export class SportsCarModel {
     this.bodyGroup.add(g);
   }
 
+  // ==================== ☀️🔋 6-WHEELED SOLAR-PANELED CRUISER CAR (NORMAL CAR WHEELS & CALM SOLAR SPEED) ====================
+  _buildSolarCarBody() {
+    const whiteShellMat = new THREE.MeshPhysicalMaterial({
+      color: '#f8fafc',
+      metalness: 0.24,
+      roughness: 0.14,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+    });
+    const silverTrimMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.85, roughness: 0.22 });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.65, roughness: 0.35 });
+    const glassMat = new THREE.MeshPhysicalMaterial({
+      color: '#0c192c',
+      metalness: 0.88,
+      roughness: 0.06,
+      clearcoat: 1.0,
+    });
+    const hlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#e0f2fe', emissiveIntensity: 5.2 });
+    const solarGlowMat = new THREE.MeshStandardMaterial({
+      color: '#38bdf8',
+      emissive: '#0ea5e9',
+      emissiveIntensity: 3.2,
+    });
+
+    // High-Detail Deep-Blue Photovoltaic Solar Cell Array Texture!
+    const solCanvas = document.createElement('canvas');
+    solCanvas.width = 512;
+    solCanvas.height = 512;
+    const sctx = solCanvas.getContext('2d');
+    sctx.fillStyle = '#0f2557';
+    sctx.fillRect(0, 0, 512, 512);
+    // Individual crystalline silicon cells + silver busbars
+    for (let gx = 0; gx < 8; gx++) {
+      for (let gy = 0; gy < 8; gy++) {
+        sctx.fillStyle = (gx + gy) % 2 === 0 ? '#133172' : '#0d224f';
+        sctx.fillRect(gx * 64 + 3, gy * 64 + 3, 58, 58);
+      }
+    }
+    sctx.strokeStyle = '#94a3b8';
+    sctx.lineWidth = 3;
+    for (let i = 0; i <= 8; i++) {
+      sctx.beginPath();
+      sctx.moveTo(i * 64, 0);
+      sctx.lineTo(i * 64, 512);
+      sctx.stroke();
+      sctx.beginPath();
+      sctx.moveTo(0, i * 64);
+      sctx.lineTo(512, i * 64);
+      sctx.stroke();
+    }
+    sctx.strokeStyle = 'rgba(226,232,240,0.45)';
+    sctx.lineWidth = 1;
+    for (let i = 0; i < 32; i++) {
+      sctx.beginPath();
+      sctx.moveTo(i * 16, 0);
+      sctx.lineTo(i * 16, 512);
+      sctx.stroke();
+    }
+    const solarTex = new THREE.CanvasTexture(solCanvas);
+    solarTex.wrapS = THREE.RepeatWrapping;
+    solarTex.wrapT = THREE.RepeatWrapping;
+    solarTex.repeat.set(2, 3);
+    const solarPanelMat = new THREE.MeshPhysicalMaterial({
+      map: solarTex,
+      metalness: 0.55,
+      roughness: 0.1,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+    });
+
+    const g = new THREE.Group();
+
+    // 1. Sleek 6-Wheel Aerodynamic Low-Slung Solar Cruiser Body (6.1m long across 3 normal-wheel axles!)
+    const lowerChassis = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.34, 6.05), darkTrimMat);
+    lowerChassis.position.set(0, 0.48, 0);
+
+    const mainDeck = new THREE.Mesh(new THREE.BoxGeometry(2.44, 0.44, 5.9), whiteShellMat);
+    mainDeck.position.set(0, 0.84, 0);
+    mainDeck.castShadow = true;
+
+    const frontSlope = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.3, 1.35), whiteShellMat);
+    frontSlope.position.set(0, 0.78, 3.05);
+    frontSlope.rotation.x = 0.24;
+
+    const rearTaper = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.32, 1.15), whiteShellMat);
+    rearTaper.position.set(0, 0.84, -3.05);
+    rearTaper.rotation.x = -0.18;
+
+    // Sculpted Teardrop Aerodynamic Glass Cabin Canopy
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.62, 2.65), glassMat);
+    cabin.position.set(0, 1.34, 0.45);
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.56, 1.0), glassMat);
+    windshield.position.set(0, 1.24, 1.98);
+    windshield.rotation.x = 0.52;
+    const cabinRoofTrim = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.1, 2.72), whiteShellMat);
+    cabinRoofTrim.position.set(0, 1.66, 0.45);
+
+    // 2. MASSIVE CRYSTALLINE SOLAR PANEL ARRAYS covering Roof, Front Hood & Long Rear Solar Deck!
+    const roofSolarFrame = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.07, 2.7), silverTrimMat);
+    roofSolarFrame.position.set(0, 1.72, 0.42);
+    const roofSolar = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.04, 2.58), solarPanelMat);
+    roofSolar.position.set(0, 1.76, 0.42);
+
+    const rearSolarFrame = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.08, 2.45), silverTrimMat);
+    rearSolarFrame.position.set(0, 1.12, -1.92);
+    const rearSolar = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.04, 2.34), solarPanelMat);
+    rearSolar.position.set(0, 1.16, -1.92);
+
+    const hoodSolarFrame = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.06, 1.15), silverTrimMat);
+    hoodSolarFrame.position.set(0, 1.07, 2.35);
+    hoodSolarFrame.rotation.x = 0.1;
+    const hoodSolar = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.04, 1.05), solarPanelMat);
+    hoodSolar.position.set(0, 1.1, 2.35);
+    hoodSolar.rotation.x = 0.1;
+
+    // 3. ☀️ [7] FOLDABLE SIDE SOLAR WING ARRAYS (unfold left & right to capture extra sunlight!)
+    this.solarWingMorph = 0;
+    this.solarWings = [];
+    [-1, 1].forEach((side) => {
+      const wingPivot = new THREE.Group();
+      wingPivot.position.set(side * 1.2, 1.1, -1.75);
+      const wingFrame = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 2.3), silverTrimMat);
+      wingFrame.position.set(side * 0.72, 0, 0);
+      const wingCell = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.04, 2.18), solarPanelMat);
+      wingCell.position.set(side * 0.72, 0.035, 0);
+      wingPivot.add(wingFrame, wingCell);
+      wingPivot.visible = false;
+      g.add(wingPivot);
+      this.solarWings.push({ pivot: wingPivot, side });
+    });
+
+    // Sleek Cyan Solar-Charge Side Light Strips + Front LED Headlights + Rear Tail Strip
+    [-1.23, 1.23].forEach((sx) => {
+      const chargeBar = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.07, 5.2), solarGlowMat);
+      chargeBar.position.set(sx, 0.88, 0);
+      g.add(chargeBar);
+    });
+    [-0.78, 0.78].forEach((fx) => {
+      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.1, 0.12), hlMat);
+      hl.position.set(fx, 0.84, 3.62);
+      g.add(hl);
+    });
+    const rearTailBar = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.1, 0.08), this.taillightMat || new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1122', emissiveIntensity: 2.5 }));
+    rearTailBar.position.set(0, 0.94, -3.56);
+
+    g.add(
+      lowerChassis,
+      mainDeck,
+      frontSlope,
+      rearTaper,
+      cabin,
+      windshield,
+      cabinRoofTrim,
+      roofSolarFrame,
+      roofSolar,
+      rearSolarFrame,
+      rearSolar,
+      hoodSolarFrame,
+      hoodSolar,
+      rearTailBar
+    );
+    this.bodyGroup.add(g);
+  }
+
   toggleCubeJetMode() {
     this.cubeJetMode = !this.cubeJetMode;
     return this.cubeJetMode;
@@ -7596,6 +7777,17 @@ export class SportsCarModel {
         { x: -xPos, y: tireRadius, z: -5.9, front: false },
         { x: xPos, y: tireRadius, z: -5.9, front: false },
       ];
+    } else if (this.carType === 'solarcar') {
+      // ☀️🔋 6 NORMAL CAR WHEELS across 3 axles (2 Front + 2 Middle + 2 Rear!)
+      const xPos = 1.24;
+      configs = [
+        { x: -xPos, y: tireRadius, z: 2.15, front: true },
+        { x: xPos, y: tireRadius, z: 2.15, front: true },
+        { x: -xPos, y: tireRadius, z: 0.0, front: false },
+        { x: xPos, y: tireRadius, z: 0.0, front: false },
+        { x: -xPos, y: tireRadius, z: -2.15, front: false },
+        { x: xPos, y: tireRadius, z: -2.15, front: false },
+      ];
     } else if (isMonsterBus) {
       // 🚌 8 MASSIVE 80" MONSTER TIRES across 4 axles (4 left + 4 right = 8 GIANT WHEELS!)
       const xPos = 1.84;
@@ -7716,6 +7908,7 @@ export class SportsCarModel {
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
       this.carType === 'thrustssc' ||
+      this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -7997,7 +8190,7 @@ export class SportsCarModel {
     }
 
     // Exhaust / SpaceX Booster Nozzles + Flames (dragracer shoots exhaust from its 12 SIDE zoomie pipes, NOT the back!)
-    const pipeOffsets = isBike || this.carType === 'dragracer' || this.carType === 'railcube' || this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'thrustssc' || this.carType === 'railcar'
+    const pipeOffsets = isBike || this.carType === 'dragracer' || this.carType === 'railcube' || this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'thrustssc' || this.carType === 'solarcar' || this.carType === 'railcar'
       ? []
       : this.carType === 'f1car'
         ? [0]
@@ -8068,6 +8261,7 @@ export class SportsCarModel {
       this.carType === 'onewheelcube' ||
       this.carType === 'rectmonster' ||
       this.carType === 'thrustssc' ||
+      this.carType === 'solarcar' ||
       this.carType === 'railcar' ||
       this.carType === 'dragracer' ||
       (this.jetModeActive && this.jetType === 'privatejet')
@@ -8368,8 +8562,8 @@ export class SportsCarModel {
         new THREE.Vector3(0.78, 1.66, -3.18).applyMatrix4(m),
       ];
     }
-    if (this.carType === 'onewheelcube' || this.carType === 'railcar') {
-      // Zero exhaust on the 2m Gold Cube & Electric Maglev Train!
+    if (this.carType === 'onewheelcube' || this.carType === 'solarcar' || this.carType === 'railcar') {
+      // Zero exhaust on the 2m Gold Cube, 6-Wheeled Solar Car & Electric Maglev Train!
       return [];
     }
     if (this.carType === 'railcube') {
@@ -8706,6 +8900,20 @@ export class SportsCarModel {
       const spinRate = state.flying || state.boosting ? 36 : 18;
       this.droneRotors.forEach((r, idx) => {
         r.rotation.y += (idx % 2 === 0 ? 1 : -1) * spinRate * dt;
+      });
+    }
+
+    // ☀️ Animate Foldable Side Solar Wing Arrays on 6-Wheeled Solar Car ([7])!
+    if (this.carType === 'solarcar' && this.solarWings) {
+      const targetWing = state.solarWingsOpen && !state.jetMode ? 1 : 0;
+      this.solarWingMorph = THREE.MathUtils.lerp(this.solarWingMorph || 0, targetWing, Math.min(1, dt * 7.5));
+      const vis = this.solarWingMorph > 0.02;
+      this.solarWings.forEach((w) => {
+        w.pivot.visible = vis;
+        if (vis) {
+          w.pivot.scale.set(Math.max(0.05, this.solarWingMorph), 1, 1);
+          w.pivot.rotation.z = w.side * (1 - this.solarWingMorph) * 1.1;
+        }
       });
     }
 

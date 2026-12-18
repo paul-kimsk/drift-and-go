@@ -111,6 +111,7 @@ const carOrder = [
   'onewheelcube',
   'rectmonster',
   'thrustssc',
+  'solarcar',
   'railcar',
   'passengercar',
   'yamaha',
@@ -630,7 +631,17 @@ window.addEventListener('keydown', (e) => {
   if (code === 'Digit7' || code === 'Numpad7') {
     input.key7 = true;
     const isJetEngineNow = physics.jetMode || (carModel.carType === 'customjet' && physics.flying);
-    if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'rectmonster' && !input.key6 && !e.repeat) {
+    if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'solarcar' && !input.key6 && !e.repeat) {
+      // ☀️ [7] Unfold / Fold Side Solar Panel Wings on 6-Wheeled Solar Car!
+      solarWingsOpen = !solarWingsOpen;
+      if (solarWingsOpen) audio.playBoostPad();
+      else audio.playConeHit();
+      showToast(
+        solarWingsOpen
+          ? '☀️⚡ [7] 6륜 태양광 솔라카 — 좌우 대형 태양광 날개 패널 전개!! 자가충전 MAX!'
+          : '☀️ [7] 좌우 태양광 날개 패널을 접었습니다!'
+      );
+    } else if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'rectmonster' && !input.key6 && !e.repeat) {
       // ◀️ [7] Left Orange Edge Blinker on Blue & White Rectangle Monster Truck!
       turnSignalState = turnSignalState === 'left' ? null : 'left';
       turnSignalTimer = 0;
@@ -2439,6 +2450,7 @@ let doubleOrangeBulletMode = false;
 let dragChuteOpen = false;
 let rectMonsterTailOpen = false;
 let rectMonsterLift = 0;
+let solarWingsOpen = false;
 let cubeJumpLaunchTimer = 0; // 🪂 [9] Drag Racer Rear Blue-Bag Braking Parachute toggle!
 
 // 🚜 EXCAVATOR (포크레인) REAL GRAVEL & DIRT DIGGING + DUMPING SYSTEM (ALL MAPS + CONSTRUCTION SITE MOUNDS!)
@@ -6776,6 +6788,7 @@ function animate() {
         dragChuteOpen: carModel.carType === 'dragracer' && dragChuteOpen,
         rectMonsterTailOpen: carModel.carType === 'rectmonster' && rectMonsterTailOpen,
         rectMonsterLift: carModel.carType === 'rectmonster' ? rectMonsterLift : 0,
+        solarWingsOpen: carModel.carType === 'solarcar' && solarWingsOpen,
         underbodyFire: busUnderbodyFire,
         blueFire: busBlueFire,
         busDriveMode: carModel.carType === 'monsterbus' ? physics.busDriveMode : 'normal',
@@ -6996,7 +7009,7 @@ function animate() {
 
       // 🖤🔥 Monster Bus: [7] Underbody Flames, [9] Collect Smoke into Tank, [8] Release Mega Smoke Blast (REAR + BOTH SIDES!), or Normal Pitch-Black Coal Smoke!
       // Note: Jet Cyber i8 (customjet) is a FUEL ENGINE (not electric!) so it emits real exhaust smoke & fumes!
-      const isElectric = ['tesla', 'cybermonster', 'cybertruck', 'airportcart', 'drone', 'hovercar', 'indoorquad'].includes(carModel.carType);
+      const isElectric = ['tesla', 'cybermonster', 'cybertruck', 'airportcart', 'drone', 'hovercar', 'indoorquad', 'solarcar'].includes(carModel.carType);
       const isMonsterBusDriving = (carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus') && !physics.jetMode;
       // 💨 Exhaust smoke from exhaust pipes & stacks (ZERO exhaust when Engine is OFF with [M], OR while [9] Storing Exhaust Inside Engine!)
       if (!physics.engineOff && !isElectric && !isMonsterBusDriving && !physics.jetMode && !inRVInterior) {

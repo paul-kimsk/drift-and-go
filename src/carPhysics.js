@@ -425,8 +425,11 @@ export class CarPhysics {
       modeYawMult *= 1.15;
     }
 
-    // Ultra-slow fuel consumption so players can drive almost endlessly without worrying about fuel!
-    if (this.refuelWireActiveTimer <= 0) {
+    // Ultra-slow fuel consumption (and continuous self-charging solar battery on the 6-Wheeled Solar Car!)
+    if (this.carModel.carType === 'solarcar') {
+      this.fuel = Math.min(100, this.fuel + 12 * dt);
+      if (!wantsBoost) this.nitro = Math.min(100, this.nitro + 14 * dt);
+    } else if (this.refuelWireActiveTimer <= 0) {
       const rawBurnMult = (this.carModel.spec && this.carModel.spec.fuelBurnMult) || 1.0;
       const burnMult = Math.min(1.15, rawBurnMult) * modeFuelMult;
       const baseRate = this.boosting
