@@ -6280,42 +6280,44 @@ export class SportsCarModel {
       }
     });
 
-    // 4. 🦾 ARTICULATED 5-JOINT ROBOTIC ARM & TURNING WRISTS (Live-Controlled by Keys [5], [6], [7], [8], [9]!)
+    // 4. 🦾 LOWERED ARTICULATED 5-JOINT ROBOTIC ARM & TURNING WRISTS (Live-Controlled by Keys [5], [6], [7], [8], [9]!)
     const baseJoint = new THREE.Group();
-    baseJoint.position.set(0, 0.82, -0.35);
-    const turretPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.66, 0.26, 16), carbonMat);
-    turretPedestal.position.y = 0.13;
-    const turretRing = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.06, 8, 20), cyanMat);
+    baseJoint.position.set(0, 0.74, 0.15);
+    const turretPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.64, 0.18, 16), carbonMat);
+    turretPedestal.position.y = 0.09;
+    const turretRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.055, 8, 20), cyanMat);
     turretRing.rotation.x = Math.PI / 2;
-    turretRing.position.y = 0.24;
+    turretRing.position.y = 0.18;
     baseJoint.add(turretPedestal, turretRing);
 
     const shoulderJoint = new THREE.Group();
-    shoulderJoint.position.set(0, 0.3, 0);
-    const shoulderDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.56, 14), neonPinkMat);
+    shoulderJoint.position.set(0, 0.22, 0);
+    const shoulderDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.54, 14), neonPinkMat);
     shoulderDrum.rotation.z = Math.PI / 2;
-    const lowerArm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.35, 0.28), carbonMat);
-    lowerArm.position.y = 0.68;
-    const lowerStripe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.15, 0.1), neonPinkMat);
-    lowerStripe.position.y = 0.68;
+    const lowerArm = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.74, 0.26), carbonMat);
+    lowerArm.position.set(0, 0.36, 0.14);
+    lowerArm.rotation.x = 0.36;
+    const lowerStripe = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.6, 0.09), neonPinkMat);
+    lowerStripe.position.set(0, 0.36, 0.14);
+    lowerStripe.rotation.x = 0.36;
     shoulderJoint.add(shoulderDrum, lowerArm, lowerStripe);
     baseJoint.add(shoulderJoint);
 
     const elbowJoint = new THREE.Group();
-    elbowJoint.position.set(0, 1.35, 0);
-    const elbowDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.48, 14), neonGreenMat);
+    elbowJoint.position.set(0, 0.68, 0.28);
+    const elbowDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.46, 14), neonGreenMat);
     elbowDrum.rotation.z = Math.PI / 2;
-    const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.2, 0.24), carbonMat);
-    upperArm.position.set(0, 0.55, 0.22);
-    upperArm.rotation.x = 0.38;
-    const upperStripe = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.0, 0.08), neonGreenMat);
-    upperStripe.position.set(0, 0.55, 0.22);
-    upperStripe.rotation.x = 0.38;
+    const upperArm = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.68, 0.22), carbonMat);
+    upperArm.position.set(0, 0.22, 0.28);
+    upperArm.rotation.x = 0.92;
+    const upperStripe = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.56, 0.08), neonGreenMat);
+    upperStripe.position.set(0, 0.22, 0.28);
+    upperStripe.rotation.x = 0.92;
     elbowJoint.add(elbowDrum, upperArm, upperStripe);
     shoulderJoint.add(elbowJoint);
 
     const wristPitchJoint = new THREE.Group();
-    wristPitchJoint.position.set(0, 1.08, 0.46);
+    wristPitchJoint.position.set(0, 0.42, 0.56);
     const wristHub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.42, 14), cyanMat);
     wristHub.rotation.z = Math.PI / 2;
     wristPitchJoint.add(wristHub);
