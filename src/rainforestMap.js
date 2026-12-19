@@ -141,18 +141,35 @@ export class RainforestMap {
   }
 
   getTerrainHeightAt(x, z) {
-    // Gentle rolling wild rainforest floor with lush mounds & shallow jungle streams!
+    // Gentle rolling wild rainforest floor with lush mounds & repeating turquoise jungle lake basins!
     const distOrigin = Math.hypot(x, z);
-    const flatCenter = THREE.MathUtils.clamp((distOrigin - 24) / 36, 0, 1);
-    const h =
+    const flatCenter = THREE.MathUtils.clamp((distOrigin - 22) / 30, 0, 1);
+    const baseH =
       Math.sin(x * 0.015) * Math.cos(z * 0.015) * 3.4 +
       Math.sin((x + z) * 0.008) * 2.2 +
       Math.cos(x * 0.032 - z * 0.028) * 1.1;
-    return h * flatCenter;
+
+    // Carve repeating tropical jungle lake basins every ~140m so lakes appear abundantly everywhere!
+    const cellX = Math.floor(x / 140 + 0.5);
+    const cellZ = Math.floor(z / 140 + 0.5);
+    const hHash = hash2D(cellX, cellZ);
+    const hasLake = !(cellX === 0 && cellZ === 0) && (hHash % 3 !== 0); // ~67% of all jungle sectors have a sparkling lake!
+    let lakeDip = 0;
+    if (hasLake) {
+      const lx = cellX * 140 + (((hHash >>> 4) % 40) - 20);
+      const lz = cellZ * 140 + (((hHash >>> 12) % 40) - 20);
+      const lakeR = 26 + ((hHash >>> 20) % 18); // 26m..44m wide tropical jungle lakes!
+      const d = Math.hypot(x - lx, z - lz);
+      if (d < lakeR + 10) {
+        const t = THREE.MathUtils.clamp(1 - d / (lakeR + 10), 0, 1);
+        lakeDip = t * t * 6.8;
+      }
+    }
+    return baseH * flatCenter - lakeDip;
   }
 
   isInWater(x, z) {
-    return this.getTerrainHeightAt(x, z) < -3.8;
+    return this.getTerrainHeightAt(x, z) < -1.15;
   }
 
   getSurfaceTypeAt() {
@@ -226,18 +243,31 @@ export class RainforestMap {
     mesh.receiveShadow = true;
     cg.add(mesh);
 
-    // Lush ferns, tropical flowers & hanging vines scattered naturally on each infinite chunk!
+    // 💧 Sparkling Tropical Jungle Lake Water Plane filling every low valley & lake basin seamlessly!
+    const waterPlane = new THREE.Mesh(new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE), this._assets.waterMat);
+    waterPlane.rotation.x = -Math.PI / 2;
+    waterPlane.position.set(ox, -1.15, oz);
+    cg.add(waterPlane);
+
+    // Lush ferns, lily pads, tropical flowers & hanging vines scattered naturally on each infinite chunk!
     let seed = hash2D(cx, cz);
     const rnd = () => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       return seed / 4294967296;
     };
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 20; i++) {
       const lx = (rnd() - 0.5) * (CHUNK_SIZE - 10);
       const lz = (rnd() - 0.5) * (CHUNK_SIZE - 10);
       const wx = ox + lx;
       const wz = oz + lz;
       const wy = this.getTerrainHeightAt(wx, wz);
+      if (wy < -1.15) {
+        // Floating green tropical lily pad on the jungle lake surface!
+        const lily = new THREE.Mesh(new THREE.CylinderGeometry(0.95 + rnd() * 0.65, 0.95 + rnd() * 0.65, 0.06, 10), this._assets.canopyBright);
+        lily.position.set(wx, -1.1, wz);
+        cg.add(lily);
+        continue;
+      }
       const fern = new THREE.Mesh(
         new THREE.ConeGeometry(1.4 + rnd() * 1.1, 1.3 + rnd() * 0.8, 6),
         i % 2 === 0 ? this._assets.canopyBright : this._assets.canopyMid
@@ -518,12 +548,18 @@ export class RainforestMap {
   }
 
   _spawnEndlessWildlifeAndDestroyables(px, pz) {
-    const kinds = ['jungle_tree', 'palm_tree', 'jungle_tree', 'bamboo_totem', 'crate_stack', 'moss_pillar'];
-    for (let i = 0; i < 64; i++) {
-      const ang = (i / 64) * Math.PI * 2 + (i % 5) * 0.22;
-      const dist = 20 + (i % 16) * 14 + Math.random() * 14;
-      const x = px + Math.cos(ang) * dist;
-      const z = pz + Math.sin(ang) * dist;
+    // 🌳🌴 Dense Endless Cuttable Rainforest: 130 destroyable trees, palms, bamboo totems, crates & mossy ruins!
+    const kinds = ['jungle_tree', 'palm_tree', 'jungle_tree', 'palm_tree', 'jungle_tree', 'bamboo_totem', 'crate_stack', 'moss_pillar'];
+    for (let i = 0; i < 130; i++) {
+      let x = px;
+      let z = pz;
+      for (let tries = 0; tries < 5; tries++) {
+        const ang = (i / 130) * Math.PI * 2 + (i % 7) * 0.27 + tries * 0.5;
+        const dist = 16 + (i % 22) * 10.5 + Math.random() * 12;
+        x = px + Math.cos(ang) * dist;
+        z = pz + Math.sin(ang) * dist;
+        if (!this.isInWater(x, z)) break;
+      }
       this.destroyables.push(this._createDestroyableObject(kinds[i % kinds.length], x, z));
     }
 
@@ -563,10 +599,15 @@ export class RainforestMap {
   }
 
   _recycleDestroyable(obj, px, pz) {
-    const ang = Math.random() * Math.PI * 2;
-    const dist = 120 + Math.random() * 110;
-    const nx = px + Math.cos(ang) * dist;
-    const nz = pz + Math.sin(ang) * dist;
+    let nx = px;
+    let nz = pz;
+    for (let tries = 0; tries < 6; tries++) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 115 + Math.random() * 120;
+      nx = px + Math.cos(ang) * dist;
+      nz = pz + Math.sin(ang) * dist;
+      if (!this.isInWater(nx, nz)) break;
+    }
     const ny = this.getTerrainHeightAt(nx, nz);
     obj.pos.set(nx, ny, nz);
     obj.group.position.copy(obj.pos);
