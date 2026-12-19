@@ -3268,14 +3268,16 @@ function _getLootFloorY(pos, fallbackY) {
   return y;
 }
 
-function spawnTreasureVanLoot() {
+let vanAutoLootTimer = 0;
+
+function spawnTreasureVanLoot(count = 30) {
   const fwd = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
   const right = new THREE.Vector3(Math.cos(physics.yaw), 0, -Math.sin(physics.yaw));
   const origin = physics.pos.clone().addScaledVector(fwd, -2.55);
   origin.y += 1.25;
   const baseFloorY = physics.pos.y;
 
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < count; i++) {
     const kind = i % 3; // 0 = Gold Bar, 1 = Diamond, 2 = Cash Stack/Bill
     const mesh = new THREE.Mesh(
       kind === 0 ? vanGoldGeo : kind === 1 ? vanDiamondGeo : vanCashGeo,
@@ -3287,13 +3289,13 @@ function spawnTreasureVanLoot() {
     mesh.rotation.set(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28);
     scene.add(mesh);
 
-    const ejectSpeed = 3.2 + Math.random() * 5.8;
+    const ejectSpeed = (count <= 6 ? 2.4 : 3.2) + Math.random() * (count <= 6 ? 3.8 : 5.8);
     const vel = new THREE.Vector3()
       .addScaledVector(fwd, -ejectSpeed)
-      .addScaledVector(right, (Math.random() - 0.5) * 5.2);
+      .addScaledVector(right, (Math.random() - 0.5) * (count <= 6 ? 3.2 : 5.2));
     vel.x += physics.vel.x * 0.25;
     vel.z += physics.vel.z * 0.25;
-    vel.y = 0.8 + Math.random() * 2.2;
+    vel.y = 0.8 + Math.random() * (count <= 6 ? 1.5 : 2.2);
 
     vanLootItems.push({
       mesh,
@@ -3306,13 +3308,25 @@ function spawnTreasureVanLoot() {
       maxLife: 90.0,
     });
   }
-  while (vanLootItems.length > 300) {
+  while (vanLootItems.length > 360) {
     const old = vanLootItems.shift();
     scene.remove(old.mesh);
   }
 }
 
 function updateTreasureVanLoot(dt) {
+  // 🚐🪙💎💵 AUTOMATIC CONTINUOUS TREASURE SPILL when driving the Treasure Van!
+  if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'treasurevan') {
+    carModel.vanDoorOpenTimer = Math.max(carModel.vanDoorOpenTimer || 0, 0.5);
+    vanAutoLootTimer += dt;
+    if (vanAutoLootTimer >= 0.35) {
+      vanAutoLootTimer = 0;
+      spawnTreasureVanLoot(3); // 1 Gold Bar + 1 Sparkling Diamond + 1 Green $ Cash Bill automatically onto the floor!
+    }
+  } else {
+    vanAutoLootTimer = 0;
+  }
+
   for (let i = vanLootItems.length - 1; i >= 0; i--) {
     const it = vanLootItems[i];
     it.life -= dt;
