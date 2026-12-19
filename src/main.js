@@ -120,6 +120,7 @@ const carOrder = [
   'flatsolar',
   'synthwave',
   'railsynth',
+  'railsynthpure',
   'tractor',
   'lawnmower',
   'thrustssc',
@@ -788,6 +789,13 @@ window.addEventListener('keydown', (e) => {
   if (code === 'Digit9' || code === 'Numpad9') {
     input.key9 = true;
     if (gameStarted && !isWalking && carModel.carType === 'railsynth') return;
+    if (gameStarted && !isWalking && carModel.carType === 'railsynthpure') {
+      if (!e.repeat) {
+        audio.playMissileLaunch();
+        showToast('🔥🔫 [9] 후방 양쪽 화염방사기 발사!! 꾹 누르면 뒤쪽 적·차·나무를 불태워 버립니다!!');
+      }
+      return;
+    }
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
     // 🚐💎 On Treasure Van: [9] swings rear double doors wide open & blasts 3D Gold Bars, Diamonds & Cash Bills!
     if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'treasurevan' && !input.key8 && !input.key0 && !e.repeat) {
@@ -1285,7 +1293,93 @@ window.addEventListener('keydown', (e) => {
     );
   }
   if ((code === 'Digit4' || code === 'Numpad4') && !isWalking && carModel.carType !== 'monsterbus' && !e.repeat) {
-    if (carModel.carType === 'railcube') {
+    if (carModel.carType === 'railsynth') {
+      // ⛓️🪚🔊 [4] Start / Stop Flat Rail Synthwave Silver Wrist Chainsaw (VROOM ON / STOP OFF!)
+      railChainsawOn = !railChainsawOn;
+      carModel.railChainsawActive = railChainsawOn;
+      if (railChainsawOn) {
+        audio.playMissileLaunch();
+        audio.playBoostPad();
+        showToast('⛓️🪚🔊 [4] 은색 전기톱 시동 ON!! VROOM!! 나무·차·도둑·비행기 절단 시작!!');
+      } else {
+        audio.playConeHit();
+        showToast('🛑 [4] 은색 전기톱 정지 OFF (다시 [4]를 누르면 시동!)');
+      }
+    } else if (carModel.carType === 'railsynthpure') {
+      // 💨🔥💥 [4] QUAD EXHAUST BLAST ATTACK on Rail Synthwave Pure!
+      const exPts = carModel.getExhaustWorldPositions();
+      const fwdEx = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
+      const backEx = fwdEx.clone().negate();
+      audio.playMissileLaunch();
+      audio.playCrash(0.95, true);
+      if (typeof particles.emitMegaSmokeBlast === 'function') {
+        particles.emitMegaSmokeBlast(0.28, exPts, physics.vel, fwdEx, 2.2);
+      }
+      if (typeof particles.emitUnderbodyFlames === 'function') {
+        particles.emitUnderbodyFlames(0.28, exPts, physics.vel, backEx, false);
+      }
+      exPts.forEach((p) => {
+        if (typeof particles.emitSparks === 'function') particles.emitSparks(p, 16);
+      });
+      // Blast & launch any traffic cars behind the quad exhausts!
+      let hitCount = 0;
+      if (currentMap && Array.isArray(currentMap.trafficCars)) {
+        for (const tc of currentMap.trafficCars) {
+          if (!tc || !tc.pos || tc.crushed) continue;
+          const rel = tc.pos.clone().sub(physics.pos);
+          const behindDist = rel.dot(backEx);
+          const sideDist = Math.abs(rel.x * fwdEx.z - rel.z * fwdEx.x);
+          if (behindDist > 0.5 && behindDist < 28 && sideDist < 8.5) {
+            hitCount++;
+            tc._synthLaunch = {
+              vx: backEx.x * 28 + (Math.random() - 0.5) * 6,
+              vy: 24 + Math.random() * 8,
+              vz: backEx.z * 28 + (Math.random() - 0.5) * 6,
+              pitchVel: 10,
+              rollVel: 8,
+              yawVel: 7,
+              floorY: tc.pos.y,
+              lastX: tc.pos.x,
+              lastZ: tc.pos.z,
+              crashed: false,
+            };
+            tc.knockTimer = 7.5;
+            tc.knockVel.set(0, 0, 0);
+            tc.knockSpin = 0;
+            particles.emitCrashBurst(tc.pos, new THREE.Vector3(0, 1, 0), 1.0, true);
+          }
+        }
+      }
+      // Blast thief cars & destroyable rainforest trees behind the exhaust!
+      const blastCenter = physics.pos.clone().addScaledVector(backEx, 10);
+      if (thiefSystem && thiefSystem.active) {
+        const bEv = thiefSystem.blindByExhaust(exPts, 28);
+        const sEv = thiefSystem.sliceBySynthwave(blastCenter, true);
+        if (sEv) {
+          hitCount++;
+          spawnSlicedHalves(sEv.pos, sEv.color, sEv.isPlane);
+          addCoins(sEv.reward);
+        } else if (bEv) {
+          hitCount++;
+        }
+      }
+      if (activeWorld === 'rainforest' && rainforestMap) {
+        const rfEvs = rainforestMap.checkDestroyables(blastCenter, 60, true, 3.2);
+        hitCount += rfEvs.length;
+        rfEvs.forEach((ev) => particles.emitCrashBurst(ev.pos, new THREE.Vector3(0, 1, 0), 0.9, true));
+      }
+      camShake = Math.min(0.85, camShake + 0.35);
+      if (hitCount > 0) {
+        totalScore += hitCount * 350;
+        addCoins(hitCount * 30);
+        audio.playCoinEarn();
+      }
+      showToast(
+        hitCount > 0
+          ? `💨🔥💥 [4] 쿼드 배기가스 공격 명중 (${hitCount}개 격파)!! (+${hitCount * 350} PTS)`
+          : '💨🔥 [4] 쿼드 배기가스 화염 공격 발사!! 뒤쪽 차·도둑·나무를 날려버립니다!'
+      );
+    } else if (carModel.carType === 'railcube') {
       // 🚙 [4] Off-Road Rail Cube Car 30 km/h Precision Top Speed Mode!
       physics.crawl10Mode = !physics.crawl10Mode;
       if (physics.crawl10Mode) {
@@ -3270,6 +3364,38 @@ const crushedCarEmergencies = [];
 const cuttableTrees = [];
 const slicedHalves = [];
 let cuttableTreesWorld = '';
+let townMayorBeacon = null;
+let townMayorTargetTree = null;
+let townMayorCount = 0;
+
+function pickNextTownMayorTree() {
+  const candidates = cuttableTrees.filter((t) => !t.cut);
+  if (candidates.length === 0) {
+    townMayorTargetTree = null;
+    if (townMayorBeacon) townMayorBeacon.visible = false;
+    return;
+  }
+  townMayorTargetTree = candidates[Math.floor(Math.random() * candidates.length)];
+  if (!townMayorBeacon) {
+    const g = new THREE.Group();
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.6, 2.2, 44, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })
+    );
+    beam.position.y = 22;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(2.4, 0.2, 10, 22),
+      new THREE.MeshBasicMaterial({ color: '#fde047' })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 1.6;
+    g.add(beam, ring);
+    scene.add(g);
+    townMayorBeacon = g;
+  }
+  townMayorBeacon.visible = true;
+  townMayorBeacon.position.copy(townMayorTargetTree.pos);
+}
 
 function clearCuttableTreesAndHalves() {
   for (const tr of cuttableTrees) scene.remove(tr.group);
@@ -3277,6 +3403,8 @@ function clearCuttableTreesAndHalves() {
   for (const h of slicedHalves) scene.remove(h.mesh);
   slicedHalves.length = 0;
   cuttableTreesWorld = '';
+  townMayorTargetTree = null;
+  if (townMayorBeacon) townMayorBeacon.visible = false;
 }
 
 function spawnCuttableTreesForWorld(worldName) {
@@ -3352,6 +3480,8 @@ function spawnCuttableTreesForWorld(worldName) {
       topGroup,
       pos,
       cut: false,
+      cutCount: 0,
+      cutCooldown: 0,
       fallAngle: 0,
       fallSpeed: 0,
       fallAxisZ: 0,
@@ -3359,6 +3489,9 @@ function spawnCuttableTreesForWorld(worldName) {
       landed: false,
       respawnTimer: 0,
     });
+  }
+  if (worldName === 'village' || worldName === 'housevillage') {
+    pickNextTownMayorTree();
   }
 }
 
@@ -3428,13 +3561,34 @@ function spawnSlicedHalves(worldPos, colorHex = '#ef4444', isPlane = false) {
   }
 }
 
+function spawnWoodLogChunk(worldPos) {
+  const barkMat = new THREE.MeshStandardMaterial({ color: '#6b3e1f', roughness: 0.9 });
+  const endMat = new THREE.MeshStandardMaterial({ color: '#fde68a', roughness: 0.75 });
+  const log = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.36, 0.4, 1.35, 9),
+    [barkMat, endMat, endMat]
+  );
+  log.position.copy(worldPos);
+  log.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
+  scene.add(log);
+  slicedHalves.push({
+    mesh: log,
+    vel: new THREE.Vector3((Math.random() - 0.5) * 14, 11 + Math.random() * 8, (Math.random() - 0.5) * 14),
+    spin: new THREE.Vector3((Math.random() - 0.5) * 11, (Math.random() - 0.5) * 11, (Math.random() - 0.5) * 11),
+    floorY: Math.max(0.35, worldPos.y - 0.5),
+    life: 9.0,
+    landed: false,
+  });
+}
+
 function updateCuttableTreesAndSlicedHalves(dt) {
+  const isChainsaw = carModel.carType === 'railsynth';
   const isSawBot =
     !isWalking &&
     !physics.jetMode &&
     activeWorld !== 'house' &&
-    (carModel.carType === 'synthwave' || carModel.carType === 'railsynth');
-  const isChainsaw = carModel.carType === 'railsynth';
+    (carModel.carType === 'synthwave' || carModel.carType === 'railsynthpure' || (isChainsaw && railChainsawOn));
+  carModel.railChainsawActive = isChainsaw && railChainsawOn;
 
   // Ensure trees are spawned when driving Synthwave / Rail Synthwave outdoors!
   if (isSawBot && cuttableTrees.length === 0 && cuttableTreesWorld !== activeWorld) {
@@ -3465,17 +3619,54 @@ function updateCuttableTreesAndSlicedHalves(dt) {
       if (typeof particles.emitGrassClippings === 'function') {
         particles.emitGrassClippings(0.24, ev.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), fwd, new THREE.Vector3(0, 4, 0), 26);
       }
+      if (ev.multiCut) {
+        spawnWoodLogChunk(ev.pos);
+        spawnWoodLogChunk(ev.pos.clone().add(new THREE.Vector3(0.4, 0.5, -0.3)));
+      }
       camShake = Math.min(0.65, camShake + 0.24);
-      totalScore += 250;
-      addCoins(25);
-      showToast(`💥🌴 ${ev.label} 파괴 완료!! (+250 PTS · +25 🪙)`);
+      if (ev.isMayorTarget) {
+        audio.playCashRegister();
+        totalScore += 1000;
+        addCoins(300);
+        autoSaveGame();
+        showToast(`🎩💰 시장님 지정 나무 절단 완료 (#${ev.mayorCount})!! +300 🪙 보상 지급 · 다음 황금 기둥 나무로 이동하세요!!`);
+      } else {
+        totalScore += ev.multiCut ? 150 : 250;
+        addCoins(ev.multiCut ? 15 : 25);
+        showToast(ev.multiCut ? `🪚🪵 ${ev.label}!! 통나무 조각 절단! (+150 PTS · +15 🪙)` : `💥🌴 ${ev.label} 파괴 완료!! (+250 PTS · +25 🪙)`);
+      }
     }
   }
   for (const tr of cuttableTrees) {
+    if (tr.cutCooldown > 0) tr.cutCooldown = Math.max(0, tr.cutCooldown - dt);
+    if (tr.cut && isSawBot && tr.cutCooldown <= 0 && (tr.cutCount || 1) < 6) {
+      const dist = Math.hypot(sawTip.x - tr.pos.x, sawTip.z - tr.pos.z);
+      if (dist < (isChainsaw ? 4.4 : 3.3)) {
+        tr.cutCount = (tr.cutCount || 1) + 1;
+        tr.cutCooldown = 0.45;
+        if (tr.group.children[0]) {
+          tr.group.children[0].scale.y = Math.max(0.2, tr.group.children[0].scale.y * 0.72);
+          tr.group.children[0].position.y = tr.group.children[0].scale.y * 0.52;
+        }
+        if (tr.cutCount >= 5) tr.topGroup.visible = false;
+        else tr.topGroup.scale.multiplyScalar(0.84);
+        const chopPos = tr.pos.clone().add(new THREE.Vector3(0, 0.9, 0));
+        audio.playCrash(0.65, true);
+        audio.playCoinEarn();
+        if (typeof particles.emitSparks === 'function') particles.emitSparks(chopPos, 28);
+        spawnWoodLogChunk(chopPos);
+        spawnWoodLogChunk(chopPos.clone().add(new THREE.Vector3(0.3, 0.4, 0.2)));
+        totalScore += 150;
+        addCoins(15);
+        showToast(`🪚🪵 나무 x${tr.cutCount} 연속 절단!! 통나무로 쪼갰습니다! (+150 PTS · +15 🪙)`);
+      }
+    }
     if (!tr.cut && isSawBot) {
       const dist = Math.hypot(sawTip.x - tr.pos.x, sawTip.z - tr.pos.z);
       if (dist < (isChainsaw ? 4.4 : 3.3)) {
         tr.cut = true;
+        tr.cutCount = 1;
+        tr.cutCooldown = 0.5;
         tr.fallAngle = 0;
         tr.fallSpeed = 1.1;
         tr.landed = false;
@@ -3506,13 +3697,23 @@ function updateCuttableTreesAndSlicedHalves(dt) {
           particles.emitGrassClippings(0.22, cutPos.clone().add(new THREE.Vector3(0, 2.5, 0)), new THREE.Vector3(dx / len, 0.5, dz / len), new THREE.Vector3(0, 4, 0), 25);
         }
         camShake = Math.min(0.6, camShake + 0.22);
-        totalScore += 250;
-        addCoins(20);
-        showToast(
-          isChainsaw
-            ? '⛓️🪚🌲 은색 전기톱으로 나무 절단!! (+250 PTS · +20 🪙)'
-            : '🪚🌲 신스웨이브 톱날로 나무 절단!! (+250 PTS · +20 🪙)'
-        );
+        if (tr === townMayorTargetTree) {
+          townMayorCount += 1;
+          audio.playCashRegister();
+          totalScore += 1000;
+          addCoins(300);
+          autoSaveGame();
+          pickNextTownMayorTree();
+          showToast(`🎩💰 마을 시장님 지정 나무 절단 완료 (#${townMayorCount})!! +300 🪙 보상 지급 · 다음 황금 기둥 나무로 이동하세요!!`);
+        } else {
+          totalScore += 250;
+          addCoins(20);
+          showToast(
+            isChainsaw
+              ? '⛓️🪚🌲 은색 전기톱으로 나무 절단!! (+250 PTS · +20 🪙)'
+              : '🪚🌲 신스웨이브 톱날로 나무 절단!! (+250 PTS · +20 🪙)'
+          );
+        }
       }
     } else if (tr.cut) {
       if (!tr.landed) {
@@ -3529,9 +3730,22 @@ function updateCuttableTreesAndSlicedHalves(dt) {
         tr.respawnTimer -= dt;
         if (tr.respawnTimer <= 0) {
           tr.cut = false;
+          tr.cutCount = 0;
+          tr.cutCooldown = 0;
           tr.landed = false;
           tr.fallAngle = 0;
+          tr.topGroup.visible = true;
+          tr.topGroup.scale.set(1, 1, 1);
+          tr.topGroup.position.y = 1.05;
           tr.topGroup.rotation.set(0, 0, 0);
+          if (tr.group.children[0]) {
+            tr.group.children[0].scale.y = 1;
+            tr.group.children[0].position.y = 0.525;
+          }
+          if (tr.group.children[1]) {
+            tr.group.children[1].position.y = 1.06;
+            tr.group.children[1].rotation.set(0, 0, 0);
+          }
         }
       }
     }
@@ -3673,6 +3887,7 @@ function _getLootFloorY(pos, fallbackY) {
 
 let flatSolarLightsOn = false;
 let flatSolarSleeping = false;
+let railChainsawOn = false;
 let extraHighBeams = false;
 let vanAutoLootTimer = 0;
 
@@ -7467,6 +7682,7 @@ function animate() {
         rectMonsterLift: carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' || carModel.carType === 'rainbowtruck' ? rectMonsterLift : 0,
         solarWingsOpen: (carModel.carType === 'solarcar' || carModel.carType === 'flatsolar') && solarWingsOpen,
         flatSolarLightsOn: carModel.carType === 'flatsolar' && flatSolarLightsOn,
+        railChainsawOn: carModel.carType === 'railsynth' && railChainsawOn,
         extraHighBeams,
         underbodyFire: busUnderbodyFire,
         blueFire: busBlueFire,
@@ -7815,10 +8031,69 @@ function animate() {
               showToast(bEv.msg);
             }
           }
-        } else if (carModel.carType === 'railsynth') {
-          // 💨 Wrist Rail Synthwave: Single small bottom exhaust pipe pumping the SAME BIG billowing exhaust cloud!
+        } else if (carModel.carType === 'railsynth' || carModel.carType === 'railsynthpure') {
+          // 💨 Wrist Rail Synthwave & Rail Synthwave Pure: Quad bottom-rear exhausts pumping thick smoke!
           particles.emitExhaustFumes(dt, exhaustPos, physics.vel, fwdDir, Math.max(0.75, exThrottle), false, false);
           particles.emitLightExhaustSmoke(dt, exhaustPos, physics.vel, fwdDir, Math.max(0.8, exThrottle));
+          // 🔥🔫 Live Continuous Twin Rear-Edge Flame Guns when holding [9] on Rail Synthwave Pure!
+          if (carModel.carType === 'railsynthpure' && input.key9 && !physics.jetMode) {
+            const sideDirFg = new THREE.Vector3(Math.cos(physics.yaw), 0, -Math.sin(physics.yaw));
+            const backDirFg = fwdDir.clone().negate();
+            const gunL = physics.pos.clone().addScaledVector(backDirFg, 3.05).addScaledVector(sideDirFg, -1.12);
+            const gunR = physics.pos.clone().addScaledVector(backDirFg, 3.05).addScaledVector(sideDirFg, 1.12);
+            gunL.y += 0.9;
+            gunR.y += 0.9;
+            if (typeof particles.emitUnderbodyFlames === 'function') {
+              particles.emitUnderbodyFlames(dt * 2.2, [gunL, gunR], physics.vel, backDirFg, false);
+            }
+            if (Math.random() < dt * 20 && typeof particles.emitSparks === 'function') {
+              particles.emitSparks(gunL, 4);
+              particles.emitSparks(gunR, 4);
+            }
+            const flameZone = physics.pos.clone().addScaledVector(backDirFg, 9.5);
+            if (currentMap && Array.isArray(currentMap.trafficCars)) {
+              for (const tc of currentMap.trafficCars) {
+                if (!tc || !tc.pos || tc.crushed || tc._synthLaunch) continue;
+                const rel = tc.pos.clone().sub(physics.pos);
+                const bd = rel.dot(backDirFg);
+                const sd = Math.abs(rel.x * fwdDir.z - rel.z * fwdDir.x);
+                if (bd > 1.2 && bd < 18 && sd < 5.5) {
+                  tc._synthLaunch = {
+                    vx: backDirFg.x * 22 + (Math.random() - 0.5) * 5,
+                    vy: 20 + Math.random() * 6,
+                    vz: backDirFg.z * 22 + (Math.random() - 0.5) * 5,
+                    pitchVel: 9,
+                    rollVel: 7,
+                    yawVel: 6,
+                    floorY: tc.pos.y,
+                    lastX: tc.pos.x,
+                    lastZ: tc.pos.z,
+                    crashed: false,
+                  };
+                  tc.knockTimer = 7.5;
+                  tc.knockVel.set(0, 0, 0);
+                  tc.knockSpin = 0;
+                  audio.playCrash(0.85, true);
+                  particles.emitCrashBurst(tc.pos, new THREE.Vector3(0, 1, 0), 0.95, true);
+                }
+              }
+            }
+            if (activeWorld === 'rainforest' && rainforestMap) {
+              const rfBurn = rainforestMap.checkDestroyables(flameZone, 45, true, 2.2);
+              rfBurn.forEach((ev) => {
+                particles.emitCrashBurst(ev.pos, new THREE.Vector3(0, 1, 0), 0.85, true);
+                addCoins(25);
+              });
+            }
+            if (thiefSystem && thiefSystem.active) {
+              const sEv = thiefSystem.sliceBySynthwave(flameZone, true);
+              if (sEv) {
+                spawnSlicedHalves(sEv.pos, sEv.color, sEv.isPlane);
+                addCoins(sEv.reward);
+                showToast('🔥🔫 도둑 차량을 후방 화염방사기로 완파!! (+500 🪙)');
+              }
+            }
+          }
         } else {
           particles.emitLightExhaustSmoke(dt, exhaustPos, physics.vel, fwdDir, exThrottle);
           if (thiefSystem && thiefSystem.active && physics.throttle > 0.15) {

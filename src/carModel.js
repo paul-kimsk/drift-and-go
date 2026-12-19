@@ -367,6 +367,19 @@ export const CAR_SPECS = {
     gears: 6,
     gearMaxSpeeds: [0, 18, 36, 54, 72, 92, 112],
   },
+  railsynthpure: {
+    id: 'railsynthpure',
+    nameKr: '🤖🛤️ 레일 신스웨이브 배틀로봇 (은색 톱날 · 손목 없음 · 400km/h)',
+    nameEn: 'RAIL SYNTHWAVE BATTLEBOT • TRACKED SAW ONLY • 400 KM/H',
+    defaultColor: '#0f172a',
+    canFly: false,
+    isArmored: true,
+    topSpeedNormal: 57,
+    topSpeedBoost: 57,
+    accelPower: 74,
+    gears: 6,
+    gearMaxSpeeds: [0, 18, 36, 54, 72, 92, 112],
+  },
   tractor: {
     id: 'tractor',
     nameKr: '🚜🌾 농장 대형 트랙터',
@@ -1042,6 +1055,7 @@ export class SportsCarModel {
     this.railChainsawTeeth = [];
     this.railChainsawPhase = 0;
     this.railSynthJoints = null;
+    this.railFlameGunCones = [];
     this.tractorBeacon = null;
     this.lawnmowerBlade = null;
 
@@ -1069,6 +1083,7 @@ export class SportsCarModel {
       this.carType === 'flatsolar' ||
       this.carType === 'synthwave' ||
       this.carType === 'railsynth' ||
+      this.carType === 'railsynthpure' ||
       this.carType === 'tractor' ||
       this.carType === 'lawnmower' ||
       this.carType === 'railcar' ||
@@ -1305,6 +1320,7 @@ export class SportsCarModel {
     this.railChainsawTeeth = [];
     this.railChainsawPhase = 0;
     this.railSynthJoints = null;
+    this.railFlameGunCones = [];
     this.railCubeCleats = [];
     this.railCubeRollers = [];
     this.tractorBeacon = null;
@@ -2247,7 +2263,9 @@ export class SportsCarModel {
     } else if (this.carType === 'synthwave') {
       this._buildSynthwaveRobotBody();
     } else if (this.carType === 'railsynth') {
-      this._buildRailSynthBody();
+      this._buildRailSynthBody(false);
+    } else if (this.carType === 'railsynthpure') {
+      this._buildRailSynthBody(true);
     } else if (this.carType === 'tractor') {
       this._buildFarmTractorBody();
     } else if (this.carType === 'lawnmower') {
@@ -6216,8 +6234,8 @@ export class SportsCarModel {
     return spinnerPivot;
   }
 
-  // ==================== ⚡🛤️ FLAT RAIL SYNTHWAVE (FLAT RECTANGLE · TWIN SIDE RAILS · SAW BLADE · [5-9] ARTICULATED WRISTS!) ====================
-  _buildRailSynthBody() {
+  // ==================== ⚡🛤️ FLAT RAIL SYNTHWAVE (isPureNoWrist=true -> NO wrist, NO chainsaw, front silver saw blade!) ====================
+  _buildRailSynthBody(isPureNoWrist = false) {
     const carbonMat = new THREE.MeshPhysicalMaterial({ color: '#0b0f19', metalness: 0.58, roughness: 0.24, clearcoat: 0.85 });
     const matteBlack = new THREE.MeshStandardMaterial({ color: '#0a0c10', metalness: 0.18, roughness: 0.9 });
     const rubberBeltMat = new THREE.MeshStandardMaterial({ color: '#07090d', metalness: 0.08, roughness: 0.96 });
@@ -6335,6 +6353,52 @@ export class SportsCarModel {
         this.railCubeCleats.push({ mesh: cleat, x: tx, side: tx > 0 ? 1 : -1, phase: k / numCleats, scaleY: 0.76, scaleZ: 0.94 });
       }
     });
+
+    if (isPureNoWrist) {
+      // 🤖🛤️ Pure Tracked Rail Synthwave BattleBot: Front Metallic Silver Saw Blade ONLY (ZERO wrists, ZERO chainsaw!)
+      const frontSaw = this._createSynthwaveSawBlade(steelMat);
+      frontSaw.position.set(0, 0.7, 2.55);
+      this.synthwaveSpinner = frontSaw;
+      g.add(frontSaw);
+
+      // 🔥🔫 TWIN REAR-EDGE FLAME GUNS (Left & Right back corners — Fire blazing jets with [9]!)
+      const gunMetal = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.88, roughness: 0.25 });
+      const nozzleBrass = new THREE.MeshStandardMaterial({ color: '#f97316', emissive: '#ea580c', emissiveIntensity: 0.65, metalness: 0.85, roughness: 0.22 });
+      const flameOuterMat = new THREE.MeshBasicMaterial({ color: '#ff4500', transparent: true, opacity: 0.88 });
+      const flameInnerMat = new THREE.MeshBasicMaterial({ color: '#fef08a', transparent: true, opacity: 0.96 });
+      this.railFlameGunCones = [];
+      [-1.12, 1.12].forEach((fx) => {
+        const gunBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.26, 0.72), gunMetal);
+        gunBody.position.set(fx, 0.9, -2.08);
+        const fuelCan = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.42, 10), neonPinkMat);
+        fuelCan.position.set(fx, 1.08, -1.96);
+        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.11, 0.62, 12), gunMetal);
+        barrel.rotation.x = Math.PI / 2;
+        barrel.position.set(fx, 0.9, -2.62);
+        const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.095, 0.22, 12), nozzleBrass);
+        nozzle.rotation.x = Math.PI / 2;
+        nozzle.position.set(fx, 0.9, -2.96);
+
+        // Live 3D roaring flame cone blasting backwards when [9] is held!
+        const coneGrp = new THREE.Group();
+        coneGrp.position.set(fx, 0.9, -3.08);
+        const outerCone = new THREE.Mesh(new THREE.ConeGeometry(0.52, 4.6, 12), flameOuterMat);
+        outerCone.rotation.x = -Math.PI / 2;
+        outerCone.position.z = -2.3;
+        const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 3.1, 10), flameInnerMat);
+        innerCone.rotation.x = -Math.PI / 2;
+        innerCone.position.z = -1.55;
+        coneGrp.add(outerCone, innerCone);
+        coneGrp.visible = false;
+        this.railFlameGunCones.push(coneGrp);
+        g.add(gunBody, fuelCan, barrel, nozzle, coneGrp);
+      });
+
+      this.railSynthJoints = null;
+      this.bodyGroup.add(g);
+      this._updateRailCubeTracks(0);
+      return;
+    }
 
     // 4. 🦾 LOWERED ARTICULATED 5-JOINT ROBOTIC ARM & TURNING WRISTS (Live-Controlled by Keys [5], [6], [7], [8], [9]!)
     const baseJoint = new THREE.Group();
@@ -9095,6 +9159,7 @@ export class SportsCarModel {
       this.carType === 'militarycube' ||
       this.carType === 'railcube' ||
       this.carType === 'railsynth' ||
+      this.carType === 'railsynthpure' ||
       this.carType === 'policeplane'
     ) {
       const xOff = this.carType === 'yacht' ? 1.2 : 1.48;
@@ -9417,6 +9482,7 @@ export class SportsCarModel {
       this.carType === 'flatsolar' ||
       this.carType === 'synthwave' ||
       this.carType === 'railsynth' ||
+      this.carType === 'railsynthpure' ||
       this.carType === 'tractor' ||
       this.carType === 'lawnmower' ||
       this.carType === 'railcar' ||
@@ -9787,6 +9853,7 @@ export class SportsCarModel {
       this.carType === 'flatsolar' ||
       this.carType === 'synthwave' ||
       this.carType === 'railsynth' ||
+      this.carType === 'railsynthpure' ||
       this.carType === 'tractor' ||
       this.carType === 'lawnmower' ||
       this.carType === 'railcar' ||
@@ -10053,7 +10120,7 @@ export class SportsCarModel {
       const eul = new THREE.Euler().setFromQuaternion(quat, 'YXZ');
       return { pos: midPos, tipPos, dir, tiltX: THREE.MathUtils.clamp(eul.x, -0.75, 0.75), tiltZ: THREE.MathUtils.clamp(eul.z, -0.75, 0.75) };
     }
-    if (this.carType === 'synthwave' && this.synthwaveSpinner) {
+    if ((this.carType === 'synthwave' || this.carType === 'railsynthpure') && this.synthwaveSpinner) {
       this.synthwaveSpinner.updateMatrixWorld(true);
       const pos = new THREE.Vector3().setFromMatrixPosition(this.synthwaveSpinner.matrixWorld);
       const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(this.root.quaternion).normalize();
@@ -10126,7 +10193,7 @@ export class SportsCarModel {
         new THREE.Vector3(0.78, 1.66, -3.18).applyMatrix4(m),
       ];
     }
-    if (this.carType === 'railsynth') {
+    if (this.carType === 'railsynth' || this.carType === 'railsynthpure') {
       const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
       return [
         new THREE.Vector3(-0.66, 0.24, -2.56).applyMatrix4(m),
@@ -10209,7 +10276,7 @@ export class SportsCarModel {
         this.railCubeTracksGroup.scale.set(1 - m * 0.35, Math.max(0.08, 1 - m * 0.88), 1);
       }
     }
-    if ((this.carType === 'railcube' || this.carType === 'railsynth') && this.railCubeCleats && this.railCubeCleats.length > 0) {
+    if ((this.carType === 'railcube' || this.carType === 'railsynth' || this.carType === 'railsynthpure') && this.railCubeCleats && this.railCubeCleats.length > 0) {
       const fwd = state.forwardSpeed !== undefined ? state.forwardSpeed : state.speed || 0;
       // Differential caterpillar track movement: when pivoting at 0 km/h, left & right rubber belts roll in OPPOSITE directions!
       const yawSpin = (state.yawRate || 0) * 1.9;
@@ -10527,8 +10594,21 @@ export class SportsCarModel {
       const spinSpd = state.engineOff ? 0 : state.boosting ? 68 : 38 + Math.min(24, (state.speed || 0) * 0.45);
       this.synthwaveSpinner.rotation.x -= spinSpd * dt;
     }
-    if (this.railChainsawTeeth && this.railChainsawTeeth.length > 0 && !state.engineOff) {
+    if (this.railChainsawTeeth && this.railChainsawTeeth.length > 0 && !state.engineOff && state.railChainsawOn) {
       this._updateRailChainsaw((state.boosting ? 4.2 : 2.6) * dt);
+    }
+    // 🔥🔫 Animate Twin Rear-Edge Flame Guns on Rail Synthwave Pure when [9] is pressed!
+    if (this.railFlameGunCones && this.railFlameGunCones.length > 0) {
+      const fireOn = this.carType === 'railsynthpure' && !!state.key9 && !state.jetMode;
+      this.railFlameGunCones.forEach((cg, idx) => {
+        cg.visible = fireOn;
+        if (fireOn) {
+          const sxy = 0.85 + Math.random() * 0.45;
+          const sz = 0.9 + Math.random() * 0.65;
+          cg.scale.set(sxy, sxy, sz);
+          cg.rotation.z = Math.sin(performance.now() * 0.04 + idx) * 0.25;
+        }
+      });
     }
     if (this.tractorBeacon) {
       this.tractorBeacon.rotation.y += dt * 8.0;

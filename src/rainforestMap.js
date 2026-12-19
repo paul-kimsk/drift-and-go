@@ -63,11 +63,15 @@ export class RainforestMap {
 
     this.destroyables = []; // Live endless cuttable trees, crates, bamboo totems & mossy pillars!
     this.animals = [];      // Animated 3D Monkeys, Gorillas, Toucans & Jaguars (ZERO people!)
+    this.mayorTargetTree = null;
+    this.mayorBeaconGroup = null;
+    this.mayorCompletedCount = 0;
 
     this._setupLightingAndSky();
     this._initSharedAssets();
     this._updateChunksAround(0, 0);
     this._spawnEndlessWildlifeAndDestroyables(0, 0);
+    this._setupMayorTargetBeacon();
 
     this.setVisible(false);
   }
@@ -427,6 +431,8 @@ export class RainforestMap {
       pos: new THREE.Vector3(x, y, z),
       radius,
       destroyed: false,
+      cutCount: 0,
+      cutCooldown: 0,
       fallAngle: 0,
       fallSpeed: 0,
       fallAxisX: 1,
@@ -645,9 +651,63 @@ export class RainforestMap {
     obj.topGroup.rotation.set(0, 0, 0);
     obj.topGroup.visible = true;
     obj.destroyed = false;
+    obj.cutCount = 0;
+    obj.cutCooldown = 0;
     obj.fallAngle = 0;
+    if (obj.stump) obj.stump.visible = true;
+    if (obj.stumpCut) obj.stumpCut.visible = true;
     obj.fallSpeed = 0;
     obj.vel.set(0, 0, 0);
+  }
+
+  _setupMayorTargetBeacon() {
+    // 🎩💰 Mayor's Official Tree-Cutting Designation Beacon (tall golden beam + rotating gold target ring!)
+    const g = new THREE.Group();
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: '#facc15',
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 2.4, 48, 16, 1, true), beamMat);
+    beam.position.y = 24;
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#fde047' });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.6, 0.22, 10, 24), ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 1.6;
+    const crownRing = new THREE.Mesh(new THREE.TorusGeometry(1.6, 0.16, 8, 20), ringMat);
+    crownRing.rotation.x = Math.PI / 2;
+    crownRing.position.y = 11.5;
+    g.add(beam, ring, crownRing);
+    this.mayorBeaconRing = ring;
+    this.mayorBeaconCrown = crownRing;
+    this.mayorBeaconGroup = g;
+    this.group.add(g);
+    this._pickNextMayorTree(0, 0);
+  }
+
+  _pickNextMayorTree(px, pz) {
+    let best = null;
+    let bestScore = Infinity;
+    for (const obj of this.destroyables) {
+      if (obj.destroyed || (obj.kind !== 'jungle_tree' && obj.kind !== 'palm_tree')) continue;
+      const d = Math.hypot(obj.pos.x - px, obj.pos.z - pz);
+      // Prefer a visible nearby tree 28m..95m away so the player can spot the Mayor's golden beam right away!
+      const score = Math.abs(d - 52);
+      if (d > 20 && score < bestScore) {
+        bestScore = score;
+        best = obj;
+      }
+    }
+    this.mayorTargetTree = best;
+    if (best && this.mayorBeaconGroup) {
+      this.mayorBeaconGroup.visible = true;
+      this.mayorBeaconGroup.position.copy(best.pos);
+    } else if (this.mayorBeaconGroup) {
+      this.mayorBeaconGroup.visible = false;
+    }
+    return best;
   }
 
   /**
@@ -657,10 +717,35 @@ export class RainforestMap {
   checkDestroyables(hitPos, carSpeed, isSawBot = false, reachMult = 1.0, sawInfo = null) {
     const events = [];
     for (const obj of this.destroyables) {
-      if (obj.destroyed) continue;
+      if (obj.cutCooldown > 0) continue;
+      if (obj.destroyed && (!isSawBot || (obj.kind !== 'jungle_tree' && obj.kind !== 'palm_tree') || obj.cutCount >= 6)) continue;
       const d = Math.hypot(hitPos.x - obj.pos.x, hitPos.z - obj.pos.z);
-      if (d < obj.radius * reachMult + (isSawBot ? 1.6 : 0.7)) {
+      if (d < obj.radius * reachMult + (isSawBot ? 1.8 : 0.7)) {
+        obj.cutCooldown = 0.45;
+        if (obj.destroyed && isSawBot) {
+          // 🪚🪵 MULTI-CUT CHOP!! Slice the already-cut tree / stump AGAIN into flying log pieces!
+          obj.cutCount = (obj.cutCount || 1) + 1;
+          if (obj.stump && obj.stumpCut) {
+            const newScaleY = Math.max(0.18, obj.stump.scale.y * 0.72);
+            obj.stump.scale.y = newScaleY;
+            obj.stump.position.y = newScaleY * 0.5;
+            obj.stumpCut.position.y = newScaleY;
+          }
+          if (obj.cutCount >= 5) {
+            obj.topGroup.visible = false;
+          } else {
+            obj.topGroup.scale.multiplyScalar(0.84);
+          }
+          events.push({
+            pos: new THREE.Vector3(obj.pos.x, obj.pos.y + 0.9, obj.pos.z),
+            kind: 'log_chop',
+            label: `${obj.label} x${obj.cutCount} 연속 절단`,
+            multiCut: true,
+          });
+          continue;
+        }
         obj.destroyed = true;
+        obj.cutCount = 1;
         obj.fallAngle = 0;
         obj.fallSpeed = 1.4;
         // Fall along the exact direction your blade sliced through the tree!
@@ -696,10 +781,17 @@ export class RainforestMap {
           obj.vel.set((dx / l2) * Math.max(12, carSpeed * 0.65), 11 + Math.random() * 7, (dz / l2) * Math.max(12, carSpeed * 0.65));
           obj.spin.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
         }
+        const isMayorTree = obj === this.mayorTargetTree;
+        if (isMayorTree) {
+          this.mayorCompletedCount += 1;
+          this._pickNextMayorTree(hitPos.x, hitPos.z);
+        }
         events.push({
           pos: new THREE.Vector3(obj.pos.x, cutWorldY, obj.pos.z),
           kind: obj.kind,
           label: obj.label,
+          isMayorTarget: isMayorTree,
+          mayorCount: this.mayorCompletedCount,
         });
       }
     }
@@ -717,9 +809,28 @@ export class RainforestMap {
       this.sunLight.target.position.set(px, 0, pz);
       this.sunLight.target.updateMatrixWorld();
     }
+    // 🎩💰 Keep Mayor's Golden Tree Target Beacon pulsing & always within reach as you explore endlessly!
+    if (
+      !this.mayorTargetTree ||
+      this.mayorTargetTree.destroyed ||
+      Math.hypot(this.mayorTargetTree.pos.x - px, this.mayorTargetTree.pos.z - pz) > 190
+    ) {
+      this._pickNextMayorTree(px, pz);
+    }
+    if (this.mayorBeaconGroup && this.mayorBeaconGroup.visible) {
+      if (this.mayorBeaconRing) {
+        this.mayorBeaconRing.rotation.z = elapsed * 2.2;
+        const sc = 1 + Math.sin(elapsed * 4.5) * 0.1;
+        this.mayorBeaconRing.scale.set(sc, sc, 1);
+      }
+      if (this.mayorBeaconCrown) {
+        this.mayorBeaconCrown.position.y = 11.5 + Math.sin(elapsed * 3.0) * 1.1;
+      }
+    }
 
     // Animate & endlessly recycle destroyable rainforest trees, crates, totems & ruins!
     for (const obj of this.destroyables) {
+      if (obj.cutCooldown > 0) obj.cutCooldown = Math.max(0, obj.cutCooldown - dt);
       if (Math.hypot(obj.pos.x - px, obj.pos.z - pz) > 255) {
         this._recycleDestroyable(obj, px, pz);
         continue;

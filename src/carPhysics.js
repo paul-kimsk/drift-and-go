@@ -664,6 +664,7 @@ export class CarPhysics {
     const isRailCubePivot =
       (this.carModel.carType === 'railcube' && !this.railCubeSkiMode) ||
       this.carModel.carType === 'railsynth' ||
+      this.carModel.carType === 'railsynthpure' ||
       this.carModel.carType === 'onewheelcube';
     const railCubeFreeSpin = isRailCubePivot && !this.engineOff && (throttleIn === 0 || absFwd < 2.2);
     const flatSolarTurnInPlace = isFlatSolar && throttleIn === 0 && brakeIn === 0 && Math.abs(steerIn) > 0.05;
@@ -766,7 +767,7 @@ export class CarPhysics {
     // - Jet Mode / Custom Jet ALWAYS capped at controlled max speed (~240 km/h) so it never exceeds the jet speed limit while airborne
     // - Ground vehicles: [5] Unlimited Top Speed disables the 200 km/h Rail Cube & 50 km/h Hiking Mode speed limiters!
     const isJetCapped = this.jetMode || this.carModel.carType === 'policeplane';
-    const isSynth400 = !this.unlimitedTopSpeed && (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynth');
+    const isSynth400 = !this.unlimitedTopSpeed && (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynth' || this.carModel.carType === 'railsynthpure');
     const maxCapSpd = isJetCapped
       ? 92.0 // Faster ~331 km/h jet max velocity while airborne!
       : this.crawl10Mode && this.carModel.carType === 'railcube'
@@ -1457,8 +1458,8 @@ export class CarPhysics {
       const sumL = playerHalfL + tcHalfL;
 
       if (Math.abs(dx) < sumW && Math.abs(dz) < sumL) {
-        // ⛓️🪚 FLAT RAIL SYNTHWAVE EXTRA-LONG SILVER WRIST CHAINSAW: Literally SLICES cars cleanly IN HALF into two blazing halves!
-        if (this.carModel.carType === 'railsynth') {
+        // ⛓️🪚 FLAT RAIL SYNTHWAVE EXTRA-LONG SILVER WRIST CHAINSAW: Literally SLICES cars cleanly IN HALF when [4] Chainsaw is ON!
+        if (this.carModel.carType === 'railsynth' && this.carModel.railChainsawActive) {
           if (!tc._synthCut && !tc.crushed) {
             tc._synthCut = true;
             tc.crushed = true;
@@ -1473,8 +1474,8 @@ export class CarPhysics {
           }
           continue;
         }
-        // 🤖⚡ SYNTHWAVE BATTLEBOT SAW-BLADE UPPERCUT: Launches hit cars HIGH into the air in flames to tumble & CRASH!
-        if (this.carModel.carType === 'synthwave') {
+        // 🤖⚡ SYNTHWAVE BATTLEBOT & PURE RAIL SYNTHWAVE SAW-BLADE UPPERCUT: Launches hit cars HIGH into the air in flames to tumble & CRASH!
+        if (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynthpure') {
           if (!tc._synthLaunch && !tc.crushed) {
             const launchDir = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
             if (launchDir.lengthSq() < 0.01) launchDir.set(0, 0, 1);
