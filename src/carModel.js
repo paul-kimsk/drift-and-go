@@ -328,6 +328,19 @@ export const CAR_SPECS = {
     gears: 6,
     gearMaxSpeeds: [0, 16, 34, 52, 70, 88, 104],
   },
+  flatsolar: {
+    id: 'flatsolar',
+    nameKr: '☀️📐 평평한 태양광 6륜차 (라이트없음)',
+    nameEn: 'FLAT SOLAR PANEL 6-WHEEL CAR • NO LIGHTS',
+    defaultColor: '#f8fafc',
+    canFly: false,
+    isArmored: false,
+    topSpeedNormal: 54,
+    topSpeedBoost: 80,
+    accelPower: 38,
+    gears: 4,
+    gearMaxSpeeds: [0, 16, 34, 54, 80],
+  },
   thrustssc: {
     id: 'thrustssc',
     nameKr: '🚀🔥 스러스트 SSC 세계최고속 제트카 (1,228km/h)',
@@ -972,6 +985,7 @@ export class SportsCarModel {
     this.vanRearDoorL = null;
     this.vanRearDoorR = null;
     this.vanDoorOpenTimer = 0;
+    this.flatSolarLightsGroup = null;
 
     this._buildCurrentCar();
     this._buildDirtAndWaterOverlay();
@@ -994,6 +1008,7 @@ export class SportsCarModel {
       this.carType === 'treasurevan' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
+      this.carType === 'flatsolar' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -1223,6 +1238,7 @@ export class SportsCarModel {
     this.vanRearDoorL = null;
     this.vanRearDoorR = null;
     this.vanDoorOpenTimer = 0;
+    this.flatSolarLightsGroup = null;
     this.bodyGroup.position.set(0, 0, 0);
     this.bodyGroup.rotation.set(0, 0, 0);
     this.wheels = [];
@@ -2156,6 +2172,8 @@ export class SportsCarModel {
       this._buildRainbowTruckBody();
     } else if (this.carType === 'treasurevan') {
       this._buildTreasureVanBody();
+    } else if (this.carType === 'flatsolar') {
+      this._buildFlatSolarCarBody();
     } else if (this.carType === 'thrustssc') {
       this._buildThrustSSCBody();
     } else if (this.carType === 'solarcar') {
@@ -5854,6 +5872,117 @@ export class SportsCarModel {
     this._addSideMirrors(1.14, 1.62, 1.42);
   }
 
+  // ==================== ☀️📐 FLAT SOLAR PANEL 6-NORMAL-WHEELED CAR (100% FLAT · NO LIGHTS!) ====================
+  _buildFlatSolarCarBody() {
+    const whiteMat = new THREE.MeshPhysicalMaterial({
+      color: '#f8fafc',
+      metalness: 0.18,
+      roughness: 0.18,
+      clearcoat: 0.9,
+    });
+    const alumFrameMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.88, roughness: 0.22 });
+    const darkEdgeMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.65, roughness: 0.35 });
+
+    // Crisp High-Res Flat Crystalline Photovoltaic Solar Cell Grid Texture!
+    const solCanvas = document.createElement('canvas');
+    solCanvas.width = 512;
+    solCanvas.height = 512;
+    const sctx = solCanvas.getContext('2d');
+    sctx.fillStyle = '#0f2557';
+    sctx.fillRect(0, 0, 512, 512);
+    for (let gx = 0; gx < 8; gx++) {
+      for (let gy = 0; gy < 8; gy++) {
+        sctx.fillStyle = (gx + gy) % 2 === 0 ? '#133172' : '#0d224f';
+        sctx.fillRect(gx * 64 + 3, gy * 64 + 3, 58, 58);
+      }
+    }
+    sctx.strokeStyle = '#94a3b8';
+    sctx.lineWidth = 3;
+    for (let i = 0; i <= 8; i++) {
+      sctx.beginPath();
+      sctx.moveTo(i * 64, 0);
+      sctx.lineTo(i * 64, 512);
+      sctx.stroke();
+      sctx.beginPath();
+      sctx.moveTo(0, i * 64);
+      sctx.lineTo(512, i * 64);
+      sctx.stroke();
+    }
+    sctx.strokeStyle = 'rgba(226,232,240,0.45)';
+    sctx.lineWidth = 1;
+    for (let i = 0; i < 16; i++) {
+      const p = i * 32 + 16;
+      sctx.beginPath();
+      sctx.moveTo(p, 0);
+      sctx.lineTo(p, 512);
+      sctx.stroke();
+    }
+    const solTex = new THREE.CanvasTexture(solCanvas);
+    solTex.wrapS = THREE.RepeatWrapping;
+    solTex.wrapT = THREE.RepeatWrapping;
+    solTex.repeat.set(2, 5);
+    const solarPanelMat = new THREE.MeshPhysicalMaterial({
+      map: solTex,
+      color: '#ffffff',
+      metalness: 0.52,
+      roughness: 0.14,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+    });
+
+    const g = new THREE.Group();
+
+    // 1. Sleek, Razor-Flat Rectangular Base Platform sitting cleanly over the 6 Normal Street Wheels (ZERO lights, ZERO dome!)
+    const flatBase = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.28, 5.66), whiteMat);
+    flatBase.position.set(0, 0.56, 0);
+    flatBase.castShadow = true;
+
+    // Brushed Aluminum Solar Panel Frame Rim around all 4 flat edges
+    const alumBorder = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.08, 5.74), alumFrameMat);
+    alumBorder.position.set(0, 0.72, 0);
+
+    // 2. Massive 100% FLAT Photovoltaic Solar Panel Deck covering the entire top surface!
+    const topSolarDeck = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.04, 5.56), solarPanelMat);
+    topSolarDeck.position.set(0, 0.77, 0);
+
+    // Thin clean dark trim bumper bars front & rear + [U]-toggleable LED Lights (OFF by default!)
+    const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.12, 0.08), darkEdgeMat);
+    frontTrim.position.set(0, 0.54, 2.84);
+    const rearTrim = frontTrim.clone();
+    rearTrim.position.z = -2.84;
+
+    const uLightsGroup = new THREE.Group();
+    const uFrontMat = new THREE.MeshBasicMaterial({ color: '#f0f9ff', toneMapped: false });
+    const uRearMat = new THREE.MeshBasicMaterial({ color: '#ff1744', toneMapped: false });
+    const uFrontBar = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.1, 0.07), uFrontMat);
+    uFrontBar.position.set(0, 0.62, 2.86);
+    const uRearBar = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.1, 0.07), uRearMat);
+    uRearBar.position.set(0, 0.62, -2.86);
+    uLightsGroup.add(uFrontBar, uRearBar);
+    uLightsGroup.visible = false;
+    this.flatSolarLightsGroup = uLightsGroup;
+    g.add(uLightsGroup);
+
+    // 3. [7] Flat Extendable Side Solar Wing Panels (slide out completely flat!)
+    this.solarWings = [];
+    this.solarWingMorph = 0;
+    [-1, 1].forEach((side) => {
+      const pivot = new THREE.Group();
+      pivot.position.set(side * 1.15, 0.74, 0);
+      const wingFrame = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.06, 4.4), alumFrameMat);
+      wingFrame.position.set(side * 0.69, 0, 0);
+      const wingPanel = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.03, 4.24), solarPanelMat);
+      wingPanel.position.set(side * 0.69, 0.035, 0);
+      pivot.add(wingFrame, wingPanel);
+      pivot.visible = false;
+      g.add(pivot);
+      this.solarWings.push({ pivot, side });
+    });
+
+    g.add(flatBase, alumBorder, topSolarDeck, frontTrim, rearTrim);
+    this.bodyGroup.add(g);
+  }
+
   // ==================== 🚀🔥 THRUST SSC — WORLD FASTEST LAND VEHICLE (1,228 KM/H · MACH 1.02 TWIN-JET CAR) ====================
   _buildThrustSSCBody() {
     const matteBlackMat = new THREE.MeshPhysicalMaterial({
@@ -8463,9 +8592,9 @@ export class SportsCarModel {
         { x: -xPos, y: tireRadius, z: -5.9, front: false },
         { x: xPos, y: tireRadius, z: -5.9, front: false },
       ];
-    } else if (this.carType === 'solarcar') {
+    } else if (this.carType === 'solarcar' || this.carType === 'flatsolar') {
       // ☀️🔋 6 NORMAL CAR WHEELS across 3 axles (2 Front + 2 Middle + 2 Rear!)
-      const xPos = 1.24;
+      const xPos = this.carType === 'flatsolar' ? 1.18 : 1.24;
       configs = [
         { x: -xPos, y: tireRadius, z: 2.15, front: true },
         { x: xPos, y: tireRadius, z: 2.15, front: true },
@@ -8609,6 +8738,7 @@ export class SportsCarModel {
       this.carType === 'treasurevan' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
+      this.carType === 'flatsolar' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -8720,7 +8850,7 @@ export class SportsCarModel {
       const bikeTail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.08), this.taillightMat);
       bikeTail.position.set(0, this.carType === 'dirtbike' ? 1.38 : 1.18, -1.46);
       this.bodyGroup.add(bikeTail);
-    } else if (!isBike && this.carType !== 'rollsroyce' && this.carType !== 'railcube' && this.carType !== 'onewheelcube' && this.carType !== 'rectmonster' && this.carType !== 'rectcar' && this.carType !== 'rainbowmonster' && this.carType !== 'rainbowtruck' && this.carType !== 'thrustssc' && this.carType !== 'railcar' && (!hasCustomFrontLights || this.carType === 'bmwi8')) {
+    } else if (!isBike && this.carType !== 'rollsroyce' && this.carType !== 'railcube' && this.carType !== 'onewheelcube' && this.carType !== 'rectmonster' && this.carType !== 'rectcar' && this.carType !== 'rainbowmonster' && this.carType !== 'rainbowtruck' && this.carType !== 'flatsolar' && this.carType !== 'thrustssc' && this.carType !== 'railcar' && (!hasCustomFrontLights || this.carType === 'bmwi8')) {
       const tailBar = new THREE.Mesh(new THREE.BoxGeometry(2.06, 0.095, 0.1), this.taillightMat);
       tailBar.position.set(0, 0.82, tailZ);
       this.bodyGroup.add(tailBar);
@@ -8897,7 +9027,7 @@ export class SportsCarModel {
     }
 
     // Exhaust / SpaceX Booster Nozzles + Flames (dragracer shoots exhaust from its 12 SIDE zoomie pipes, NOT the back!)
-    const pipeOffsets = isBike || this.carType === 'dragracer' || this.carType === 'railcube' || this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'rectcar' || this.carType === 'rainbowmonster' || this.carType === 'rainbowtruck' || this.carType === 'thrustssc' || this.carType === 'solarcar' || this.carType === 'railcar'
+    const pipeOffsets = isBike || this.carType === 'dragracer' || this.carType === 'railcube' || this.carType === 'onewheelcube' || this.carType === 'rectmonster' || this.carType === 'rectcar' || this.carType === 'rainbowmonster' || this.carType === 'rainbowtruck' || this.carType === 'thrustssc' || this.carType === 'solarcar' || this.carType === 'flatsolar' || this.carType === 'railcar'
       ? []
       : this.carType === 'f1car'
         ? [0]
@@ -8974,6 +9104,7 @@ export class SportsCarModel {
       this.carType === 'treasurevan' ||
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
+      this.carType === 'flatsolar' ||
       this.carType === 'railcar' ||
       this.carType === 'dragracer' ||
       (this.jetModeActive && this.jetType === 'privatejet')
@@ -9288,7 +9419,7 @@ export class SportsCarModel {
         new THREE.Vector3(0.78, 1.66, -3.18).applyMatrix4(m),
       ];
     }
-    if (this.carType === 'onewheelcube' || this.carType === 'solarcar' || this.carType === 'railcar') {
+    if (this.carType === 'onewheelcube' || this.carType === 'solarcar' || this.carType === 'flatsolar' || this.carType === 'railcar') {
       // Zero exhaust on the 2m Gold Cube, 6-Wheeled Solar Car & Electric Maglev Train!
       return [];
     }
@@ -9657,8 +9788,8 @@ export class SportsCarModel {
       });
     }
 
-    // ☀️ Animate Foldable Side Solar Wing Arrays on 6-Wheeled Solar Car ([7])!
-    if (this.carType === 'solarcar' && this.solarWings) {
+    // ☀️ Animate Foldable Side Solar Wing Arrays on 6-Wheeled Solar Cars ([7])!
+    if ((this.carType === 'solarcar' || this.carType === 'flatsolar') && this.solarWings) {
       const targetWing = state.solarWingsOpen && !state.jetMode ? 1 : 0;
       this.solarWingMorph = THREE.MathUtils.lerp(this.solarWingMorph || 0, targetWing, Math.min(1, dt * 7.5));
       const vis = this.solarWingMorph > 0.02;
@@ -10100,6 +10231,20 @@ export class SportsCarModel {
           }
         }
       }
+    }
+    // ☀️📐 Flat Solar 6-Wheel Car: NO lights by default, EXCEPT when toggled ON with [U]!
+    if (this.carType === 'flatsolar') {
+      const uOn = !!state.flatSolarLightsOn;
+      if (this.flatSolarLightsGroup) this.flatSolarLightsGroup.visible = uOn;
+      if (this.headlightSpot) {
+        this.headlightSpot.position.set(0, 0.72, 2.9);
+        this.headlightSpot.intensity = uOn ? 48 : 0;
+      }
+      if (this.brakePointLight) this.brakePointLight.intensity = uOn ? (braking ? 18 : 6) : 0;
+      if (this.underglowLight) this.underglowLight.intensity = uOn ? 3.2 : 0;
+      if (this.boostLight) this.boostLight.intensity = 0;
+    } else if (state.extraHighBeams && this.headlightSpot) {
+      this.headlightSpot.intensity = Math.max(this.headlightSpot.intensity, 65);
     }
     // 🟨 Gold 2m Cube: FRONT headlights stay ON, while rear brake light, underglow & boost glow stay OFF!
     // + Animate hydraulic wheel DOWN -> UP spring-kick motion when jumping!

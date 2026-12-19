@@ -23,6 +23,12 @@ export class CarPhysics {
     this.pitch = 0;
     this.yaw = 0;
     this.yawRate = 0;
+    this._stuntSpinRemaining = 0;
+    this._stuntSpinDir = 1;
+    this._stuntSpinTargetDeg = 0;
+    this._driftSpinAccum = 0;
+    this._drift180Done = false;
+    this._drift360Done = false;
     this.steerAngle = 0;
 
     // Telemetry
@@ -142,6 +148,12 @@ export class CarPhysics {
     this.yaw = Math.atan2(startSample.tangent.x, startSample.tangent.z);
     this.vel.set(0, 0, 0);
     this.yawRate = 0;
+    this._stuntSpinRemaining = 0;
+    this._stuntSpinDir = 1;
+    this._stuntSpinTargetDeg = 0;
+    this._driftSpinAccum = 0;
+    this._drift180Done = false;
+    this._drift360Done = false;
     this.steerAngle = 0;
     this.gear = 1;
     this.rpm = 950;
@@ -162,6 +174,20 @@ export class CarPhysics {
   setBusDriveMode(mode) {
     this.busDriveMode = this.busDriveMode === mode ? 'normal' : mode;
     return this.busDriveMode;
+  }
+
+  triggerSpinDrift(degrees = 360, dir = 1) {
+    if (this.flying || this.jetMode || this.engineOff) return false;
+    this._stuntSpinRemaining = THREE.MathUtils.degToRad(degrees);
+    this._stuntSpinDir = dir >= 0 ? 1 : -1;
+    this._stuntSpinTargetDeg = degrees;
+    if (this.speed < 14) {
+      const fwd = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+      this.vel.copy(fwd.multiplyScalar(18));
+      this.forwardSpeed = 18;
+      this.speed = 18;
+    }
+    return true;
   }
 
   toggleFreeFall() {
@@ -632,16 +658,30 @@ export class CarPhysics {
         ? steerIn * 2.75
         : this.steerAngle * (isOnWater ? 2.15 : isF1NoDrift ? 2.85 : 2.95) * highSpeedControl * speedTurnFactor * dirSign * jetTurnMult * modeYawMult;
 
-    if (!isOnWater && !isF1NoDrift && this.handbrake && absFwd > 4.5) {
-      targetYawRate *= isDragRacer ? 1.35 : 1.92;
-    } else if (initiatingDrift && absFwd > 9) {
-      targetYawRate *= isDragRacer ? 1.08 : 1.46;
-    }
+    if (this._stuntSpinRemaining > 0.001) {
+      // 🌀 Instant 180° / 360° Stunt Drift Spin (smooth high-rate spin preserving forward slide momentum!)
+      const spinRate = this._stuntSpinTargetDeg >= 300 ? 7.6 : 6.4;
+      const stepAng = Math.min(this._stuntSpinRemaining, spinRate * dt);
+      this._stuntSpinRemaining -= stepAng;
+      this.yawRate = this._stuntSpinDir * (stepAng / Math.max(dt, 0.001));
+      this.yaw += this._stuntSpinDir * stepAng;
+      if (this._stuntSpinRemaining <= 0.001) {
+        this._stuntSpinRemaining = 0;
+        if (this._stuntSpinTargetDeg >= 300) events.drift360 = true;
+        else events.drift180 = true;
+      }
+    } else {
+      if (!isOnWater && !isF1NoDrift && this.handbrake && absFwd > 4.5) {
+        targetYawRate *= isDragRacer ? 1.55 : 2.65;
+      } else if (initiatingDrift && absFwd > 9) {
+        targetYawRate *= isDragRacer ? 1.08 : 1.58;
+      }
 
-    // Counter-steer stability assist so player can hold tight narrow drifts effortlessly
-    const driftAlignRate = isOnWater ? 8.0 : isF1NoDrift ? 12.0 : isDragRacer ? 6.8 : this.handbrake ? 8.2 : 9.0;
-    this.yawRate = THREE.MathUtils.lerp(this.yawRate, targetYawRate, Math.min(1, dt * driftAlignRate));
-    this.yaw += this.yawRate * dt;
+      // Counter-steer stability assist so player can hold tight narrow drifts OR whip full 180°/360° spins!
+      const driftAlignRate = isOnWater ? 8.0 : isF1NoDrift ? 12.0 : isDragRacer ? 6.8 : this.handbrake ? 9.5 : 9.0;
+      this.yawRate = THREE.MathUtils.lerp(this.yawRate, targetYawRate, Math.min(1, dt * driftAlignRate));
+      this.yaw += this.yawRate * dt;
+    }
 
     // Recompute basis after yaw update
     const newForward = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
@@ -660,12 +700,14 @@ export class CarPhysics {
     // Lateral tire grip: F1 car gets extreme aerodynamic downforce rail grip (NO sideways drifting!)
     let lateralGrip = (isOnWater ? 11.5 : isF1NoDrift ? 26.0 : 7.8) * modeGripMult;
     if (!isOnWater && !isF1NoDrift) {
-      if (this.handbrake) {
-        lateralGrip = 2.65;
+      if (this._stuntSpinRemaining > 0.001) {
+        lateralGrip = 1.15;
+      } else if (this.handbrake) {
+        lateralGrip = 1.55;
       } else if (initiatingDrift && this.slipAngleDeg > 9) {
-        lateralGrip = 3.25;
+        lateralGrip = 2.85;
       } else if (Math.abs(steerIn) > 0.5 && absFwd > 15) {
-        lateralGrip = 4.8;
+        lateralGrip = 4.6;
       }
     }
 
@@ -743,10 +785,27 @@ export class CarPhysics {
         ? THREE.MathUtils.radToDeg(Math.atan2(Math.abs(this.lateralSpeed), Math.max(3, Math.abs(this.forwardSpeed))))
         : 0;
 
-    this.isDrifting = !isOnWater && !isF1NoDrift && this.speedKmh > 26 && (this.slipAngleDeg > 12 || (this.handbrake && this.speedKmh > 35));
+    this.isDrifting = !isOnWater && !isF1NoDrift && (this._stuntSpinRemaining > 0.001 || (this.speedKmh > 24 && (this.slipAngleDeg > 12 || (this.handbrake && this.speedKmh > 30))));
     this.driftIntensity = this.isDrifting
-      ? THREE.MathUtils.clamp((this.slipAngleDeg - 8) / 38 + (this.handbrake ? 0.35 : 0), 0.2, 1.0)
+      ? THREE.MathUtils.clamp((this.slipAngleDeg - 8) / 38 + (this.handbrake || this._stuntSpinRemaining > 0.001 ? 0.45 : 0), 0.25, 1.0)
       : 0;
+    // Track manual 180° & 360° drift spins (left OR right!)
+    if (this.isDrifting && this._stuntSpinRemaining <= 0.001) {
+      this._driftSpinAccum += this.yawRate * dt;
+      const absSpin = Math.abs(this._driftSpinAccum);
+      if (!this._drift180Done && absSpin >= Math.PI * 0.92) {
+        this._drift180Done = true;
+        events.drift180 = true;
+      }
+      if (!this._drift360Done && absSpin >= Math.PI * 1.9) {
+        this._drift360Done = true;
+        events.drift360 = true;
+      }
+    } else if (!this.isDrifting) {
+      this._driftSpinAccum = 0;
+      this._drift180Done = false;
+      this._drift360Done = false;
+    }
 
     // Faster Nitro Recharge from clean drifting + steady passive recovery
     if (!wantsBoost) {

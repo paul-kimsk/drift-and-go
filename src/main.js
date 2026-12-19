@@ -115,6 +115,7 @@ const carOrder = [
   'rainbowmonster',
   'rainbowtruck',
   'treasurevan',
+  'flatsolar',
   'thrustssc',
   'solarcar',
   'passengercar',
@@ -654,7 +655,7 @@ window.addEventListener('keydown', (e) => {
   if (code === 'Digit7' || code === 'Numpad7') {
     input.key7 = true;
     const isJetEngineNow = physics.jetMode || (carModel.carType === 'customjet' && physics.flying);
-    if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'solarcar' && !input.key6 && !e.repeat) {
+    if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'solarcar' || carModel.carType === 'flatsolar') && !input.key6 && !e.repeat) {
       // ☀️ [7] Unfold / Fold Side Solar Panel Wings on 6-Wheeled Solar Car!
       solarWingsOpen = !solarWingsOpen;
       if (solarWingsOpen) audio.playBoostPad();
@@ -1385,8 +1386,31 @@ window.addEventListener('keydown', (e) => {
           ? '⬇️ [U] 제트 사이버 i8 세로 수직 낙하 모드!! [8] 키를 눌러 낙하산을 펼치세요! 🪂'
           : '⚡ [U] 수직 낙하 모드 해제!'
       );
+    } else if (!isWalking && carModel.carType === 'flatsolar') {
+      flatSolarLightsOn = !flatSolarLightsOn;
+      audio.playTurnSignalClick(true);
+      showToast(flatSolarLightsOn ? '💡 [U] 평평한 태양광 6륜차 라이트 ON!!' : '🌑 [U] 평평한 태양광 6륜차 라이트 OFF');
+    } else if (!isWalking) {
+      extraHighBeams = !extraHighBeams;
+      audio.playTurnSignalClick(true);
+      showToast(extraHighBeams ? '💡⚡ [U] 초강력 하이빔 라이트 ON!!' : '💡 [U] 하이빔 라이트 OFF');
     } else {
       toggleMute();
+    }
+  }
+  // 🌀 [ / , = Instant 180° Drift Spin! ] / . = Instant 360° Drift Spin! (Left or Right!)
+  if ((code === 'BracketLeft' || code === 'Comma') && gameStarted && !isWalking && !physics.jetMode && !e.repeat) {
+    const dir = input.left ? 1 : input.right ? -1 : -1;
+    if (physics.triggerSpinDrift(180, dir)) {
+      audio.playBoostPad();
+      showToast(dir > 0 ? '↩️🔥 180° 좌회전 드리프트 스핀!!' : '↪️🔥 180° 우회전 드리프트 스핀!!');
+    }
+  }
+  if ((code === 'BracketRight' || code === 'Period') && gameStarted && !isWalking && !physics.jetMode && !e.repeat) {
+    const dir = input.left ? 1 : input.right ? -1 : -1;
+    if (physics.triggerSpinDrift(360, dir)) {
+      audio.playBoostPad();
+      showToast(dir > 0 ? '🌀🔥 360° 좌회전 풀 스핀 드리프트!!' : '🌀🔥 360° 우회전 풀 스핀 드리프트!!');
     }
   }
   if (code === 'KeyH') {
@@ -3268,6 +3292,9 @@ function _getLootFloorY(pos, fallbackY) {
   return y;
 }
 
+let flatSolarLightsOn = false;
+let flatSolarSleeping = false;
+let extraHighBeams = false;
 let vanAutoLootTimer = 0;
 
 function spawnTreasureVanLoot(count = 30) {
@@ -7003,7 +7030,9 @@ function animate() {
         dragChuteOpen: carModel.carType === 'dragracer' && dragChuteOpen,
         rectMonsterTailOpen: (carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' || carModel.carType === 'rainbowtruck') && rectMonsterTailOpen,
         rectMonsterLift: carModel.carType === 'rectmonster' || carModel.carType === 'rectcar' || carModel.carType === 'rainbowmonster' || carModel.carType === 'rainbowtruck' ? rectMonsterLift : 0,
-        solarWingsOpen: carModel.carType === 'solarcar' && solarWingsOpen,
+        solarWingsOpen: (carModel.carType === 'solarcar' || carModel.carType === 'flatsolar') && solarWingsOpen,
+        flatSolarLightsOn: carModel.carType === 'flatsolar' && flatSolarLightsOn,
+        extraHighBeams,
         underbodyFire: busUnderbodyFire,
         blueFire: busBlueFire,
         busDriveMode: carModel.carType === 'monsterbus' ? physics.busDriveMode : 'normal',
@@ -7175,6 +7204,44 @@ function animate() {
       });
       particles.emitEngineDamage(dt, carModel.getEngineWorldPos(), physics.vel, carModel.health.engine);
 
+      if (events.drift180) {
+        totalScore += 500;
+        audio.playCoinEarn();
+        showToast('↩️🔥 180° 드리프트 성공!! (+500점)');
+      }
+      if (events.drift360) {
+        totalScore += 1200;
+        audio.playCoinEarn();
+        showToast('🌀🔥 360° 풀 스핀 드리프트 성공!! (+1,200점)');
+      }
+      // ☀️🌙 FLAT SOLAR 6-WHEEL CAR: 10-Second No-Sun Battery Drain -> Sleep Mode until Next Sunrise!
+      if (carModel.carType === 'flatsolar' && !isWalking) {
+        const isIndoorNoSun = activeWorld === 'house' || activeWorld === 'jetinterior' || activeWorld === 'mall';
+        const hasSunNow = !isIndoorNoSun && timeModes[timeIdx] !== 'night';
+        if (!hasSunNow) {
+          physics.fuel = Math.max(0, physics.fuel - dt * 10.0); // Exact 10 seconds from 100% -> 0% with no sun!
+          if (physics.fuel <= 0.05) {
+            physics.fuel = 0;
+            physics.engineOff = true;
+            if (!flatSolarSleeping) {
+              flatSolarSleeping = true;
+              audio.playConeHit();
+              showToast('🌙💤 태양 없음 10초 경과 → 배터리 0% 슬립 모드! 다음 해가 뜰 때까지 기다리세요!');
+            }
+          }
+        } else {
+          if (flatSolarSleeping) {
+            flatSolarSleeping = false;
+            physics.engineOff = false;
+            audio.playBoostPad();
+            showToast('🌅☀️ 해가 떴습니다!! 태양광 배터리 충전 시작 — 슬립 모드 해제!');
+          }
+          physics.fuel = Math.min(100, physics.fuel + dt * 25.0);
+        }
+      } else if (flatSolarSleeping) {
+        flatSolarSleeping = false;
+      }
+
       const fwdDir = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
       const exhaustPos = carModel.getExhaustWorldPositions();
       particles.emitNitroTrail(dt, exhaustPos, physics.vel, fwdDir, physics.boosting || physics.flying);
@@ -7215,7 +7282,7 @@ function animate() {
 
       // 🖤🔥 Monster Bus: [7] Underbody Flames, [9] Collect Smoke into Tank, [8] Release Mega Smoke Blast (REAR + BOTH SIDES!), or Normal Pitch-Black Coal Smoke!
       // Note: Jet Cyber i8 (customjet) is a FUEL ENGINE (not electric!) so it emits real exhaust smoke & fumes!
-      const isElectric = ['tesla', 'cybermonster', 'cybertruck', 'airportcart', 'drone', 'hovercar', 'indoorquad', 'solarcar'].includes(carModel.carType);
+      const isElectric = ['tesla', 'cybermonster', 'cybertruck', 'airportcart', 'drone', 'hovercar', 'indoorquad', 'solarcar', 'flatsolar'].includes(carModel.carType);
       const isMonsterBusDriving = (carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus') && !physics.jetMode;
       // 💨 Exhaust smoke from exhaust pipes & stacks (ZERO exhaust when Engine is OFF with [M], OR while [9] Storing Exhaust Inside Engine!)
       if (!physics.engineOff && !isElectric && !isMonsterBusDriving && !physics.jetMode && !inRVInterior) {

@@ -716,24 +716,24 @@ export class ParticleSystem {
    */
   emitLightExhaustSmoke(dt, exhaustPositions, carVel, fwdDir, throttle = 0.4) {
     if (!exhaustPositions || exhaustPositions.length === 0) return;
-    this.lightExhaustAccum = (this.lightExhaustAccum || 0) + dt * (11 + throttle * 14);
+    this.lightExhaustAccum = (this.lightExhaustAccum || 0) + dt * (18 + throttle * 26);
     while (this.lightExhaustAccum >= 1) {
       this.lightExhaustAccum -= 1;
       exhaustPositions.forEach((ep) => {
         this._spawnSprite({
-          pos: ep.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.2, 0.12, (Math.random() - 0.5) * 0.2)),
+          pos: ep.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.24, 0.14, (Math.random() - 0.5) * 0.24)),
           vel: new THREE.Vector3(
-            carVel.x * 0.24 - fwdDir.x * (2.6 + throttle * 4.2) + (Math.random() - 0.5) * 1.1,
-            2.2 + Math.random() * 1.8 + throttle * 1.4,
-            carVel.z * 0.24 - fwdDir.z * (2.6 + throttle * 4.2) + (Math.random() - 0.5) * 1.1
+            carVel.x * 0.22 - fwdDir.x * (3.2 + throttle * 4.8) + (Math.random() - 0.5) * 1.3,
+            2.4 + Math.random() * 2.0 + throttle * 1.6,
+            carVel.z * 0.22 - fwdDir.z * (3.2 + throttle * 4.8) + (Math.random() - 0.5) * 1.3
           ),
-          color: Math.random() > 0.45 ? '#334155' : '#475569',
-          startSize: 0.65 + throttle * 0.35,
-          endSize: 2.55 + throttle * 1.35,
-          life: 1.05 + Math.random() * 0.4,
-          startOpacity: 0.58 + throttle * 0.22,
-          gravity: -1.1,
-          drag: 0.95,
+          color: Math.random() > 0.4 ? '#1e293b' : '#334155',
+          startSize: 0.9 + throttle * 0.45,
+          endSize: 3.4 + throttle * 1.85,
+          life: 1.45 + Math.random() * 0.55,
+          startOpacity: Math.min(0.92, 0.72 + throttle * 0.22),
+          gravity: -1.25,
+          drag: 0.955,
         });
       });
     }
