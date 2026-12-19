@@ -976,6 +976,56 @@ export class ThiefChaseSystem {
   }
 
   /**
+   * ⛓️🪚🔥 Slice / Crush Thief Cars, Thief Airplane & Thief Boats when touched by Synthwave or Flat Rail Synthwave!
+   */
+  sliceBySynthwave(sawPos, isChainsaw = false) {
+    if (!this.active || !sawPos) return null;
+    const carRad = isChainsaw ? 6.6 : 4.8;
+    for (let ti = 0; ti < this.activeCount; ti++) {
+      const th = this.thieves[ti];
+      if (!th || !th.unitGroup.visible || th.state === 'caught') continue;
+      const d = Math.hypot(sawPos.x - th.carPos.x, sawPos.z - th.carPos.z);
+      if (d < carRad) {
+        const hitPos = th.carPos.clone();
+        th.state = 'caught';
+        th.stateTimer = 8.5;
+        th.smooshed = true;
+        th.carGroup.visible = false;
+        this.caughtCount += 1;
+        return {
+          type: 'thief_car_cut',
+          pos: hitPos,
+          color: '#111827',
+          reward: 500,
+          isPlane: false,
+          msg: isChainsaw
+            ? '⛓️🪚🔥 도둑 블랙 스포츠카를 은색 전기톱으로 두 동강 냈습니다!! (+500 🪙)'
+            : '🪚🔥 도둑 블랙 스포츠카를 신스웨이브 톱날로 완파!! (+500 🪙)',
+        };
+      }
+    }
+    if (this.thiefPlane && this.thiefPlane.state === 'flying') {
+      const dP = this.thiefPlane.pos.distanceTo(sawPos);
+      if (dP < (isChainsaw ? 14.5 : 11.5)) {
+        const hitPos = this.thiefPlane.pos.clone();
+        this.thiefPlane.state = 'caught';
+        this.thiefPlane.stateTimer = 9.0;
+        if (this.thiefPlane.mesh) this.thiefPlane.mesh.visible = false;
+        this.caughtCount += 1;
+        return {
+          type: 'thief_plane_cut',
+          pos: hitPos,
+          color: '#1e293b',
+          reward: 800,
+          isPlane: true,
+          msg: '⛓️🪚✈️🔥 도둑 비행기까지 공중에서 두 동강 절단!! (+800 🪙)',
+        };
+      }
+    }
+    return null;
+  }
+
+  /**
    * ☢️🚔 Called when a Nuclear Missile from your Jet (or vehicle!) detonates!
    * Any thief hit by the nuke immediately surrenders and runs to the police to get arrested!
    */

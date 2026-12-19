@@ -299,6 +299,8 @@ export class CarPhysics {
       monsterCrushPos: null,
       synthLaunch: false,
       synthLaunchPos: null,
+      synthCut: false,
+      synthCutPos: null,
       jumpLaunch: false,
       backflipLaunch: false,
       jumpLandAirTime: 0,
@@ -764,6 +766,7 @@ export class CarPhysics {
     // - Jet Mode / Custom Jet ALWAYS capped at controlled max speed (~240 km/h) so it never exceeds the jet speed limit while airborne
     // - Ground vehicles: [5] Unlimited Top Speed disables the 200 km/h Rail Cube & 50 km/h Hiking Mode speed limiters!
     const isJetCapped = this.jetMode || this.carModel.carType === 'policeplane';
+    const isSynth400 = !this.unlimitedTopSpeed && (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynth');
     const maxCapSpd = isJetCapped
       ? 92.0 // Faster ~331 km/h jet max velocity while airborne!
       : this.crawl10Mode && this.carModel.carType === 'railcube'
@@ -772,9 +775,11 @@ export class CarPhysics {
           ? null // [5] Top-speed limiter REMOVED (true NO LIMIT!)
           : this.hikingMode
             ? 13.889 // Exact 50.0 km/h mountain-climbing hiking mode!
-            : this.carModel.carType === 'railcube'
-              ? 27.778 // Exact 100.0 km/h full top speed for Off-Road Rail Cube Car!
-              : null;
+            : isSynth400
+              ? 111.111 // Exact 400.0 km/h top speed on Synthwave & Flat Rail Synthwave!
+              : this.carModel.carType === 'railcube'
+                ? 27.778 // Exact 100.0 km/h full top speed for Off-Road Rail Cube Car!
+                : null;
     if (maxCapSpd !== null) {
       const spdNow = Math.hypot(this.vel.x, this.vel.z);
       if (spdNow > maxCapSpd) {
@@ -789,7 +794,9 @@ export class CarPhysics {
             ? 30
             : this.hikingMode
               ? 50
-              : 100;
+              : isSynth400
+                ? 400
+                : 100;
       }
     }
 
@@ -1450,8 +1457,24 @@ export class CarPhysics {
       const sumL = playerHalfL + tcHalfL;
 
       if (Math.abs(dx) < sumW && Math.abs(dz) < sumL) {
-        // 🤖⚡ SYNTHWAVE BATTLEBOT & FLAT RAIL SYNTHWAVE SAW-BLADE UPPERCUT: Launches hit cars HIGH into the air in flames to tumble & CRASH!
-        if (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynth') {
+        // ⛓️🪚 FLAT RAIL SYNTHWAVE EXTRA-LONG SILVER WRIST CHAINSAW: Literally SLICES cars cleanly IN HALF into two blazing halves!
+        if (this.carModel.carType === 'railsynth') {
+          if (!tc._synthCut && !tc.crushed) {
+            tc._synthCut = true;
+            tc.crushed = true;
+            tc.mesh.visible = false;
+            tc.knockTimer = 8.5;
+            tc.knockVel.set(0, 0, 0);
+            tc.knockSpin = 0;
+            tc.nearMissAwarded = true;
+            this.vel.multiplyScalar(0.92);
+            events.synthCut = true;
+            events.synthCutPos = tc.pos.clone().add(new THREE.Vector3(0, 0.85, 0));
+          }
+          continue;
+        }
+        // 🤖⚡ SYNTHWAVE BATTLEBOT SAW-BLADE UPPERCUT: Launches hit cars HIGH into the air in flames to tumble & CRASH!
+        if (this.carModel.carType === 'synthwave') {
           if (!tc._synthLaunch && !tc.crushed) {
             const launchDir = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
             if (launchDir.lengthSq() < 0.01) launchDir.set(0, 0, 1);

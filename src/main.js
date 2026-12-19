@@ -24,6 +24,7 @@ import { MoonMap, MOON_HALF_SIZE } from './moonMap.js';
 import { DragStripMap } from './dragStripMap.js';
 import { F1CircuitMap } from './f1CircuitMap.js';
 import { SkiResortMap } from './skiResortMap.js';
+import { RainforestMap } from './rainforestMap.js';
 import { PedestrianSystem } from './pedestrians.js';
 import { SportsCarModel, CAR_SPECS, JET_SPECS, createEmptyParkedHauler } from './carModel.js';
 import { CarPhysics } from './carPhysics.js';
@@ -89,14 +90,15 @@ const busMinigameMap = new BusMinigameMap(scene);
 const moonMap = new MoonMap(scene);
 const dragStripMap = new DragStripMap(scene);
 const f1CircuitMap = new F1CircuitMap(scene);
+const rainforestMap = new RainforestMap(scene);
 
-const allOutdoorMaps = [seoulMap, oceanMap, egyptMap, constructionMap, junkyardMap, houseMap, houseVillageMap, villageMap, mountainMap, snowMountainMap, skiResortMap, monsterArenaMap, monsterParkMap, busMinigameMap, moonMap, driftParkMap, highwayMap, wideHighwayMap, raceTrackMap, f1CircuitMap, dragStripMap, militaryMap, mountainWarMap];
+const allOutdoorMaps = [seoulMap, rainforestMap, oceanMap, egyptMap, constructionMap, junkyardMap, houseMap, houseVillageMap, villageMap, mountainMap, snowMountainMap, skiResortMap, monsterArenaMap, monsterParkMap, busMinigameMap, moonMap, driftParkMap, highwayMap, wideHighwayMap, raceTrackMap, f1CircuitMap, dragStripMap, militaryMap, mountainWarMap];
 allOutdoorMaps.forEach((m) => m.setVisible(false));
 rvInteriorMap.setVisible(false);
 jetInteriorMap.setVisible(false);
 seoulMap.setVisible(true);
 
-const worldOrder = ['seoul', 'ocean', 'egypt', 'construction', 'junkyard', 'house', 'housevillage', 'village', 'mountain', 'snowmountain', 'skiresort', 'monsterarena', 'monsterpark', 'busminigame', 'moon', 'driftpark', 'highway', 'widehighway', 'racetrack', 'f1circuit', 'dragstrip', 'military', 'mountainwar'];
+const worldOrder = ['seoul', 'rainforest', 'ocean', 'egypt', 'construction', 'junkyard', 'house', 'housevillage', 'village', 'mountain', 'snowmountain', 'skiresort', 'monsterarena', 'monsterpark', 'busminigame', 'moon', 'driftpark', 'highway', 'widehighway', 'racetrack', 'f1circuit', 'dragstrip', 'military', 'mountainwar'];
 let activeWorld = 'seoul';
 let currentMap = seoulMap;
 seoulMap.setTimeOfDay('sunset');
@@ -2210,6 +2212,7 @@ function toggleJetInterior() {
 
     const mapByKey = {
       seoul: seoulMap,
+      rainforest: rainforestMap,
       ocean: oceanMap,
       egypt: egyptMap,
       construction: constructionMap,
@@ -2222,6 +2225,7 @@ function toggleJetInterior() {
       skiresort: skiResortMap,
       monsterarena: monsterArenaMap,
       monsterpark: monsterParkMap,
+      rainforest: rainforestMap,
       busminigame: busMinigameMap,
       moon: moonMap,
       driftpark: driftParkMap,
@@ -2306,6 +2310,7 @@ jetInteriorMap.setVisible(false);
 
     const mapByKey = {
       seoul: seoulMap,
+      rainforest: rainforestMap,
       ocean: oceanMap,
       egypt: egyptMap,
       construction: constructionMap,
@@ -2324,6 +2329,7 @@ jetInteriorMap.setVisible(false);
       skiresort: skiResortMap,
       monsterarena: monsterArenaMap,
       monsterpark: monsterParkMap,
+      rainforest: rainforestMap,
       busminigame: busMinigameMap,
       moon: moonMap,
       military: militaryMap,
@@ -3261,6 +3267,338 @@ let aiCrashSoundCooldown = 0;
 // 🔥💥🚓 CRUSHED CAR DEBRIS, BLAZING FIRES & 10-SECOND POLICE ROAD CLOSURE ($10,000,000 TRESPASSER FINE!)
 const crushedCarDebris = [];
 const crushedCarEmergencies = [];
+const cuttableTrees = [];
+const slicedHalves = [];
+let cuttableTreesWorld = '';
+
+function clearCuttableTreesAndHalves() {
+  for (const tr of cuttableTrees) scene.remove(tr.group);
+  cuttableTrees.length = 0;
+  for (const h of slicedHalves) scene.remove(h.mesh);
+  slicedHalves.length = 0;
+  cuttableTreesWorld = '';
+}
+
+function spawnCuttableTreesForWorld(worldName) {
+  clearCuttableTreesAndHalves();
+  // 🏠 Protect the player's House! Never spawn cuttable trees indoors or inside his home!
+  if (
+    worldName === 'house' ||
+    worldName === 'jetinterior' ||
+    worldName === 'mall' ||
+    worldName === 'moon' ||
+    worldName === 'ocean'
+  ) {
+    return;
+  }
+  cuttableTreesWorld = worldName;
+  const trunkMat = new THREE.MeshStandardMaterial({ color: '#78350f', roughness: 0.9 });
+  const cutWoodMat = new THREE.MeshStandardMaterial({ color: '#fde68a', roughness: 0.75 });
+  const leafMatA = new THREE.MeshStandardMaterial({ color: '#15803d', roughness: 0.8 });
+  const leafMatB = new THREE.MeshStandardMaterial({ color: '#22c55e', roughness: 0.78 });
+
+  // Place 18 lush cuttable 3D trees right around spawn & along the driving lanes (safely away from the House building!)
+  const origin = physics && physics.pos ? physics.pos.clone() : new THREE.Vector3(0, 0, 0);
+  const fwd = new THREE.Vector3(Math.sin(physics ? physics.yaw : 0), 0, Math.cos(physics ? physics.yaw : 0));
+  const side = new THREE.Vector3(Math.cos(physics ? physics.yaw : 0), 0, -Math.sin(physics ? physics.yaw : 0));
+
+  for (let i = 0; i < 18; i++) {
+    const along = 18 + i * 16 + (i % 3) * 4;
+    const lat = (i % 2 === 0 ? 1 : -1) * (6.5 + (i % 4) * 3.8);
+    const pos = origin.clone().addScaledVector(fwd, along).addScaledVector(side, lat);
+    let y = origin.y;
+    if (currentMap && typeof currentMap.getTerrainHeightAt === 'function') {
+      const th = currentMap.getTerrainHeightAt(pos.x, pos.z);
+      if (Number.isFinite(th)) y = th;
+    } else if (currentMap && typeof currentMap.getClosestRoadSample === 'function') {
+      const s = currentMap.getClosestRoadSample(pos);
+      if (s && Number.isFinite(s.height)) y = s.height;
+    }
+    pos.y = y;
+
+    const grp = new THREE.Group();
+    grp.position.copy(pos);
+
+    // Bottom Stump (stays standing cleanly after the chainsaw slices the tree!)
+    const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.56, 1.05, 10), trunkMat);
+    stump.position.y = 0.525;
+    stump.castShadow = true;
+    const stumpTop = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 10), cutWoodMat);
+    stumpTop.position.y = 1.06;
+    grp.add(stump, stumpTop);
+
+    // Upper Tree Pivot at exact saw-cut height (y = 1.05) so it topples & falls sideways when sliced!
+    const topGroup = new THREE.Group();
+    topGroup.position.y = 1.05;
+    const upperTrunk = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, 3.2, 10), trunkMat);
+    upperTrunk.position.y = 1.6;
+    upperTrunk.castShadow = true;
+    const cutBottom = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 10), cutWoodMat);
+    cutBottom.position.y = 0.02;
+    const foliage1 = new THREE.Mesh(new THREE.ConeGeometry(2.35, 3.6, 8), leafMatA);
+    foliage1.position.y = 3.8;
+    foliage1.castShadow = true;
+    const foliage2 = new THREE.Mesh(new THREE.ConeGeometry(1.75, 2.9, 8), leafMatB);
+    foliage2.position.y = 5.4;
+    foliage2.castShadow = true;
+    const foliage3 = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2.1, 8), leafMatA);
+    foliage3.position.y = 6.7;
+    topGroup.add(upperTrunk, cutBottom, foliage1, foliage2, foliage3);
+    grp.add(topGroup);
+
+    scene.add(grp);
+    cuttableTrees.push({
+      group: grp,
+      topGroup,
+      pos,
+      cut: false,
+      fallAngle: 0,
+      fallSpeed: 0,
+      fallAxisZ: 0,
+      fallAxisX: 1,
+      landed: false,
+      respawnTimer: 0,
+    });
+  }
+}
+
+function spawnSlicedHalves(worldPos, colorHex = '#ef4444', isPlane = false) {
+  const paintMat = new THREE.MeshStandardMaterial({ color: colorHex, metalness: 0.45, roughness: 0.3 });
+  const glowCutMat = new THREE.MeshBasicMaterial({ color: '#ff5500' });
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.85 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#0f172a', metalness: 0.8, roughness: 0.2 });
+
+  const sideVec = new THREE.Vector3(Math.cos(physics.yaw), 0, -Math.sin(physics.yaw));
+  const fwdVec = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
+
+  [-1, 1].forEach((sideSign) => {
+    const half = new THREE.Group();
+    if (isPlane) {
+      // Sliced Airplane Half (fuselage section + wing + glowing molten cut face!)
+      const fuse = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 4.6, 12), paintMat);
+      fuse.rotation.x = Math.PI / 2;
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.24, 2.4), paintMat);
+      wing.position.set(sideSign * 2.8, 0, 0);
+      const cutFace = new THREE.Mesh(new THREE.CircleGeometry(1.14, 12), glowCutMat);
+      cutFace.position.z = -sideSign * 2.31;
+      if (sideSign > 0) cutFace.rotation.y = Math.PI;
+      half.add(fuse, wing, cutFace);
+    } else {
+      // Sliced Car Half (front/rear body + cabin + glowing hot molten chainsaw cut face + 2 wheels!)
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.82, 2.15), paintMat);
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.68, 1.25), glassMat);
+      cabin.position.set(0, 0.65, -sideSign * 0.2);
+      const cutFace = new THREE.Mesh(new THREE.PlaneGeometry(2.02, 0.8), glowCutMat);
+      cutFace.position.z = -sideSign * 1.08;
+      if (sideSign > 0) cutFace.rotation.y = Math.PI;
+      const wL = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.28, 10), darkMat);
+      wL.rotation.z = Math.PI / 2;
+      wL.position.set(-1.02, -0.35, sideSign * 0.35);
+      const wR = wL.clone();
+      wR.position.x = 1.02;
+      half.add(body, cabin, cutFace, wL, wR);
+    }
+
+    half.position.copy(worldPos).addScaledVector(sideVec, sideSign * 0.85);
+    half.rotation.y = physics.yaw;
+    scene.add(half);
+
+    const vel = new THREE.Vector3()
+      .addScaledVector(sideVec, sideSign * (11 + Math.random() * 7))
+      .addScaledVector(fwdVec, 12 + Math.random() * 8);
+    vel.y = 20 + Math.random() * 10;
+
+    slicedHalves.push({
+      mesh: half,
+      vel,
+      spin: new THREE.Vector3(
+        (Math.random() - 0.5) * 10,
+        (Math.random() - 0.5) * 9,
+        sideSign * (7 + Math.random() * 5)
+      ),
+      floorY: Math.max(0.45, worldPos.y - 0.3),
+      life: 11.0,
+      landed: false,
+    });
+  });
+
+  while (slicedHalves.length > 24) {
+    const oldH = slicedHalves.shift();
+    scene.remove(oldH.mesh);
+  }
+}
+
+function updateCuttableTreesAndSlicedHalves(dt) {
+  const isSawBot =
+    !isWalking &&
+    !physics.jetMode &&
+    activeWorld !== 'house' &&
+    (carModel.carType === 'synthwave' || carModel.carType === 'railsynth');
+  const isChainsaw = carModel.carType === 'railsynth';
+
+  // Ensure trees are spawned when driving Synthwave / Rail Synthwave outdoors!
+  if (isSawBot && cuttableTrees.length === 0 && cuttableTreesWorld !== activeWorld) {
+    spawnCuttableTreesForWorld(activeWorld);
+  }
+
+  const fwd = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
+  const sawTip = physics.pos.clone().addScaledVector(fwd, isChainsaw ? 3.2 : 2.1);
+
+  // 1. Cuttable 3D Trees & Endless Rainforest Destroyables!
+  if (activeWorld === 'rainforest' && rainforestMap && !isWalking && !physics.jetMode) {
+    const rfHits = rainforestMap.checkDestroyables(
+      isSawBot ? sawTip : physics.pos,
+      physics.speed,
+      isSawBot,
+      isChainsaw ? 1.5 : 1.05
+    );
+    for (const ev of rfHits) {
+      audio.playCrash(isSawBot ? 0.85 : 0.65, true);
+      audio.playCoinEarn();
+      particles.emitCrashBurst(ev.pos, new THREE.Vector3(0, 1, 0), isSawBot ? 1.0 : 0.75, isSawBot);
+      if (typeof particles.emitSparks === 'function') particles.emitSparks(ev.pos, isSawBot ? 42 : 18);
+      if (isSawBot && typeof particles.emitUnderbodyFlames === 'function') {
+        particles.emitUnderbodyFlames(0.14, [ev.pos], new THREE.Vector3(0, 6, 0), new THREE.Vector3(0, 1, 0), false);
+      }
+      if (typeof particles.emitGrassClippings === 'function') {
+        particles.emitGrassClippings(0.24, ev.pos.clone().add(new THREE.Vector3(0, 1.8, 0)), fwd, new THREE.Vector3(0, 4, 0), 26);
+      }
+      camShake = Math.min(0.65, camShake + 0.24);
+      totalScore += 250;
+      addCoins(25);
+      showToast(`💥🌴 ${ev.label} 파괴 완료!! (+250 PTS · +25 🪙)`);
+    }
+  }
+  for (const tr of cuttableTrees) {
+    if (!tr.cut && isSawBot) {
+      const dist = Math.hypot(sawTip.x - tr.pos.x, sawTip.z - tr.pos.z);
+      if (dist < (isChainsaw ? 4.4 : 3.3)) {
+        tr.cut = true;
+        tr.fallAngle = 0;
+        tr.fallSpeed = 1.1;
+        tr.landed = false;
+        tr.respawnTimer = 28;
+        // Fall sideways away from the approaching Synthwave saw!
+        const dx = tr.pos.x - physics.pos.x;
+        const dz = tr.pos.z - physics.pos.z;
+        const len = Math.max(0.1, Math.hypot(dx, dz));
+        tr.fallAxisX = dz / len;
+        tr.fallAxisZ = -dx / len;
+        const cutPos = tr.pos.clone().add(new THREE.Vector3(0, 1.1, 0));
+        audio.playCrash(0.75, true);
+        audio.playCoinEarn();
+        particles.emitCrashBurst(cutPos, new THREE.Vector3(0, 1, 0), 0.85, true);
+        if (typeof particles.emitSparks === 'function') particles.emitSparks(cutPos, 35);
+        if (typeof particles.emitGrassClippings === 'function') {
+          particles.emitGrassClippings(0.22, cutPos.clone().add(new THREE.Vector3(0, 2.5, 0)), new THREE.Vector3(dx / len, 0.5, dz / len), new THREE.Vector3(0, 4, 0), 25);
+        }
+        camShake = Math.min(0.6, camShake + 0.22);
+        totalScore += 250;
+        addCoins(20);
+        showToast(
+          isChainsaw
+            ? '⛓️🪚🌲 은색 전기톱으로 나무 절단!! (+250 PTS · +20 🪙)'
+            : '🪚🌲 신스웨이브 톱날로 나무 절단!! (+250 PTS · +20 🪙)'
+        );
+      }
+    } else if (tr.cut) {
+      if (!tr.landed) {
+        tr.fallSpeed += 5.8 * dt;
+        tr.fallAngle = Math.min(Math.PI / 2, tr.fallAngle + tr.fallSpeed * dt);
+        tr.topGroup.rotation.set(tr.fallAxisX * tr.fallAngle, 0, tr.fallAxisZ * tr.fallAngle);
+        if (tr.fallAngle >= Math.PI / 2 - 0.01) {
+          tr.landed = true;
+          audio.playConeHit();
+          const fallHit = tr.pos.clone().add(new THREE.Vector3(-tr.fallAxisZ * 4.2, 0.5, tr.fallAxisX * 4.2));
+          particles.emitCrashBurst(fallHit, new THREE.Vector3(0, 1, 0), 0.55, false);
+        }
+      } else {
+        tr.respawnTimer -= dt;
+        if (tr.respawnTimer <= 0) {
+          tr.cut = false;
+          tr.landed = false;
+          tr.fallAngle = 0;
+          tr.topGroup.rotation.set(0, 0, 0);
+        }
+      }
+    }
+  }
+
+  // 2. Slice Thief Cars, Thief Airplanes & Parked Airliner (EXCEPT the player's House!)
+  if (isSawBot) {
+    if (thiefSystem) {
+      const slEv = thiefSystem.sliceBySynthwave(sawTip, isChainsaw);
+      if (slEv) {
+        audio.playCrash(1.0, true);
+        audio.playMissileLaunch();
+        particles.emitCrashBurst(slEv.pos, new THREE.Vector3(0, 1, 0), 1.0, true);
+        if (typeof particles.emitSparks === 'function') particles.emitSparks(slEv.pos, 65);
+        spawnSlicedHalves(slEv.pos, slEv.color, slEv.isPlane);
+        spawnCrushedCarEmergency(slEv.pos);
+        addCoins(slEv.reward);
+        totalScore += slEv.reward * 2;
+        camShake = Math.min(0.95, camShake + 0.55);
+        showToast(slEv.msg);
+      }
+    }
+    // Also slice the parked Village Airliner if touched by Synthwave / Rail Synthwave!
+    if (activeWorld === 'village' && villageMap && villageMap.boardableAirliner && !airlinerMode) {
+      const pl = villageMap.boardableAirliner;
+      if (pl.mesh && pl.mesh.visible && !pl._slicedCooldown) {
+        const dPl = Math.hypot(sawTip.x - pl.pos.x, sawTip.z - pl.pos.z);
+        if (dPl < (isChainsaw ? 14.5 : 11.5)) {
+          pl.mesh.visible = false;
+          pl._slicedCooldown = 14.0;
+          const pCut = pl.pos.clone().add(new THREE.Vector3(0, 2.2, 0));
+          audio.playCrash(1.0, true);
+          audio.playMissileLaunch();
+          particles.emitCrashBurst(pCut, new THREE.Vector3(0, 1, 0), 1.0, true);
+          if (typeof particles.emitSparks === 'function') particles.emitSparks(pCut, 75);
+          spawnSlicedHalves(pCut, '#f8fafc', true);
+          spawnCrushedCarEmergency(pl.pos.clone());
+          addCoins(600);
+          totalScore += 1500;
+          camShake = 0.95;
+          showToast('⛓️🪚✈️🔥 초대형 여객기까지 두 동강 절단 폭발!! (+1,500 PTS · +600 🪙)');
+        }
+      }
+    }
+  }
+  if (villageMap && villageMap.boardableAirliner && villageMap.boardableAirliner._slicedCooldown > 0) {
+    villageMap.boardableAirliner._slicedCooldown -= dt;
+    if (villageMap.boardableAirliner._slicedCooldown <= 0) {
+      villageMap.boardableAirliner.mesh.visible = true;
+    }
+  }
+
+  // 3. Animate Flying Flaming Sliced Car & Plane Halves!
+  for (let i = slicedHalves.length - 1; i >= 0; i--) {
+    const h = slicedHalves[i];
+    h.life -= dt;
+    if (h.life <= 0) {
+      scene.remove(h.mesh);
+      slicedHalves.splice(i, 1);
+      continue;
+    }
+    if (!h.landed) {
+      h.vel.y -= 28 * dt;
+      h.mesh.position.addScaledVector(h.vel, dt);
+      h.mesh.rotation.x += h.spin.x * dt;
+      h.mesh.rotation.y += h.spin.y * dt;
+      h.mesh.rotation.z += h.spin.z * dt;
+      if (typeof particles.emitUnderbodyFlames === 'function') {
+        particles.emitUnderbodyFlames(dt * 1.5, [h.mesh.position], h.vel.clone().multiplyScalar(0.2), new THREE.Vector3(0, 1, 0), false);
+      }
+      if (h.mesh.position.y <= h.floorY && h.vel.y < 0) {
+        h.mesh.position.y = h.floorY;
+        h.landed = true;
+        audio.playCrash(0.85, true);
+        particles.emitCrashBurst(h.mesh.position, new THREE.Vector3(0, 1, 0), 0.9, true);
+        if (typeof particles.emitSparks === 'function') particles.emitSparks(h.mesh.position, 32);
+      }
+    }
+  }
+}
 
 // ==================== 🚐🪙💎💵 TREASURE VAN [9] 3D GOLD, DIAMONDS & CASH SHOWER ====================
 const vanLootItems = [];
@@ -4620,6 +4958,7 @@ jetInteriorMap.setVisible(false);
   carModel.setRobotDeployed(false);
   clearDroppedSpikeStrips();
   clearCrushedCarEmergencies();
+  clearCuttableTreesAndHalves();
   resetAiPortalCars();
   if (thiefSystem) {
     const isRoadThiefMap =
@@ -4652,8 +4991,13 @@ jetInteriorMap.setVisible(false);
   if (target === 'seoul') {
     currentMap = seoulMap;
     seoulMap.setVisible(true);
-    if (elMinimapLabel) elMinimapLabel.textContent = '서울 한강 서킷 MAP';
+    if (elMinimapLabel) elMinimapLabel.textContent = '서울 한강도로 서킷 MAP';
     if (gameStarted) showToast('🌉 서울 한강도로 · 인도 보행자 & 24시 편의점!');
+  } else if (target === 'rainforest') {
+    currentMap = rainforestMap;
+    rainforestMap.setVisible(true);
+    if (elMinimapLabel) elMinimapLabel.textContent = '🌴🐒 무한 열대우림 정글';
+    if (gameStarted) showToast('🌴🐒🦍 무한 열대우림 정글!! 사람 0명 · 원숭이·고릴라·재규어 & 모든 나무·장애물 파괴 가능!!');
   } else if (target === 'ocean') {
     currentMap = oceanMap;
     oceanMap.setVisible(true);
@@ -6888,6 +7232,31 @@ function animate() {
         audio.playBoostPad();
         showToast('🏝️ 열대섬에서 부활! 물 위를 달리려면 [M] 요트 또는 🚤 수륙양용차를 타세요!');
       }
+      if (events.synthCut) {
+        audio.playCrash(1.0, true);
+        audio.playMissileLaunch();
+        if (events.synthCutPos) {
+          const pCut = events.synthCutPos;
+          const upDir = new THREE.Vector3(0, 1, 0);
+          particles.emitCrashBurst(pCut, upDir, 1.0, true);
+          particles.emitCrashBurst(pCut.clone().add(new THREE.Vector3(0, 0.9, 0)), upDir, 1.0, true);
+          if (typeof particles.emitUnderbodyFlames === 'function') {
+            particles.emitUnderbodyFlames(0.22, [
+              pCut,
+              pCut.clone().add(new THREE.Vector3(0.9, 0.4, 0)),
+              pCut.clone().add(new THREE.Vector3(-0.9, 0.4, 0)),
+            ], new THREE.Vector3(0, 11, 0), upDir, false);
+          }
+          if (typeof particles.emitSparks === 'function') particles.emitSparks(pCut, 70);
+          spawnSlicedHalves(pCut, '#ef4444', false);
+          spawnCrushedCarEmergency(pCut);
+        }
+        camShake = Math.min(0.98, camShake + 0.55);
+        totalScore += 900;
+        addCoins(60);
+        audio.playCoinEarn();
+        showToast('⛓️🪚🔥 자동차를 은색 전기톱으로 완전히 두 동강 절단!! (+900 PTS · +60 🪙)');
+      }
       if (events.synthLaunch) {
         audio.playCrash(1.0, true);
         audio.playMissileLaunch();
@@ -7316,6 +7685,8 @@ function animate() {
           onGreenGrass = !onHvRoad && py < 1.5;
         } else if (activeWorld === 'monsterpark') {
           onGreenGrass = py < 1.2;
+        } else if (activeWorld === 'rainforest') {
+          onGreenGrass = !onWater;
         } else if (activeWorld === 'mountain') {
           onGreenGrass = py < 18;
         } else if (activeWorld === 'military' || activeWorld === 'mountainwar') {
@@ -7431,6 +7802,10 @@ function animate() {
               showToast(bEv.msg);
             }
           }
+        } else if (carModel.carType === 'railsynth') {
+          // 💨 Wrist Rail Synthwave: Single small bottom exhaust pipe pumping the SAME BIG billowing exhaust cloud!
+          particles.emitExhaustFumes(dt, exhaustPos, physics.vel, fwdDir, Math.max(0.75, exThrottle), false, false);
+          particles.emitLightExhaustSmoke(dt, exhaustPos, physics.vel, fwdDir, Math.max(0.8, exThrottle));
         } else {
           particles.emitLightExhaustSmoke(dt, exhaustPos, physics.vel, fwdDir, exThrottle);
           if (thiefSystem && thiefSystem.active && physics.throttle > 0.15) {
@@ -8132,6 +8507,7 @@ function animate() {
     // ☀️🌙 Automatic Continuous 24-Hour Day/Night Cycle with Visible Orbiting 3D Sun & Moon!
     updateAutoDayNightCycle(dt, isWalking ? sansChar.pos : physics.pos);
     updateCrushedCarEmergencies(dt, elapsed);
+    updateCuttableTreesAndSlicedHalves(dt);
     updateTreasureVanLoot(dt);
 
     // 🦹‍♂️🖤 Multi-Thief Nighttime Pursuit, Police Motorcycles, Thief Airplane & Boat (Village + Highways + Ocean Boat!)
@@ -8364,6 +8740,11 @@ function animate() {
     // 🤖⚡ Update Synthwave BattleBot airborne-launched cars (high arc, wild tumble, explosive crash landing!)
     if (currentMap && Array.isArray(currentMap.trafficCars)) {
       for (const tc of currentMap.trafficCars) {
+        if (tc._synthCut && tc.knockTimer <= 0.05) {
+          tc.mesh.visible = true;
+          tc.crushed = false;
+          delete tc._synthCut;
+        }
         const sl = tc._synthLaunch;
         if (!sl) continue;
         // If traffic car was force-respawned far away by highway/map recycling, reset cleanly

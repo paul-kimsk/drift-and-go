@@ -343,29 +343,29 @@ export const CAR_SPECS = {
   },
   synthwave: {
     id: 'synthwave',
-    nameKr: '🤖⚡ 신스웨이브 배틀로봇 (톱날 스피너)',
-    nameEn: 'SYNTHWAVE COMBAT ROBOT • SAW BLADE UPPERCUT',
+    nameKr: '🤖⚡ 신스웨이브 배틀로봇 (은색 톱날 · 400km/h)',
+    nameEn: 'SYNTHWAVE COMBAT ROBOT • SILVER SAW BLADE • 400 KM/H',
     defaultColor: '#0f172a',
     canFly: false,
     isArmored: true,
-    topSpeedNormal: 86,
-    topSpeedBoost: 122,
-    accelPower: 78,
+    topSpeedNormal: 57,
+    topSpeedBoost: 57,
+    accelPower: 72,
     gears: 6,
-    gearMaxSpeeds: [0, 22, 44, 66, 86, 106, 122],
+    gearMaxSpeeds: [0, 18, 36, 54, 72, 92, 112],
   },
   railsynth: {
     id: 'railsynth',
-    nameKr: '⚡🛤️ 납작 레일 신스웨이브 (톱날·5~9 손목 관절)',
-    nameEn: 'FLAT RAIL SYNTHWAVE • TRACKED SAW BOT & [5-9] WRISTS',
+    nameKr: '⛓️🪚 납작 레일 신스웨이브 (은색 전기톱 · 5~9 손목 · 400km/h)',
+    nameEn: 'FLAT RAIL SYNTHWAVE • SILVER WRIST CHAINSAW & [5-9] WRISTS',
     defaultColor: '#0f172a',
     canFly: false,
     isArmored: true,
-    topSpeedNormal: 90,
-    topSpeedBoost: 128,
-    accelPower: 82,
+    topSpeedNormal: 57,
+    topSpeedBoost: 57,
+    accelPower: 74,
     gears: 6,
-    gearMaxSpeeds: [0, 24, 46, 70, 90, 110, 128],
+    gearMaxSpeeds: [0, 18, 36, 54, 72, 92, 112],
   },
   tractor: {
     id: 'tractor',
@@ -1039,6 +1039,8 @@ export class SportsCarModel {
     this.vanDoorOpenTimer = 0;
     this.flatSolarLightsGroup = null;
     this.synthwaveSpinner = null;
+    this.railChainsawTeeth = [];
+    this.railChainsawPhase = 0;
     this.railSynthJoints = null;
     this.tractorBeacon = null;
     this.lawnmowerBlade = null;
@@ -1300,6 +1302,8 @@ export class SportsCarModel {
     this.vanDoorOpenTimer = 0;
     this.flatSolarLightsGroup = null;
     this.synthwaveSpinner = null;
+    this.railChainsawTeeth = [];
+    this.railChainsawPhase = 0;
     this.railSynthJoints = null;
     this.railCubeCleats = [];
     this.railCubeRollers = [];
@@ -4227,6 +4231,45 @@ export class SportsCarModel {
     }
   }
 
+  _updateRailChainsaw(deltaPhase) {
+    if (!this.railChainsawTeeth || this.railChainsawTeeth.length === 0) return;
+    this.railChainsawPhase = (((this.railChainsawPhase || 0) + deltaPhase) % 1 + 1) % 1;
+    for (const t of this.railChainsawTeeth) {
+      const barLen = t.barLen;
+      const rTip = t.halfH;
+      const tipArc = Math.PI * rTip;
+      const perim = barLen * 2 + tipArc * 2;
+      const s = ((t.phase + this.railChainsawPhase) % 1) * perim;
+      let y = 0;
+      let z = t.barStart;
+      let rotX = 0;
+      if (s < barLen) {
+        z = t.barStart + s;
+        y = rTip;
+        rotX = 0.25;
+      } else if (s < barLen + tipArc) {
+        const u = (s - barLen) / tipArc;
+        const a = Math.PI / 2 - u * Math.PI;
+        z = t.barStart + barLen + Math.cos(a) * rTip;
+        y = Math.sin(a) * rTip;
+        rotX = Math.PI / 2 - a + 0.25;
+      } else if (s < barLen * 2 + tipArc) {
+        const d = s - (barLen + tipArc);
+        z = t.barStart + barLen - d;
+        y = -rTip;
+        rotX = Math.PI + 0.25;
+      } else {
+        const u = (s - (barLen * 2 + tipArc)) / tipArc;
+        const a = -Math.PI / 2 - u * Math.PI;
+        z = t.barStart + Math.cos(a) * rTip;
+        y = Math.sin(a) * rTip;
+        rotX = Math.PI / 2 - a + 0.25;
+      }
+      t.mesh.position.set(0, y, z);
+      t.mesh.rotation.x = rotX;
+    }
+  }
+
   _buildJeepWranglerBody() {
     const bodyMat = this.paintMat; // Olive Green / Custom Paint!
     const darkMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.72, metalness: 0.35 });
@@ -6221,6 +6264,19 @@ export class SportsCarModel {
     rearGlow.position.set(0, 0.66, -2.28);
     g.add(rearGlow);
 
+    // 💨 FOUR Compact Chrome Exhaust Pipes lined up cleanly across the BOTTOM REAR of the Flat Rail Synthwave!
+    const smallPipeMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', metalness: 0.9, roughness: 0.22 });
+    const smallPipeDark = new THREE.MeshBasicMaterial({ color: '#05070a' });
+    [-0.66, -0.22, 0.22, 0.66].forEach((ex) => {
+      const smallExPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.072, 0.36, 12), smallPipeMat);
+      smallExPipe.rotation.x = Math.PI / 2;
+      smallExPipe.position.set(ex, 0.24, -2.38);
+      const smallExBore = new THREE.Mesh(new THREE.CircleGeometry(0.055, 10), smallPipeDark);
+      smallExBore.position.set(ex, 0.24, -2.565);
+      smallExBore.rotation.y = Math.PI;
+      g.add(smallExPipe, smallExBore);
+    });
+
     // Twin Front Titanium Wedge Forks on the Nose!
     [-0.78, 0.78].forEach((fx) => {
       const wedgeWall = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.34, 0.95), neonPinkMat);
@@ -6325,20 +6381,60 @@ export class SportsCarModel {
 
     const wristRollJoint = new THREE.Group();
     wristRollJoint.position.set(0, 0, 0.26);
-    const wristCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.32, 14), steelMat);
+    const silverBarMat = new THREE.MeshPhysicalMaterial({
+      color: '#e5e7eb',
+      metalness: 0.96,
+      roughness: 0.14,
+      clearcoat: 0.9,
+    });
+    const brightSilverToothMat = new THREE.MeshPhysicalMaterial({
+      color: '#f8fafc',
+      metalness: 0.98,
+      roughness: 0.1,
+      clearcoat: 1.0,
+    });
+    const darkSilverMat = new THREE.MeshStandardMaterial({
+      color: '#94a3b8',
+      metalness: 0.92,
+      roughness: 0.22,
+    });
+
+    // ⛓️🪚 EXTRA-LONG (2.65m) METALLIC SILVER CHAINSAW MOUNTED EXCLUSIVELY ON FLAT RAIL SYNTHWAVE'S WRIST!
+    const wristCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.34, 14), darkSilverMat);
     wristCuff.rotation.x = Math.PI / 2;
-    const sawBracketL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.56), steelMat);
-    sawBracketL.position.set(-0.24, 0, 0.36);
-    const sawBracketR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.56), steelMat);
-    sawBracketR.position.set(0.24, 0, 0.36);
-    const wristCross = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.14), neonPinkMat);
-    wristCross.position.set(0, 0, 0.14);
-    // 🪚⚡ PURE METALLIC SILVER SPINNING SAW BLADE MOUNTED DIRECTLY ON THE ARTICULATED WRIST!
-    const wristSaw = this._createSynthwaveSawBlade(steelMat);
-    wristSaw.position.set(0, 0, 0.62);
-    wristSaw.scale.setScalar(1.05);
-    this.synthwaveSpinner = wristSaw;
-    wristRollJoint.add(wristCuff, wristCross, sawBracketL, sawBracketR, wristSaw);
+    const motorHousing = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.62), darkSilverMat);
+    motorHousing.position.set(0, 0, 0.36);
+    const motorStripe = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.1, 0.48), cyanMat);
+    motorStripe.position.set(0, 0.08, 0.36);
+    const topHandle = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.035, 8, 16, Math.PI), silverBarMat);
+    topHandle.position.set(0, 0.2, 0.34);
+
+    // Long gleaming silver chainsaw guide bar (extends 2.65m out from the wrist!)
+    const barLen = 2.65;
+    const guideBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, barLen), silverBarMat);
+    guideBar.position.set(0, 0, 0.66 + barLen * 0.5);
+    const barGroove = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.12, barLen - 0.35), darkSilverMat);
+    barGroove.position.set(0, 0, 0.66 + barLen * 0.5);
+    const noseTip = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.09, 16), silverBarMat);
+    noseTip.rotation.z = Math.PI / 2;
+    noseTip.position.set(0, 0, 0.66 + barLen);
+    const noseHub = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.11, 12), darkSilverMat);
+    noseHub.rotation.z = Math.PI / 2;
+    noseHub.position.set(0, 0, 0.66 + barLen);
+
+    wristRollJoint.add(wristCuff, motorHousing, motorStripe, topHandle, guideBar, barGroove, noseTip, noseHub);
+
+    // 28 Animated Razor-Sharp Pure Silver Chainsaw Teeth racing continuously around the entire 2.65m bar!
+    this.railChainsawTeeth = [];
+    this.railChainsawPhase = 0;
+    const numChainTeeth = 28;
+    for (let i = 0; i < numChainTeeth; i++) {
+      const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.22, 4), brightSilverToothMat);
+      tooth.scale.set(0.65, 1.0, 1.0);
+      wristRollJoint.add(tooth);
+      this.railChainsawTeeth.push({ mesh: tooth, phase: i / numChainTeeth, barStart: 0.66, barLen, halfH: 0.19 });
+    }
+    this._updateRailChainsaw(0);
     wristPitchJoint.add(wristRollJoint);
 
     g.add(baseJoint);
@@ -10007,6 +10103,15 @@ export class SportsCarModel {
         new THREE.Vector3(0.78, 1.66, -3.18).applyMatrix4(m),
       ];
     }
+    if (this.carType === 'railsynth') {
+      const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
+      return [
+        new THREE.Vector3(-0.66, 0.24, -2.56).applyMatrix4(m),
+        new THREE.Vector3(-0.22, 0.24, -2.56).applyMatrix4(m),
+        new THREE.Vector3(0.22, 0.24, -2.56).applyMatrix4(m),
+        new THREE.Vector3(0.66, 0.24, -2.56).applyMatrix4(m),
+      ];
+    }
     if (this.carType === 'lawnmower') {
       const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
       return [new THREE.Vector3(-0.78, 0.62, 0.78).applyMatrix4(m)];
@@ -10398,6 +10503,9 @@ export class SportsCarModel {
     if (this.synthwaveSpinner) {
       const spinSpd = state.engineOff ? 0 : state.boosting ? 68 : 38 + Math.min(24, (state.speed || 0) * 0.45);
       this.synthwaveSpinner.rotation.x -= spinSpd * dt;
+    }
+    if (this.railChainsawTeeth && this.railChainsawTeeth.length > 0 && !state.engineOff) {
+      this._updateRailChainsaw((state.boosting ? 4.2 : 2.6) * dt);
     }
     if (this.tractorBeacon) {
       this.tractorBeacon.rotation.y += dt * 8.0;
