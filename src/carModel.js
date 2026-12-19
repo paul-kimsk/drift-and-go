@@ -341,6 +341,32 @@ export const CAR_SPECS = {
     gears: 4,
     gearMaxSpeeds: [0, 16, 34, 54, 80],
   },
+  synthwave: {
+    id: 'synthwave',
+    nameKr: '🤖⚡ 신스웨이브 배틀로봇 (4WD 스피너)',
+    nameEn: 'SYNTHWAVE COMBAT ROBOT • 4WD VERTICAL SPINNER',
+    defaultColor: '#0f172a',
+    canFly: false,
+    isArmored: true,
+    topSpeedNormal: 86,
+    topSpeedBoost: 122,
+    accelPower: 78,
+    gears: 6,
+    gearMaxSpeeds: [0, 22, 44, 66, 86, 106, 122],
+  },
+  tractor: {
+    id: 'tractor',
+    nameKr: '🚜🌾 농장 대형 트랙터',
+    nameEn: 'HEAVY-DUTY FARM TRACTOR • HIGH-TORQUE DIESEL',
+    defaultColor: '#15803d',
+    canFly: false,
+    isArmored: true,
+    topSpeedNormal: 52,
+    topSpeedBoost: 76,
+    accelPower: 64,
+    gears: 5,
+    gearMaxSpeeds: [0, 14, 28, 42, 56, 76],
+  },
   thrustssc: {
     id: 'thrustssc',
     nameKr: '🚀🔥 스러스트 SSC 세계최고속 제트카 (1,228km/h)',
@@ -986,6 +1012,8 @@ export class SportsCarModel {
     this.vanRearDoorR = null;
     this.vanDoorOpenTimer = 0;
     this.flatSolarLightsGroup = null;
+    this.synthwaveSpinner = null;
+    this.tractorBeacon = null;
 
     this._buildCurrentCar();
     this._buildDirtAndWaterOverlay();
@@ -1009,6 +1037,8 @@ export class SportsCarModel {
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'flatsolar' ||
+      this.carType === 'synthwave' ||
+      this.carType === 'tractor' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -1239,6 +1269,8 @@ export class SportsCarModel {
     this.vanRearDoorR = null;
     this.vanDoorOpenTimer = 0;
     this.flatSolarLightsGroup = null;
+    this.synthwaveSpinner = null;
+    this.tractorBeacon = null;
     this.bodyGroup.position.set(0, 0, 0);
     this.bodyGroup.rotation.set(0, 0, 0);
     this.wheels = [];
@@ -2174,6 +2206,10 @@ export class SportsCarModel {
       this._buildTreasureVanBody();
     } else if (this.carType === 'flatsolar') {
       this._buildFlatSolarCarBody();
+    } else if (this.carType === 'synthwave') {
+      this._buildSynthwaveRobotBody();
+    } else if (this.carType === 'tractor') {
+      this._buildFarmTractorBody();
     } else if (this.carType === 'thrustssc') {
       this._buildThrustSSCBody();
     } else if (this.carType === 'solarcar') {
@@ -5983,6 +6019,183 @@ export class SportsCarModel {
     this.bodyGroup.add(g);
   }
 
+  // ==================== 🤖⚡ SYNTHWAVE BATTLEBOT (4WD VERTICAL-SPINNER COMBAT ROBOT · HYPERSHOCK STYLE!) ====================
+  _buildSynthwaveRobotBody() {
+    const carbonMat = new THREE.MeshPhysicalMaterial({
+      color: '#0f172a',
+      metalness: 0.62,
+      roughness: 0.24,
+      clearcoat: 0.85,
+    });
+    const neonPinkMat = new THREE.MeshPhysicalMaterial({
+      color: '#ec4899',
+      emissive: '#db2777',
+      emissiveIntensity: 0.65,
+      metalness: 0.35,
+      roughness: 0.18,
+      clearcoat: 1.0,
+    });
+    const neonGreenMat = new THREE.MeshPhysicalMaterial({
+      color: '#84cc16',
+      emissive: '#65a30d',
+      emissiveIntensity: 0.55,
+      metalness: 0.35,
+      roughness: 0.18,
+      clearcoat: 1.0,
+    });
+    const cyanMat = new THREE.MeshStandardMaterial({ color: '#06b6d4', emissive: '#0891b2', emissiveIntensity: 0.8, metalness: 0.5 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.94, roughness: 0.16 });
+    const goldBladeMat = new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#ca8a04', emissiveIntensity: 0.45, metalness: 0.92, roughness: 0.18 });
+
+    const g = new THREE.Group();
+
+    // 1. Low-Profile Invertible Armored 4WD BattleBot Main Chassis (HyperShock / Synthwave silhouette!)
+    const mainChassis = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.72, 3.35), carbonMat);
+    mainChassis.position.set(0, 0.62, -0.1);
+    mainChassis.castShadow = true;
+
+    // Angled Synthwave Top Armor Deck with Neon Pink & Electric Green Racing Stripes!
+    const topArmor = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.2, 2.86), neonPinkMat);
+    topArmor.position.set(0, 1.02, -0.22);
+    const greenCenterStripe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.23, 2.9), neonGreenMat);
+    greenCenterStripe.position.set(0, 1.03, -0.22);
+
+    // Side Armor Rails & Wheel Guards
+    [-1.22, 1.22].forEach((sx) => {
+      const sideGuard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 3.25), neonGreenMat);
+      sideGuard.position.set(sx, 0.62, -0.1);
+      const cyanStrip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 2.8), cyanMat);
+      cyanStrip.position.set(sx, 0.78, -0.1);
+      g.add(sideGuard, cyanStrip);
+    });
+
+    // Twin Front Titanium Wedge Forks flanking the Vertical Spinner!
+    [-0.78, 0.78].forEach((fx) => {
+      const wedgeWall = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.52, 1.18), neonPinkMat);
+      wedgeWall.position.set(fx, 0.48, 1.92);
+      wedgeWall.rotation.x = 0.32;
+      const titaniumTip = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.08, 0.95), steelMat);
+      titaniumTip.position.set(fx, 0.16, 2.38);
+      titaniumTip.rotation.x = 0.22;
+      g.add(wedgeWall, titaniumTip);
+    });
+
+    // 2. ⚡ SPINNING HIGH-SPEED VERTICAL WEAPON DISK / BAR SPINNER in the Front Nose Slot!
+    const spinnerPivot = new THREE.Group();
+    spinnerPivot.position.set(0, 0.68, 2.02);
+    const axleShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.92, 12), steelMat);
+    axleShaft.rotation.z = Math.PI / 2;
+    const weaponDisk = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.22, 20), steelMat);
+    weaponDisk.rotation.z = Math.PI / 2;
+    const weaponBar = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.62, 0.34), goldBladeMat);
+    const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.46), neonGreenMat);
+    tooth1.position.set(0, 0.78, 0.14);
+    const tooth2 = tooth1.clone();
+    tooth2.position.set(0, -0.78, -0.14);
+    spinnerPivot.add(axleShaft, weaponDisk, weaponBar, tooth1, tooth2);
+    this.synthwaveSpinner = spinnerPivot;
+
+    // Rear BattleBot Power Switch LED & Roll Bar
+    const rearBar = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.16, 0.26), cyanMat);
+    rearBar.position.set(0, 0.88, -1.78);
+
+    g.add(mainChassis, topArmor, greenCenterStripe, spinnerPivot, rearBar);
+    this.bodyGroup.add(g);
+  }
+
+  // ==================== 🚜🌾 HEAVY-DUTY FARM TRACTOR (BIG REAR LUG WHEELS · SMALL FRONT WHEELS · DIESEL STACK · GLASS CAB!) ====================
+  _buildFarmTractorBody() {
+    const tractorGreen = this.paintMat; // Iconic Agricultural Tractor Green (#15803d)!
+    const tractorYellow = new THREE.MeshPhysicalMaterial({
+      color: '#facc15',
+      metalness: 0.28,
+      roughness: 0.22,
+      clearcoat: 0.85,
+    });
+    const darkIron = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.78, roughness: 0.38 });
+    const chromeMat = this.chromeMat;
+    const hlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fef08a', emissiveIntensity: 5.5 });
+    const tlMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1e42', emissiveIntensity: 3.8 });
+    const beaconMat = new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#f97316', emissiveIntensity: 4.5 });
+
+    const g = new THREE.Group();
+
+    // 1. Heavy Cast-Iron Tractor Engine Block & Front Ballast Counterweights
+    const engineFrame = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.72, 3.65), darkIron);
+    engineFrame.position.set(0, 0.96, 0.32);
+    const frontWeights = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.56, 0.42), darkIron);
+    frontWeights.position.set(0, 0.92, 2.48);
+
+    // 2. Classic Long Green Diesel Hood with Yellow Racing Stripe & Black Front Mesh Grille!
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.96, 2.38), tractorGreen);
+    hood.position.set(0, 1.66, 1.06);
+    hood.castShadow = true;
+    const hoodYellowStripe = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.14, 2.4), tractorYellow);
+    hoodYellowStripe.position.set(0, 1.72, 1.06);
+    const frontGrille = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.74, 0.1), darkIron);
+    frontGrille.position.set(0, 1.62, 2.26);
+
+    // Dual Round Tractor Headlights on Front Hood Sides
+    [-0.74, 0.74].forEach((hx) => {
+      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.22, 12), darkIron);
+      pod.rotation.x = Math.PI / 2;
+      pod.position.set(hx, 1.56, 2.18);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.06, 12), hlMat);
+      lens.rotation.x = Math.PI / 2;
+      lens.position.set(hx, 1.56, 2.29);
+      g.add(pod, lens);
+    });
+
+    // 3. 💨 Tall Vertical Black & Chrome Diesel Exhaust Smokestack on the Right Side of the Hood!
+    const stackLower = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 1.55, 12), darkIron);
+    stackLower.position.set(0.76, 2.24, 0.72);
+    const stackTip = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.082, 0.65, 12), chromeMat);
+    stackTip.position.set(0.76, 3.22, 0.72);
+    stackTip.rotation.z = -0.18;
+
+    // 4. Tall Panoramic Glass ROPS Tractor Cabin perched over the Huge Rear Lug Wheels!
+    const cabFloor = new THREE.Mesh(new THREE.BoxGeometry(1.88, 0.24, 1.82), darkIron);
+    cabFloor.position.set(0, 1.56, -0.96);
+    const cabGlass = new THREE.Mesh(new THREE.BoxGeometry(1.76, 1.46, 1.68), this.glassMat);
+    cabGlass.position.set(0, 2.4, -0.96);
+    // 4 Green Corner ROPS Pillars
+    [-0.86, 0.86].forEach((px) => {
+      [-1.78, -0.14].forEach((pz) => {
+        const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.52, 0.14), tractorGreen);
+        pillar.position.set(px, 2.4, pz);
+        g.add(pillar);
+      });
+    });
+    const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.22, 2.02), tractorGreen);
+    cabRoof.position.set(0, 3.22, -0.96);
+    cabRoof.castShadow = true;
+    const roofTrim = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.08, 2.06), tractorYellow);
+    roofTrim.position.set(0, 3.16, -0.96);
+
+    // Rotating Amber Rooftop Warning Beacon!
+    const beaconGroup = new THREE.Group();
+    beaconGroup.position.set(0, 3.46, -0.96);
+    const beaconBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.24, 12), beaconMat);
+    beaconGroup.add(beaconBulb);
+    this.tractorBeacon = beaconGroup;
+
+    // Wide Arched Rear Tractor Fenders & Taillights
+    [-1.24, 1.24].forEach((fx) => {
+      const fender = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.14, 1.72), tractorGreen);
+      fender.position.set(fx, 2.22, -1.18);
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.1), tlMat);
+      tl.position.set(fx, 2.18, -2.06);
+      g.add(fender, tl);
+    });
+
+    // Heavy Rear 3-Point Tractor Hitch & Drawbar
+    const rearHitch = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.36, 0.62), darkIron);
+    rearHitch.position.set(0, 0.88, -2.18);
+
+    g.add(engineFrame, frontWeights, hood, hoodYellowStripe, frontGrille, stackLower, stackTip, cabFloor, cabGlass, cabRoof, roofTrim, beaconGroup, rearHitch);
+    this.bodyGroup.add(g);
+  }
+
   // ==================== 🚀🔥 THRUST SSC — WORLD FASTEST LAND VEHICLE (1,228 KM/H · MACH 1.02 TWIN-JET CAR) ====================
   _buildThrustSSCBody() {
     const matteBlackMat = new THREE.MeshPhysicalMaterial({
@@ -8542,7 +8755,7 @@ export class SportsCarModel {
     const rimGeo = new THREE.CylinderGeometry(rimRadius, rimRadius, tireWidth + 0.02, 16);
     rimGeo.rotateZ(Math.PI / 2);
     const rimMat = new THREE.MeshStandardMaterial({
-      color: this.carType === 'rectmonster' ? '#2563eb' : isMonster ? '#f97316' : this.carType === 'yamaha' ? '#0047ab' : this.carType === 'tesla' ? '#1e293b' : '#e2e8f0',
+      color: this.carType === 'tractor' ? '#facc15' : this.carType === 'synthwave' ? '#84cc16' : this.carType === 'rectmonster' ? '#2563eb' : isMonster ? '#f97316' : this.carType === 'yamaha' ? '#0047ab' : this.carType === 'tesla' ? '#1e293b' : '#e2e8f0',
       metalness: 0.9,
       roughness: 0.18,
     });
@@ -8603,6 +8816,22 @@ export class SportsCarModel {
         { x: -xPos, y: tireRadius, z: -2.15, front: false },
         { x: xPos, y: tireRadius, z: -2.15, front: false },
       ];
+    } else if (this.carType === 'tractor') {
+      // 🚜 Authentic Heavy Farm Tractor Wheels: 2 SMALLER Front Steerable Tires + 2 MASSIVE Rear Lug Tires!
+      configs = [
+        { x: -1.04, y: 0.56, z: 1.72, front: true, r: 0.56, w: 0.42 },
+        { x: 1.04, y: 0.56, z: 1.72, front: true, r: 0.56, w: 0.42 },
+        { x: -1.32, y: 1.05, z: -1.18, front: false, r: 1.05, w: 0.68 },
+        { x: 1.32, y: 1.05, z: -1.18, front: false, r: 1.05, w: 0.68 },
+      ];
+    } else if (this.carType === 'synthwave') {
+      // 🤖⚡ Synthwave BattleBot: 4 Chunky Exposed 4WD Combat Wheels!
+      configs = [
+        { x: -1.48, y: 0.56, z: 1.24, front: true, r: 0.56, w: 0.46 },
+        { x: 1.48, y: 0.56, z: 1.24, front: true, r: 0.56, w: 0.46 },
+        { x: -1.48, y: 0.56, z: -1.24, front: false, r: 0.56, w: 0.46 },
+        { x: 1.48, y: 0.56, z: -1.24, front: false, r: 0.56, w: 0.46 },
+      ];
     } else if (isMonsterBus) {
       // 🚌 8 MASSIVE 80" MONSTER TIRES across 4 axles (4 left + 4 right = 8 GIANT WHEELS!)
       const xPos = 1.84;
@@ -8633,9 +8862,15 @@ export class SportsCarModel {
       pivot.position.set(cfg.x, cfg.y, cfg.z);
 
       const spinGroup = new THREE.Group();
-      const tire = new THREE.Mesh(tireGeo, tireMat);
+      const wRadius = cfg.r || tireRadius;
+      const wWidth = cfg.w || tireWidth;
+      const wRimR = wRadius * 0.66;
+      const curTireGeo = cfg.r ? (() => { const g = new THREE.CylinderGeometry(wRadius, wRadius, wWidth, 22); g.rotateZ(Math.PI / 2); return g; })() : tireGeo;
+      const curRimGeo = cfg.r ? (() => { const g = new THREE.CylinderGeometry(wRimR, wRimR, wWidth + 0.02, 16); g.rotateZ(Math.PI / 2); return g; })() : rimGeo;
+      const curSpokeGeo = cfg.r ? new THREE.BoxGeometry(wWidth + 0.035, wRimR * 1.75, 0.06) : spokeGeo;
+      const tire = new THREE.Mesh(curTireGeo, tireMat);
       tire.castShadow = true;
-      const rim = new THREE.Mesh(rimGeo, rimMat);
+      const rim = new THREE.Mesh(curRimGeo, rimMat);
 
       if (this.carType === 'rectmonster' || this.carType === 'rectcar' || this.carType === 'rainbowmonster' || this.carType === 'rainbowtruck' || this.carType === 'cybertruck') {
         // 📐 Real Tesla Cybertruck 7-Spoke Angular Geometric Matte-Black Aero Wheel Cover!
@@ -8672,7 +8907,7 @@ export class SportsCarModel {
         }
       } else {
         for (let k = 0; k < 5; k++) {
-          const spoke = new THREE.Mesh(spokeGeo, rimMat);
+          const spoke = new THREE.Mesh(curSpokeGeo, rimMat);
           spoke.rotation.x = (k * Math.PI) / 5;
           spinGroup.add(spoke);
         }
@@ -8739,6 +8974,8 @@ export class SportsCarModel {
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'flatsolar' ||
+      this.carType === 'synthwave' ||
+      this.carType === 'tractor' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -9105,6 +9342,8 @@ export class SportsCarModel {
       this.carType === 'thrustssc' ||
       this.carType === 'solarcar' ||
       this.carType === 'flatsolar' ||
+      this.carType === 'synthwave' ||
+      this.carType === 'tractor' ||
       this.carType === 'railcar' ||
       this.carType === 'dragracer' ||
       (this.jetModeActive && this.jetType === 'privatejet')
@@ -9418,6 +9657,10 @@ export class SportsCarModel {
         new THREE.Vector3(-0.78, 1.66, -3.18).applyMatrix4(m),
         new THREE.Vector3(0.78, 1.66, -3.18).applyMatrix4(m),
       ];
+    }
+    if (this.carType === 'tractor') {
+      const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
+      return [new THREE.Vector3(0.76, 3.56, 0.72).applyMatrix4(m)];
     }
     if (this.carType === 'onewheelcube' || this.carType === 'solarcar' || this.carType === 'flatsolar' || this.carType === 'railcar') {
       // Zero exhaust on the 2m Gold Cube, 6-Wheeled Solar Car & Electric Maglev Train!
@@ -9780,6 +10023,14 @@ export class SportsCarModel {
       this.bodyGroup.rotation.x = THREE.MathUtils.lerp(this.bodyGroup.rotation.x, targetPitch, Math.min(1, dt * 12));
     }
 
+    // Spin Synthwave BattleBot High-Speed Vertical Weapon Spinner & Tractor Amber Warning Beacon!
+    if (this.synthwaveSpinner) {
+      const spinSpd = state.engineOff ? 0 : state.boosting ? 68 : 38 + Math.min(24, (state.speed || 0) * 0.45);
+      this.synthwaveSpinner.rotation.x -= spinSpd * dt;
+    }
+    if (this.tractorBeacon) {
+      this.tractorBeacon.rotation.y += dt * 8.0;
+    }
     // Spin Rideable Quadcopter Drone Rotors at high speed!
     if (this.droneRotors && this.droneRotors.length > 0) {
       const spinRate = state.flying || state.boosting ? 36 : 18;
