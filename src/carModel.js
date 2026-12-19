@@ -369,8 +369,8 @@ export const CAR_SPECS = {
   },
   railsynthpure: {
     id: 'railsynthpure',
-    nameKr: '🤖🛤️ 레일 신스웨이브 배틀로봇 (은색 톱날 · 손목 없음 · 400km/h)',
-    nameEn: 'RAIL SYNTHWAVE BATTLEBOT • TRACKED SAW ONLY • 400 KM/H',
+    nameKr: '🤖🔥 레일 신스웨이브 (화염방사기[9] · 배기공격[4] · 톱 없음)',
+    nameEn: 'RAIL SYNTHWAVE FLAME BOT • NO SAW · [9] FLAME GUNS · [4] EXHAUST',
     defaultColor: '#0f172a',
     canFly: false,
     isArmored: true,
@@ -6355,11 +6355,9 @@ export class SportsCarModel {
     });
 
     if (isPureNoWrist) {
-      // 🤖🛤️ Pure Tracked Rail Synthwave BattleBot: Front Metallic Silver Saw Blade ONLY (ZERO wrists, ZERO chainsaw!)
-      const frontSaw = this._createSynthwaveSawBlade(steelMat);
-      frontSaw.position.set(0, 0.7, 2.55);
-      this.synthwaveSpinner = frontSaw;
-      g.add(frontSaw);
+      // 🤖🔥 Pure Tracked Rail Synthwave Flame Bot: ZERO saw blade, ZERO chainsaw, ZERO wrists!
+      // Equipped with Quad Bottom Exhaust Attack ([4]) & Twin Rear-Edge Flame Guns ([9])!
+      this.synthwaveSpinner = null;
 
       // 🔥🔫 TWIN REAR-EDGE FLAME GUNS (Left & Right back corners — Fire blazing jets with [9]!)
       const gunMetal = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.88, roughness: 0.25 });
