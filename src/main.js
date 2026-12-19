@@ -736,6 +736,13 @@ window.addEventListener('keydown', (e) => {
   if (code === 'Digit8' || code === 'Numpad8') {
     input.key8 = true;
     if (gameStarted && !isWalking && carModel.carType === 'railsynth') return;
+    if (gameStarted && !isWalking && carModel.carType === 'railsynthpure') {
+      if (!e.repeat) {
+        audio.playConeHit();
+        showToast('🔫 [8] 후방 기관총 발사!! 꾹 누르면 뒤쪽으로 총알을 연사합니다!');
+      }
+      return;
+    }
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
     // 🖤💥 On Monster Bus: [8] releases ONLY the smoke stored inside the bus!
     if (gameStarted && !isWalking && isMonsterBusNow && !e.repeat) {
@@ -3363,6 +3370,8 @@ const crushedCarDebris = [];
 const crushedCarEmergencies = [];
 const cuttableTrees = [];
 const slicedHalves = [];
+const rearGunBullets = [];
+let rearGunCooldown = 0;
 let cuttableTreesWorld = '';
 let townMayorBeacon = null;
 let townMayorTargetTree = null;
@@ -3402,6 +3411,8 @@ function clearCuttableTreesAndHalves() {
   cuttableTrees.length = 0;
   for (const h of slicedHalves) scene.remove(h.mesh);
   slicedHalves.length = 0;
+  for (const b of rearGunBullets) scene.remove(b.mesh);
+  rearGunBullets.length = 0;
   cuttableTreesWorld = '';
   townMayorTargetTree = null;
   if (townMayorBeacon) townMayorBeacon.visible = false;
@@ -3823,6 +3834,63 @@ function updateCuttableTreesAndSlicedHalves(dt) {
         particles.emitCrashBurst(h.mesh.position, new THREE.Vector3(0, 1, 0), 0.9, true);
         if (typeof particles.emitSparks === 'function') particles.emitSparks(h.mesh.position, 32);
       }
+    }
+  }
+
+  // 4. 🔫 Update Normal Rear Gun Bullets ([8] on Rail Synthwave Flame Bot!)
+  for (let i = rearGunBullets.length - 1; i >= 0; i--) {
+    const b = rearGunBullets[i];
+    b.life -= dt;
+    if (b.life <= 0) {
+      scene.remove(b.mesh);
+      rearGunBullets.splice(i, 1);
+      continue;
+    }
+    b.pos.addScaledVector(b.vel, dt);
+    b.mesh.position.copy(b.pos);
+
+    let hit = false;
+    if (currentMap && Array.isArray(currentMap.trafficCars)) {
+      for (const tc of currentMap.trafficCars) {
+        if (!tc || !tc.pos || tc.crushed || tc._synthLaunch) continue;
+        if (Math.hypot(b.pos.x - tc.pos.x, b.pos.z - tc.pos.z) < 3.2) {
+          hit = true;
+          tc.knockTimer = 3.5;
+          tc.knockVel.copy(b.vel).normalize().multiplyScalar(22);
+          tc.knockSpin = (Math.random() > 0.5 ? 1 : -1) * 7.5;
+          audio.playCrash(0.7, true);
+          particles.emitCrashBurst(b.pos, new THREE.Vector3(0, 1, 0), 0.75, true);
+          if (typeof particles.emitSparks === 'function') particles.emitSparks(b.pos, 18);
+          totalScore += 200;
+          addCoins(15);
+          break;
+        }
+      }
+    }
+    if (!hit && thiefSystem && thiefSystem.active) {
+      const sEv = thiefSystem.sliceBySynthwave(b.pos, false);
+      if (sEv) {
+        hit = true;
+        audio.playCrash(0.95, true);
+        particles.emitCrashBurst(sEv.pos, new THREE.Vector3(0, 1, 0), 0.95, true);
+        spawnSlicedHalves(sEv.pos, sEv.color, sEv.isPlane);
+        addCoins(sEv.reward);
+        showToast('🔫💥 후방 기관총으로 도둑 차량 격파!! (+500 🪙)');
+      }
+    }
+    if (!hit && activeWorld === 'rainforest' && rainforestMap) {
+      const rfHits = rainforestMap.checkDestroyables(b.pos, 40, true, 1.0);
+      if (rfHits.length > 0) {
+        hit = true;
+        rfHits.forEach((ev) => {
+          particles.emitCrashBurst(ev.pos, new THREE.Vector3(0, 1, 0), 0.7, true);
+          addCoins(20);
+        });
+      }
+    }
+    if (hit) {
+      scene.remove(b.mesh);
+      rearGunBullets.splice(i, 1);
     }
   }
 }
@@ -8035,6 +8103,33 @@ function animate() {
           // 💨 Wrist Rail Synthwave & Rail Synthwave Pure: Quad bottom-rear exhausts pumping thick smoke!
           particles.emitExhaustFumes(dt, exhaustPos, physics.vel, fwdDir, Math.max(0.75, exThrottle), false, false);
           particles.emitLightExhaustSmoke(dt, exhaustPos, physics.vel, fwdDir, Math.max(0.8, exThrottle));
+          // 🔫 Live Rapid-Fire Normal Rear Gun inside the flame guns when holding [8] on Rail Synthwave Flame Bot!
+          if (carModel.carType === 'railsynthpure' && input.key8 && !physics.jetMode) {
+            rearGunCooldown -= dt;
+            if (rearGunCooldown <= 0) {
+              rearGunCooldown = 0.095;
+              const backDirG = fwdDir.clone().negate();
+              const muzzlePos = physics.pos.clone().addScaledVector(backDirG, 3.32);
+              muzzlePos.y += 0.92;
+              const bMesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.065, 0.065, 0.72, 6),
+                new THREE.MeshBasicMaterial({ color: '#fef08a' })
+              );
+              bMesh.position.copy(muzzlePos);
+              bMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), backDirG);
+              scene.add(bMesh);
+              rearGunBullets.push({
+                mesh: bMesh,
+                pos: muzzlePos.clone(),
+                vel: backDirG.clone().multiplyScalar(115),
+                life: 1.4,
+              });
+              if (typeof particles.emitSparks === 'function') particles.emitSparks(muzzlePos, 4);
+              audio.playConeHit();
+            }
+          } else {
+            rearGunCooldown = 0;
+          }
           // 🔥🔫 Live Continuous Twin Rear-Edge Flame Guns when holding [9] on Rail Synthwave Pure!
           if (carModel.carType === 'railsynthpure' && input.key9 && !physics.jetMode) {
             const sideDirFg = new THREE.Vector3(Math.cos(physics.yaw), 0, -Math.sin(physics.yaw));

@@ -1056,6 +1056,7 @@ export class SportsCarModel {
     this.railChainsawPhase = 0;
     this.railSynthJoints = null;
     this.railFlameGunCones = [];
+    this.railRearGunFlash = null;
     this.tractorBeacon = null;
     this.lawnmowerBlade = null;
 
@@ -1321,6 +1322,7 @@ export class SportsCarModel {
     this.railChainsawPhase = 0;
     this.railSynthJoints = null;
     this.railFlameGunCones = [];
+    this.railRearGunFlash = null;
     this.railCubeCleats = [];
     this.railCubeRollers = [];
     this.tractorBeacon = null;
@@ -6392,6 +6394,27 @@ export class SportsCarModel {
         g.add(gunBody, fuelCan, barrel, nozzle, coneGrp);
       });
 
+      // 🔫 NORMAL REAR GUN mounted right INSIDE / BETWEEN the two rear Flame Guns (Fires bullets with [8]!)
+      const rGunReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.78), gunMetal);
+      rGunReceiver.position.set(0, 0.9, -2.06);
+      const rGunAmmoBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.28), cyanMat);
+      rGunAmmoBox.position.set(0.24, 0.84, -2.08);
+      const rGunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.86, 12), steelMat);
+      rGunBarrel.rotation.x = Math.PI / 2;
+      rGunBarrel.position.set(0, 0.92, -2.78);
+      const rGunMuzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.16, 12), gunMetal);
+      rGunMuzzle.rotation.x = Math.PI / 2;
+      rGunMuzzle.position.set(0, 0.92, -3.22);
+      const rGunFlash = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24, 0.72, 8),
+        new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.95 })
+      );
+      rGunFlash.rotation.x = -Math.PI / 2;
+      rGunFlash.position.set(0, 0.92, -3.62);
+      rGunFlash.visible = false;
+      this.railRearGunFlash = rGunFlash;
+      g.add(rGunReceiver, rGunAmmoBox, rGunBarrel, rGunMuzzle, rGunFlash);
+
       this.railSynthJoints = null;
       this.bodyGroup.add(g);
       this._updateRailCubeTracks(0);
@@ -10595,7 +10618,7 @@ export class SportsCarModel {
     if (this.railChainsawTeeth && this.railChainsawTeeth.length > 0 && !state.engineOff && state.railChainsawOn) {
       this._updateRailChainsaw((state.boosting ? 4.2 : 2.6) * dt);
     }
-    // 🔥🔫 Animate Twin Rear-Edge Flame Guns on Rail Synthwave Pure when [9] is pressed!
+    // 🔥🔫 Animate Twin Rear-Edge Flame Guns ([9]) & Normal Rear Gun Muzzle Flash ([8]) on Rail Synthwave Flame Bot!
     if (this.railFlameGunCones && this.railFlameGunCones.length > 0) {
       const fireOn = this.carType === 'railsynthpure' && !!state.key9 && !state.jetMode;
       this.railFlameGunCones.forEach((cg, idx) => {
@@ -10607,6 +10630,14 @@ export class SportsCarModel {
           cg.rotation.z = Math.sin(performance.now() * 0.04 + idx) * 0.25;
         }
       });
+    }
+    if (this.railRearGunFlash) {
+      const gunFiring = this.carType === 'railsynthpure' && !!state.key8 && !state.jetMode;
+      this.railRearGunFlash.visible = gunFiring && Math.random() > 0.3;
+      if (this.railRearGunFlash.visible) {
+        const s = 0.75 + Math.random() * 0.55;
+        this.railRearGunFlash.scale.set(s, s, 0.8 + Math.random() * 0.6);
+      }
     }
     if (this.tractorBeacon) {
       this.tractorBeacon.rotation.y += dt * 8.0;
