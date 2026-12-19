@@ -6394,26 +6394,26 @@ export class SportsCarModel {
         g.add(gunBody, fuelCan, barrel, nozzle, coneGrp);
       });
 
-      // 🔫 NORMAL REAR GUN mounted right INSIDE / BETWEEN the two rear Flame Guns (Fires bullets with [8]!)
-      const rGunReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.24, 0.78), gunMetal);
-      rGunReceiver.position.set(0, 0.9, -2.06);
-      const rGunAmmoBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.28), cyanMat);
-      rGunAmmoBox.position.set(0.24, 0.84, -2.08);
-      const rGunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.068, 0.86, 12), steelMat);
-      rGunBarrel.rotation.x = Math.PI / 2;
-      rGunBarrel.position.set(0, 0.92, -2.78);
-      const rGunMuzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.065, 0.16, 12), gunMetal);
-      rGunMuzzle.rotation.x = Math.PI / 2;
-      rGunMuzzle.position.set(0, 0.92, -3.22);
-      const rGunFlash = new THREE.Mesh(
-        new THREE.ConeGeometry(0.24, 0.72, 8),
+      // 🔫 NORMAL FRONT-MIDDLE GUN mounted right at the FRONT MIDDLE between the twin wedge forks (Fires bullets forward with [8]!)
+      const fGunReceiver = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.26, 0.82), gunMetal);
+      fGunReceiver.position.set(0, 0.84, 2.02);
+      const fGunAmmoBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.3), cyanMat);
+      fGunAmmoBox.position.set(0.25, 0.78, 2.02);
+      const fGunBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.058, 0.072, 0.92, 12), steelMat);
+      fGunBarrel.rotation.x = Math.PI / 2;
+      fGunBarrel.position.set(0, 0.86, 2.78);
+      const fGunMuzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.068, 0.16, 12), gunMetal);
+      fGunMuzzle.rotation.x = Math.PI / 2;
+      fGunMuzzle.position.set(0, 0.86, 3.24);
+      const fGunFlash = new THREE.Mesh(
+        new THREE.ConeGeometry(0.24, 0.74, 8),
         new THREE.MeshBasicMaterial({ color: '#fde047', transparent: true, opacity: 0.95 })
       );
-      rGunFlash.rotation.x = -Math.PI / 2;
-      rGunFlash.position.set(0, 0.92, -3.62);
-      rGunFlash.visible = false;
-      this.railRearGunFlash = rGunFlash;
-      g.add(rGunReceiver, rGunAmmoBox, rGunBarrel, rGunMuzzle, rGunFlash);
+      fGunFlash.rotation.x = Math.PI / 2;
+      fGunFlash.position.set(0, 0.86, 3.66);
+      fGunFlash.visible = false;
+      this.railRearGunFlash = fGunFlash;
+      g.add(fGunReceiver, fGunAmmoBox, fGunBarrel, fGunMuzzle, fGunFlash);
 
       this.railSynthJoints = null;
       this.bodyGroup.add(g);

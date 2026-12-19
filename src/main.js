@@ -739,7 +739,7 @@ window.addEventListener('keydown', (e) => {
     if (gameStarted && !isWalking && carModel.carType === 'railsynthpure') {
       if (!e.repeat) {
         audio.playConeHit();
-        showToast('🔫 [8] 후방 기관총 발사!! 꾹 누르면 뒤쪽으로 총알을 연사합니다!');
+        showToast('🔫 [8] 전방 중앙 기관총 발사!! 꾹 누르면 앞으로 총알을 연사합니다!');
       }
       return;
     }
@@ -8103,25 +8103,25 @@ function animate() {
           // 💨 Wrist Rail Synthwave & Rail Synthwave Pure: Quad bottom-rear exhausts pumping thick smoke!
           particles.emitExhaustFumes(dt, exhaustPos, physics.vel, fwdDir, Math.max(0.75, exThrottle), false, false);
           particles.emitLightExhaustSmoke(dt, exhaustPos, physics.vel, fwdDir, Math.max(0.8, exThrottle));
-          // 🔫 Live Rapid-Fire Normal Rear Gun inside the flame guns when holding [8] on Rail Synthwave Flame Bot!
+          // 🔫 Live Rapid-Fire Normal Front-Middle Gun when holding [8] on Rail Synthwave Flame Bot!
           if (carModel.carType === 'railsynthpure' && input.key8 && !physics.jetMode) {
             rearGunCooldown -= dt;
             if (rearGunCooldown <= 0) {
               rearGunCooldown = 0.095;
-              const backDirG = fwdDir.clone().negate();
-              const muzzlePos = physics.pos.clone().addScaledVector(backDirG, 3.32);
-              muzzlePos.y += 0.92;
+              const shootDirG = fwdDir.clone().normalize();
+              const muzzlePos = physics.pos.clone().addScaledVector(shootDirG, 3.36);
+              muzzlePos.y += 0.86;
               const bMesh = new THREE.Mesh(
                 new THREE.CylinderGeometry(0.065, 0.065, 0.72, 6),
                 new THREE.MeshBasicMaterial({ color: '#fef08a' })
               );
               bMesh.position.copy(muzzlePos);
-              bMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), backDirG);
+              bMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), shootDirG);
               scene.add(bMesh);
               rearGunBullets.push({
                 mesh: bMesh,
                 pos: muzzlePos.clone(),
-                vel: backDirG.clone().multiplyScalar(115),
+                vel: shootDirG.clone().multiplyScalar(125),
                 life: 1.4,
               });
               if (typeof particles.emitSparks === 'function') particles.emitSparks(muzzlePos, 4);
