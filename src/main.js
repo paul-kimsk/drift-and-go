@@ -117,6 +117,7 @@ const carOrder = [
   'treasurevan',
   'flatsolar',
   'synthwave',
+  'railsynth',
   'tractor',
   'lawnmower',
   'thrustssc',
@@ -397,6 +398,7 @@ const input = {
   key1: false,
   key2: false,
   key3: false,
+  key5: false,
   key6: false,
   key7: false,
   key8: false,
@@ -626,8 +628,13 @@ window.addEventListener('keydown', (e) => {
     input.key2 = true;
   }
   if (code === 'Digit3' || code === 'Numpad3') input.key3 = true;
+  if (code === 'Digit5' || code === 'Numpad5') {
+    input.key5 = true;
+    if (gameStarted && !isWalking && carModel.carType === 'railsynth') return;
+  }
   if (code === 'Digit6' || code === 'Numpad6') {
     input.key6 = true;
+    if (gameStarted && !isWalking && carModel.carType === 'railsynth') return;
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
     if (gameStarted && !isWalking && isMonsterBusNow && !input.key7 && !e.repeat) {
       busBlueFire = !busBlueFire;
@@ -669,6 +676,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (code === 'Digit7' || code === 'Numpad7') {
     input.key7 = true;
+    if (gameStarted && !isWalking && carModel.carType === 'railsynth') return;
     const isJetEngineNow = physics.jetMode || (carModel.carType === 'customjet' && physics.flying);
     if (gameStarted && !isWalking && !physics.jetMode && (carModel.carType === 'solarcar' || carModel.carType === 'flatsolar') && !input.key6 && !e.repeat) {
       // ☀️ [7] Unfold / Fold Side Solar Panel Wings on 6-Wheeled Solar Car!
@@ -724,6 +732,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (code === 'Digit8' || code === 'Numpad8') {
     input.key8 = true;
+    if (gameStarted && !isWalking && carModel.carType === 'railsynth') return;
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
     // 🖤💥 On Monster Bus: [8] releases ONLY the smoke stored inside the bus!
     if (gameStarted && !isWalking && isMonsterBusNow && !e.repeat) {
@@ -776,6 +785,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (code === 'Digit9' || code === 'Numpad9') {
     input.key9 = true;
+    if (gameStarted && !isWalking && carModel.carType === 'railsynth') return;
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
     // 🚐💎 On Treasure Van: [9] swings rear double doors wide open & blasts 3D Gold Bars, Diamonds & Cash Bills!
     if (gameStarted && !isWalking && !physics.jetMode && carModel.carType === 'treasurevan' && !input.key8 && !input.key0 && !e.repeat) {
@@ -1484,6 +1494,9 @@ window.addEventListener('keyup', (e) => {
   if (code === 'Digit3' || code === 'Numpad3') {
     input.key3 = false;
     nozzleComboTriggered = false;
+  }
+  if (code === 'Digit5' || code === 'Numpad5') {
+    input.key5 = false;
   }
   if (code === 'Digit6' || code === 'Numpad6') {
     input.key6 = false;
@@ -6441,9 +6454,9 @@ function animate() {
       const climbIn = input.handbrake || input.flyUp;
       const descIn = input.flyDown;
 
-      if (throttleIn) pl.speed = Math.min(165, pl.speed + (input.boost ? 58 : 34) * dt);
+      if (throttleIn) pl.speed = Math.min(215, pl.speed + (input.boost ? 76 : 46) * dt);
       else if (brakeIn) pl.speed = Math.max(0, pl.speed - 45 * dt);
-      else pl.speed = Math.max(pl.pos.y > 6.5 ? 48 : 0, pl.speed - 8 * dt);
+      else pl.speed = Math.max(pl.pos.y > 6.5 ? 62 : 0, pl.speed - 8 * dt);
 
       const turnRate = pl.pos.y > 6.5 ? 0.72 : 0.95;
       if (pl.speed > 2) pl.yaw += steerIn * turnRate * dt;
@@ -6875,6 +6888,30 @@ function animate() {
         audio.playBoostPad();
         showToast('🏝️ 열대섬에서 부활! 물 위를 달리려면 [M] 요트 또는 🚤 수륙양용차를 타세요!');
       }
+      if (events.synthLaunch) {
+        audio.playCrash(1.0, true);
+        audio.playMissileLaunch();
+        if (events.synthLaunchPos) {
+          const pHit = events.synthLaunchPos;
+          const upDir = new THREE.Vector3(0, 1, 0);
+          const fwdHit = new THREE.Vector3(Math.sin(physics.yaw), 0.45, Math.cos(physics.yaw)).normalize();
+          particles.emitCrashBurst(pHit, upDir, 1.0, true);
+          particles.emitCrashBurst(pHit.clone().add(new THREE.Vector3(0, 0.8, 0)), fwdHit, 1.0, true);
+          if (typeof particles.emitUnderbodyFlames === 'function') {
+            particles.emitUnderbodyFlames(0.18, [
+              pHit,
+              pHit.clone().add(new THREE.Vector3(0.8, 0.4, 0)),
+              pHit.clone().add(new THREE.Vector3(-0.8, 0.4, 0)),
+            ], new THREE.Vector3(0, 10, 0), upDir, false);
+          }
+          if (typeof particles.emitSparks === 'function') particles.emitSparks(pHit, 60);
+          spawnCrushedCarEmergency(pHit);
+        }
+        camShake = Math.min(0.95, camShake + 0.52);
+        totalScore += 400;
+        addCoins(25);
+        showToast('🪚🔥⚡ SAW-BLADE FIRE UPPERCUT!! 차량이 불꽃과 함께 하늘로 날아갔습니다!!');
+      }
       if (events.monsterCrush) {
         audio.playCrash(0.95, true);
         if (events.monsterCrushPos) {
@@ -7057,6 +7094,7 @@ function animate() {
         isOnWater: !!physics.isOnWaterNow,
         smokeCollecting: busSmokeCollecting,
         smokeTankRatio: busSmokeTank / 100,
+        key5: input.key5,
         key6: input.key6,
         key7: input.key7,
         key8: input.key8,
@@ -7259,12 +7297,51 @@ function animate() {
       }
 
       const fwdDir = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
-      // 🌿 Riding Lawnmower: Spray fresh green grass clippings out of the right side discharge chute while driving!
-      if (carModel.carType === 'lawnmower' && !physics.engineOff && !physics.airborne && !physics.flying && !physics.jetMode && physics.speed > 1.2) {
-        const rightDirLm = new THREE.Vector3(Math.cos(physics.yaw), 0, -Math.sin(physics.yaw));
-        const chutePos = physics.pos.clone().addScaledVector(rightDirLm, 1.02);
-        chutePos.y += 0.26;
-        particles.emitGrassClippings(dt, chutePos, rightDirLm, physics.vel, physics.speed);
+      // 🌿 Riding Lawnmower: Spray fresh green grass clippings ONLY when driving on actual GREEN GRASS (zero green on asphalt/sand/snow/water/indoors)!
+      if (carModel.carType === 'lawnmower' && !physics.engineOff && !physics.airborne && !physics.flying && !physics.jetMode && !onWater && physics.speed > 1.2) {
+        let onGreenGrass = false;
+        const px = physics.pos.x;
+        const pz = physics.pos.z;
+        const py = physics.pos.y;
+        if (activeWorld === 'village') {
+          onGreenGrass =
+            Math.abs(((px % 120) + 180) % 120 - 60) < 42 &&
+            Math.abs(((pz % 120) + 180) % 120 - 60) < 42;
+        } else if (activeWorld === 'housevillage') {
+          const onHvRoad =
+            Math.abs(pz) <= 12.0 ||
+            (px > 60 && (Math.abs(pz + 105) <= 10.0 || Math.abs(pz - 105) <= 10.0)) ||
+            Math.abs(px - 120) <= 11.0 ||
+            Math.abs(px - 225) <= 11.0;
+          onGreenGrass = !onHvRoad && py < 1.5;
+        } else if (activeWorld === 'monsterpark') {
+          onGreenGrass = py < 1.2;
+        } else if (activeWorld === 'mountain') {
+          onGreenGrass = py < 18;
+        } else if (activeWorld === 'military' || activeWorld === 'mountainwar') {
+          onGreenGrass = py < 16;
+        } else if (activeWorld === 'driftpark') {
+          onGreenGrass = Math.max(Math.abs(px), Math.abs(pz)) > 225;
+        } else if (
+          activeWorld === 'seoul' ||
+          activeWorld === 'highway' ||
+          activeWorld === 'widehighway' ||
+          activeWorld === 'racetrack' ||
+          activeWorld === 'f1circuit' ||
+          activeWorld === 'dragstrip'
+        ) {
+          const s = physics.currentSample;
+          if (s && typeof s.lateral === 'number') {
+            const roadLim = Math.max(Math.abs(s.leftLimit || 16), Math.abs(s.rightLimit || 16));
+            onGreenGrass = Math.abs(s.lateral) > roadLim + 2.0 && py < 2.2;
+          }
+        }
+        if (onGreenGrass) {
+          const rightDirLm = new THREE.Vector3(Math.cos(physics.yaw), 0, -Math.sin(physics.yaw));
+          const chutePos = physics.pos.clone().addScaledVector(rightDirLm, 1.02);
+          chutePos.y += 0.26;
+          particles.emitGrassClippings(dt, chutePos, rightDirLm, physics.vel, physics.speed);
+        }
       }
       const exhaustPos = carModel.getExhaustWorldPositions();
       particles.emitNitroTrail(dt, exhaustPos, physics.vel, fwdDir, physics.boosting || physics.flying);
@@ -8283,6 +8360,87 @@ function animate() {
         : activeWorld === 'f1circuit'
           ? f1CircuitMap.update(dt, elapsed, isWalking ? sansChar.pos : physics.pos, physics.speedKmh)
           : currentMap.update(dt, elapsed, isWalking ? sansChar.pos : physics.pos);
+
+    // 🤖⚡ Update Synthwave BattleBot airborne-launched cars (high arc, wild tumble, explosive crash landing!)
+    if (currentMap && Array.isArray(currentMap.trafficCars)) {
+      for (const tc of currentMap.trafficCars) {
+        const sl = tc._synthLaunch;
+        if (!sl) continue;
+        // If traffic car was force-respawned far away by highway/map recycling, reset cleanly
+        if (Math.hypot(tc.mesh.position.x - sl.lastX, tc.mesh.position.z - sl.lastZ) > 65) {
+          tc.mesh.scale.set(1, 1, 1);
+          tc.mesh.rotation.set(0, 0, 0);
+          tc.crushed = false;
+          delete tc._synthLaunch;
+          continue;
+        }
+        if (!sl.crashed) {
+          tc.knockTimer = Math.max(tc.knockTimer, 4.5);
+          sl.vy -= 28.5 * dt;
+          tc.mesh.position.x += sl.vx * dt;
+          tc.mesh.position.y += sl.vy * dt;
+          tc.mesh.position.z += sl.vz * dt;
+          tc.mesh.rotation.x += sl.pitchVel * dt;
+          tc.mesh.rotation.y += sl.yawVel * dt;
+          tc.mesh.rotation.z += sl.rollVel * dt;
+          tc.pos.copy(tc.mesh.position);
+          sl.lastX = tc.mesh.position.x;
+          sl.lastZ = tc.mesh.position.z;
+
+          if (typeof particles.emitUnderbodyFlames === 'function') {
+            particles.emitUnderbodyFlames(dt * 1.8, [
+              tc.pos,
+              tc.pos.clone().add(new THREE.Vector3(0.5, 0.3, 0)),
+            ], new THREE.Vector3(sl.vx * 0.25, sl.vy * 0.25, sl.vz * 0.25), new THREE.Vector3(0, 1, 0), false);
+          }
+          if (Math.random() < dt * 28 && typeof particles.emitSparks === 'function') {
+            particles.emitSparks(tc.pos, 6);
+          }
+
+          let floorY = sl.floorY;
+          if (typeof currentMap.getTerrainHeightAt === 'function') {
+            const th = currentMap.getTerrainHeightAt(tc.mesh.position.x, tc.mesh.position.z);
+            if (Number.isFinite(th)) floorY = th;
+          }
+          if (tc.mesh.position.y <= floorY && sl.vy < 0) {
+            tc.mesh.position.y = floorY + 0.16;
+            tc.pos.copy(tc.mesh.position);
+            sl.crashed = true;
+            tc.crushed = true;
+            tc.mesh.scale.set(1.22, 0.46, 1.15);
+            tc.mesh.rotation.x = (Math.random() - 0.5) * 0.42;
+            tc.mesh.rotation.z = Math.PI + (Math.random() - 0.5) * 0.35;
+            tc.knockTimer = 8.5;
+            tc.knockVel.set(0, 0, 0);
+            tc.knockSpin = 0;
+            const crashPos = tc.pos.clone().add(new THREE.Vector3(0, 0.6, 0));
+            audio.playCrash(1.0, true);
+            audio.playMissileLaunch();
+            particles.emitCrashBurst(crashPos, new THREE.Vector3(0, 1, 0), 1.0, true);
+            particles.emitCrashBurst(crashPos.clone().add(new THREE.Vector3(0, 1.1, 0)), new THREE.Vector3(0, 1, 0), 1.0, true);
+            if (typeof particles.emitUnderbodyFlames === 'function') {
+              particles.emitUnderbodyFlames(0.24, [
+                crashPos,
+                crashPos.clone().add(new THREE.Vector3(1.1, 0.3, 0.5)),
+                crashPos.clone().add(new THREE.Vector3(-1.1, 0.3, -0.5)),
+              ], new THREE.Vector3(0, 12, 0), new THREE.Vector3(0, 1, 0), false);
+            }
+            if (typeof particles.emitSparks === 'function') particles.emitSparks(crashPos, 65);
+            spawnCrushedCarEmergency(crashPos);
+            camShake = Math.min(0.98, camShake + 0.55);
+            totalScore += 800;
+            addCoins(50);
+            audio.playCoinEarn();
+            showToast('💥🔥🚗 Synthwave 공중 추락 화염 대폭발!! (+800 PTS · +50 🪙)');
+          }
+        } else if (tc.knockTimer <= 0.05) {
+          tc.mesh.scale.set(1, 1, 1);
+          tc.mesh.rotation.set(0, 0, 0);
+          tc.crushed = false;
+          delete tc._synthLaunch;
+        }
+      }
+    }
     if (mapEv && activeWorld === 'dragstrip') {
       if (mapEv.type === 'go') {
         audio.playBoostPad();

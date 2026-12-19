@@ -297,6 +297,8 @@ export class CarPhysics {
       islandRespawn: false,
       monsterCrush: false,
       monsterCrushPos: null,
+      synthLaunch: false,
+      synthLaunchPos: null,
       jumpLaunch: false,
       backflipLaunch: false,
       jumpLandAirTime: 0,
@@ -480,16 +482,16 @@ export class CarPhysics {
     const globalSpeedMult = this.unlimitedTopSpeed && !this.jetMode && this.carModel.carType !== 'customjet' ? 2.55 : 1.95;
     const globalAccelMult = this.unlimitedTopSpeed && !this.jetMode && this.carModel.carType !== 'customjet' ? 2.75 : 2.35;
     const jetSpec = this.carModel.jetSpec || { cruiseSpeed: 132, afterburnerSpeed: 200, turnRate: 1.05 };
-    // ✈️ Keep Fighter Jet & Police Airplane at controlled velocity (~180–240 km/h), while Light-Speed Jet Cyber i8 unleashes full speed of light!
+    // ✈️ Boosted Aircraft Speeds across all Fighter Jets, Private Jet & Police Airplane (~245–331 km/h!)
     const isJetVehicle = this.jetMode || this.carModel.carType === 'policeplane';
     const isRailCubeNoLimit = !isJetVehicle && this.unlimitedTopSpeed && !this.crawl10Mode && this.carModel.carType === 'railcube';
     const maxNormalSpeed = isJetVehicle
-      ? 50.0
+      ? 68.0
       : isRailCubeNoLimit
         ? Infinity
         : spec.topSpeedNormal * globalSpeedMult * engineFactor * modeSpeedMult;
     const maxBoostSpeed = isJetVehicle
-      ? 66.67
+      ? 92.0
       : isRailCubeNoLimit
         ? Infinity
         : spec.topSpeedBoost * globalSpeedMult * engineFactor * modeSpeedMult;
@@ -497,12 +499,12 @@ export class CarPhysics {
 
     let accel = 0;
     if (this.jetMode) {
-      // Fighter Jet maintains smooth airborne cruise thrust automatically + surges up to controlled max speed!
-      const cruiseTarget = throttleIn > 0 ? currentTopSpeed : 42;
+      // Fighter Jet maintains faster smooth airborne cruise thrust automatically + surges up to afterburner top speed!
+      const cruiseTarget = throttleIn > 0 ? currentTopSpeed : 58;
       if (brakeQ || brakeIn > 0) {
-        accel = -58;
+        accel = -64;
       } else if (this.forwardSpeed < cruiseTarget) {
-        accel = (this.boosting ? 75 : 48);
+        accel = (this.boosting ? 96 : 64);
       }
     } else if (brakeQ) {
       // Dedicated [Q] Full-Power Brake: smoothly and rapidly brings ultra-fast vehicles to a crisp 0 km/h stop!
@@ -656,9 +658,10 @@ export class CarPhysics {
       : 0;
     this.crabSteerAngle = THREE.MathUtils.lerp(this.crabSteerAngle || 0, crabTargetAngle, Math.min(1, dt * 13));
 
-    // Yaw turning mechanics (360° in-place pivot spin on RailCube tracks AND on the 2m Gold 1-Wheel Cube when stopped!)
+    // Yaw turning mechanics (360° in-place pivot spin on RailCube/RailSynth tracks AND on the 2m Gold 1-Wheel Cube when stopped!)
     const isRailCubePivot =
       (this.carModel.carType === 'railcube' && !this.railCubeSkiMode) ||
+      this.carModel.carType === 'railsynth' ||
       this.carModel.carType === 'onewheelcube';
     const railCubeFreeSpin = isRailCubePivot && !this.engineOff && (throttleIn === 0 || absFwd < 2.2);
     const flatSolarTurnInPlace = isFlatSolar && throttleIn === 0 && brakeIn === 0 && Math.abs(steerIn) > 0.05;
@@ -762,7 +765,7 @@ export class CarPhysics {
     // - Ground vehicles: [5] Unlimited Top Speed disables the 200 km/h Rail Cube & 50 km/h Hiking Mode speed limiters!
     const isJetCapped = this.jetMode || this.carModel.carType === 'policeplane';
     const maxCapSpd = isJetCapped
-      ? 66.67 // Controlled ~240 km/h jet max velocity while airborne!
+      ? 92.0 // Faster ~331 km/h jet max velocity while airborne!
       : this.crawl10Mode && this.carModel.carType === 'railcube'
         ? 8.333 // [4] Exact 30.0 km/h precision speed mode on Off-Road Rail Cube Car!
         : this.unlimitedTopSpeed
@@ -781,7 +784,7 @@ export class CarPhysics {
         this.forwardSpeed = Math.min(this.forwardSpeed, maxCapSpd);
         this.speed = maxCapSpd;
         this.speedKmh = isJetCapped
-          ? 240
+          ? 331
           : this.crawl10Mode && this.carModel.carType === 'railcube'
             ? 30
             : this.hikingMode
@@ -1447,6 +1450,36 @@ export class CarPhysics {
       const sumL = playerHalfL + tcHalfL;
 
       if (Math.abs(dx) < sumW && Math.abs(dz) < sumL) {
+        // 🤖⚡ SYNTHWAVE BATTLEBOT & FLAT RAIL SYNTHWAVE SAW-BLADE UPPERCUT: Launches hit cars HIGH into the air in flames to tumble & CRASH!
+        if (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynth') {
+          if (!tc._synthLaunch && !tc.crushed) {
+            const launchDir = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+            if (launchDir.lengthSq() < 0.01) launchDir.set(0, 0, 1);
+            launchDir.normalize();
+            const spdBonus = Math.min(20, this.speed * 0.36);
+            tc._synthLaunch = {
+              vx: launchDir.x * (16 + spdBonus) + (Math.random() - 0.5) * 6,
+              vy: 29 + Math.min(18, this.speed * 0.3) + Math.random() * 6,
+              vz: launchDir.z * (16 + spdBonus) + (Math.random() - 0.5) * 6,
+              pitchVel: (Math.random() > 0.5 ? 1 : -1) * (9.5 + Math.random() * 5),
+              rollVel: (Math.random() > 0.5 ? 1 : -1) * (8.5 + Math.random() * 5),
+              yawVel: (Math.random() - 0.5) * 10,
+              floorY: tc.pos.y,
+              lastX: tc.pos.x,
+              lastZ: tc.pos.z,
+              crashed: false,
+            };
+            tc.knockTimer = 7.5;
+            tc.knockVel.set(0, 0, 0);
+            tc.knockSpin = 0;
+            tc.nearMissAwarded = true;
+            this.vel.multiplyScalar(0.88);
+            events.synthLaunch = true;
+            events.synthLaunchPos = tc.pos.clone().add(new THREE.Vector3(0, 0.9, 0));
+          }
+          continue;
+        }
+
         // 5x TITAN BLACK FLAME MONSTER CRUSHES EVEN OTHER MONSTER TRUCKS FLAT!
         // Regular monster trucks crush normal cars, buses & tanks (not other rival monster trucks).
         const isFiveXMega =
@@ -1459,7 +1492,6 @@ export class CarPhysics {
             this.carModel.carType === 'rectmonster' ||
             this.carModel.carType === 'rainbowmonster' ||
             this.carModel.carType === 'rainbowtruck' ||
-            this.carModel.carType === 'synthwave' ||
             this.carModel.carType === 'monsterbike' ||
             this.carModel.carType === 'railcube' ||
             isFiveXMega ||
