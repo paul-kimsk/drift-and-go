@@ -10039,6 +10039,29 @@ export class SportsCarModel {
     return this.wheels.map((w) => w.localPos.clone().applyMatrix4(this.root.matrixWorld));
   }
 
+  getSawBladeWorldInfo() {
+    this.root.updateMatrixWorld(true);
+    if (this.carType === 'railsynth' && this.railSynthJoints && this.railSynthJoints.wristRoll) {
+      const wr = this.railSynthJoints.wristRoll;
+      wr.updateMatrixWorld(true);
+      const midPos = new THREE.Vector3(0, 0, 1.95).applyMatrix4(wr.matrixWorld);
+      const tipPos = new THREE.Vector3(0, 0, 3.25).applyMatrix4(wr.matrixWorld);
+      const basePos = new THREE.Vector3(0, 0, 0.65).applyMatrix4(wr.matrixWorld);
+      const dir = tipPos.clone().sub(basePos).normalize();
+      const quat = new THREE.Quaternion();
+      wr.getWorldQuaternion(quat);
+      const eul = new THREE.Euler().setFromQuaternion(quat, 'YXZ');
+      return { pos: midPos, tipPos, dir, tiltX: THREE.MathUtils.clamp(eul.x, -0.75, 0.75), tiltZ: THREE.MathUtils.clamp(eul.z, -0.75, 0.75) };
+    }
+    if (this.carType === 'synthwave' && this.synthwaveSpinner) {
+      this.synthwaveSpinner.updateMatrixWorld(true);
+      const pos = new THREE.Vector3().setFromMatrixPosition(this.synthwaveSpinner.matrixWorld);
+      const dir = new THREE.Vector3(0, 0, 1).applyQuaternion(this.root.quaternion).normalize();
+      return { pos, tipPos: pos, dir, tiltX: 0, tiltZ: 0 };
+    }
+    return null;
+  }
+
   getExhaustWorldPositions() {
     this.root.updateMatrixWorld(true);
     if (this.carType === 'monsterbike') {

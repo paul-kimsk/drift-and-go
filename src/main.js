@@ -3442,15 +3442,17 @@ function updateCuttableTreesAndSlicedHalves(dt) {
   }
 
   const fwd = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
-  const sawTip = physics.pos.clone().addScaledVector(fwd, isChainsaw ? 3.2 : 2.1);
+  const sawInfo = isSawBot && typeof carModel.getSawBladeWorldInfo === 'function' ? carModel.getSawBladeWorldInfo() : null;
+  const sawTip = sawInfo && sawInfo.pos ? sawInfo.pos.clone() : physics.pos.clone().addScaledVector(fwd, isChainsaw ? 3.2 : 2.1);
 
-  // 1. Cuttable 3D Trees & Endless Rainforest Destroyables!
+  // 1. Cuttable 3D Trees & Endless Rainforest Destroyables (exact cut height, angle & direction!)
   if (activeWorld === 'rainforest' && rainforestMap && !isWalking && !physics.jetMode) {
     const rfHits = rainforestMap.checkDestroyables(
       isSawBot ? sawTip : physics.pos,
       physics.speed,
       isSawBot,
-      isChainsaw ? 1.5 : 1.05
+      isChainsaw ? 1.55 : 1.1,
+      sawInfo
     );
     for (const ev of rfHits) {
       audio.playCrash(isSawBot ? 0.85 : 0.65, true);
@@ -3478,13 +3480,24 @@ function updateCuttableTreesAndSlicedHalves(dt) {
         tr.fallSpeed = 1.1;
         tr.landed = false;
         tr.respawnTimer = 28;
-        // Fall sideways away from the approaching Synthwave saw!
-        const dx = tr.pos.x - physics.pos.x;
-        const dz = tr.pos.z - physics.pos.z;
+        // Fall in the EXACT direction & cut height of your saw blade / chainsaw!
+        const dx = sawInfo && sawInfo.dir ? sawInfo.dir.x : tr.pos.x - physics.pos.x;
+        const dz = sawInfo && sawInfo.dir ? sawInfo.dir.z : tr.pos.z - physics.pos.z;
         const len = Math.max(0.1, Math.hypot(dx, dz));
         tr.fallAxisX = dz / len;
         tr.fallAxisZ = -dx / len;
-        const cutPos = tr.pos.clone().add(new THREE.Vector3(0, 1.1, 0));
+        const cutLocalY = sawInfo && sawInfo.pos ? THREE.MathUtils.clamp(sawInfo.pos.y - tr.pos.y, 0.35, 3.6) : 1.05;
+        const deltaH = cutLocalY - 1.05;
+        if (tr.group.children[0]) {
+          tr.group.children[0].scale.y = cutLocalY / 1.05;
+          tr.group.children[0].position.y = cutLocalY * 0.5;
+        }
+        if (tr.group.children[1]) {
+          tr.group.children[1].position.y = cutLocalY;
+          if (sawInfo) tr.group.children[1].rotation.set(sawInfo.tiltX * 0.5, 0, sawInfo.tiltZ * 0.5);
+        }
+        tr.topGroup.position.y = cutLocalY;
+        const cutPos = tr.pos.clone().add(new THREE.Vector3(0, cutLocalY, 0));
         audio.playCrash(0.75, true);
         audio.playCoinEarn();
         particles.emitCrashBurst(cutPos, new THREE.Vector3(0, 1, 0), 0.85, true);

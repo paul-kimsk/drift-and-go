@@ -321,27 +321,34 @@ export class RainforestMap {
     const A = this._assets;
 
     let topGroup = new THREE.Group();
+    let stump = null;
+    let stumpCut = null;
+    let upperTrunkMesh = null;
+    let cutBotMesh = null;
+    let baseTrunkH = 5.4;
     let radius = 2.6;
     let label = '🌴 열대 나무';
 
     if (kind === 'jungle_tree' || kind === 'palm_tree') {
-      // Bottom stump stays after slicing!
-      const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.68, 1.15, 10), A.trunkMat);
+      // Bottom stump dynamically scales to the EXACT height & angle of your chainsaw cut!
+      stump = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.64, 1.0, 10), A.trunkMat);
+      stump.scale.y = 1.15;
       stump.position.y = 0.575;
-      const stumpCut = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 10), A.cutWoodMat);
+      stumpCut = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 10), A.cutWoodMat);
       stumpCut.position.y = 1.16;
       g.add(stump, stumpCut);
 
       topGroup.position.y = 1.15;
-      const cutBot = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 10), A.cutWoodMat);
-      cutBot.position.y = 0.03;
-      topGroup.add(cutBot);
+      cutBotMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.08, 10), A.cutWoodMat);
+      cutBotMesh.position.y = 0.03;
+      topGroup.add(cutBotMesh);
 
       if (kind === 'palm_tree') {
         label = '🌴 야자수 나무';
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.46, 6.2, 8), A.trunkMat);
-        trunk.position.y = 3.1;
-        topGroup.add(trunk);
+        baseTrunkH = 6.2;
+        upperTrunkMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.46, baseTrunkH, 8), A.trunkMat);
+        upperTrunkMesh.position.y = baseTrunkH * 0.5;
+        topGroup.add(upperTrunkMesh);
         for (let f = 0; f < 6; f++) {
           const ang = (f / 6) * Math.PI * 2;
           const frond = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.14, 3.6), A.canopyBright);
@@ -352,8 +359,9 @@ export class RainforestMap {
         }
       } else {
         label = '🌳 거대 열대우림 나무';
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.5, 5.4, 10), A.trunkMat);
-        trunk.position.y = 2.7;
+        baseTrunkH = 5.4;
+        upperTrunkMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.5, baseTrunkH, 10), A.trunkMat);
+        upperTrunkMesh.position.y = baseTrunkH * 0.5;
         const c1 = new THREE.Mesh(new THREE.DodecahedronGeometry(3.1, 0), A.canopyDark);
         c1.position.set(0, 6.2, 0);
         c1.scale.set(1.25, 0.72, 1.25);
@@ -367,7 +375,7 @@ export class RainforestMap {
           vine.position.set((v - 1) * 1.6, 3.9, (v % 2 === 0 ? 1 : -1) * 1.1);
           topGroup.add(vine);
         }
-        topGroup.add(trunk, c1, c2, c3);
+        topGroup.add(upperTrunkMesh, c1, c2, c3);
       }
       g.add(topGroup);
       radius = 2.7;
@@ -411,6 +419,11 @@ export class RainforestMap {
       label,
       group: g,
       topGroup,
+      stump,
+      stumpCut,
+      upperTrunkMesh,
+      cutBotMesh,
+      baseTrunkH,
       pos: new THREE.Vector3(x, y, z),
       radius,
       destroyed: false,
@@ -548,14 +561,18 @@ export class RainforestMap {
   }
 
   _spawnEndlessWildlifeAndDestroyables(px, pz) {
-    // 🌳🌴 Dense Endless Cuttable Rainforest: 130 destroyable trees, palms, bamboo totems, crates & mossy ruins!
-    const kinds = ['jungle_tree', 'palm_tree', 'jungle_tree', 'palm_tree', 'jungle_tree', 'bamboo_totem', 'crate_stack', 'moss_pillar'];
-    for (let i = 0; i < 130; i++) {
+    // 🌳🌴 ULTRA-DENSE Endless Cuttable Rainforest: 165 destroyable objects (~90% towering Jungle & Palm Trees!)
+    const kinds = [
+      'jungle_tree', 'palm_tree', 'jungle_tree', 'jungle_tree', 'palm_tree',
+      'jungle_tree', 'palm_tree', 'jungle_tree', 'jungle_tree', 'bamboo_totem',
+      'jungle_tree', 'palm_tree', 'crate_stack', 'jungle_tree', 'moss_pillar',
+    ];
+    for (let i = 0; i < 165; i++) {
       let x = px;
       let z = pz;
       for (let tries = 0; tries < 5; tries++) {
-        const ang = (i / 130) * Math.PI * 2 + (i % 7) * 0.27 + tries * 0.5;
-        const dist = 16 + (i % 22) * 10.5 + Math.random() * 12;
+        const ang = (i / 165) * Math.PI * 2 + (i % 9) * 0.23 + tries * 0.5;
+        const dist = 14 + (i % 24) * 9.5 + Math.random() * 11;
         x = px + Math.cos(ang) * dist;
         z = pz + Math.sin(ang) * dist;
         if (!this.isInWater(x, z)) break;
@@ -611,6 +628,19 @@ export class RainforestMap {
     const ny = this.getTerrainHeightAt(nx, nz);
     obj.pos.set(nx, ny, nz);
     obj.group.position.copy(obj.pos);
+    if (obj.stump && obj.stumpCut) {
+      obj.stump.scale.y = 1.15;
+      obj.stump.position.y = 0.575;
+      obj.stumpCut.position.y = 1.16;
+      obj.stumpCut.rotation.set(0, 0, 0);
+    }
+    if (obj.cutBotMesh) obj.cutBotMesh.rotation.set(0, 0, 0);
+    if (obj._appliedDeltaH) {
+      obj.topGroup.children.forEach((ch) => {
+        if (ch !== obj.cutBotMesh) ch.position.y += obj._appliedDeltaH;
+      });
+      obj._appliedDeltaH = 0;
+    }
     obj.topGroup.position.set(0, obj.kind === 'jungle_tree' || obj.kind === 'palm_tree' ? 1.15 : 0.1, 0);
     obj.topGroup.rotation.set(0, 0, 0);
     obj.topGroup.visible = true;
@@ -622,8 +652,9 @@ export class RainforestMap {
 
   /**
    * 💥🪚 Check collisions against destroyable rainforest trees, bamboo totems, wooden crates & mossy ruins!
+   * Cuts trees at the EXACT height & slant angle where your chainsaw / saw blade sliced through them!
    */
-  checkDestroyables(hitPos, carSpeed, isSawBot = false, reachMult = 1.0) {
+  checkDestroyables(hitPos, carSpeed, isSawBot = false, reachMult = 1.0, sawInfo = null) {
     const events = [];
     for (const obj of this.destroyables) {
       if (obj.destroyed) continue;
@@ -632,17 +663,41 @@ export class RainforestMap {
         obj.destroyed = true;
         obj.fallAngle = 0;
         obj.fallSpeed = 1.4;
-        const dx = obj.pos.x - hitPos.x;
-        const dz = obj.pos.z - hitPos.z;
-        const len = Math.max(0.1, Math.hypot(dx, dz));
-        obj.fallAxisX = dz / len;
-        obj.fallAxisZ = -dx / len;
-        if (obj.kind !== 'jungle_tree' && obj.kind !== 'palm_tree') {
-          obj.vel.set((dx / len) * Math.max(12, carSpeed * 0.65), 11 + Math.random() * 7, (dz / len) * Math.max(12, carSpeed * 0.65));
+        // Fall along the exact direction your blade sliced through the tree!
+        const dirX = sawInfo && sawInfo.dir ? sawInfo.dir.x : obj.pos.x - hitPos.x;
+        const dirZ = sawInfo && sawInfo.dir ? sawInfo.dir.z : obj.pos.z - hitPos.z;
+        const len = Math.max(0.1, Math.hypot(dirX, dirZ));
+        obj.fallAxisX = dirZ / len;
+        obj.fallAxisZ = -dirX / len;
+        let cutWorldY = obj.pos.y + 1.2;
+        if ((obj.kind === 'jungle_tree' || obj.kind === 'palm_tree') && obj.stump && obj.stumpCut) {
+          const sawLocalY = sawInfo && sawInfo.pos ? sawInfo.pos.y - obj.pos.y : 1.15;
+          const cutH = THREE.MathUtils.clamp(sawLocalY, 0.35, 4.4);
+          const tiltX = sawInfo ? THREE.MathUtils.clamp(sawInfo.tiltX * 0.55, -0.42, 0.42) : 0;
+          const tiltZ = sawInfo ? THREE.MathUtils.clamp(sawInfo.tiltZ * 0.55, -0.42, 0.42) : 0;
+          obj.stump.scale.y = cutH;
+          obj.stump.position.y = cutH * 0.5;
+          obj.stumpCut.position.y = cutH;
+          obj.stumpCut.rotation.set(tiltX, 0, tiltZ);
+          if (obj.cutBotMesh) obj.cutBotMesh.rotation.set(tiltX, 0, tiltZ);
+          // Shift topGroup smoothly to exact cut height while keeping canopy continuous!
+          const deltaH = cutH - 1.15;
+          obj.topGroup.position.y = cutH;
+          obj.topGroup.children.forEach((ch) => {
+            if (ch !== obj.cutBotMesh) ch.position.y -= deltaH;
+          });
+          // Store offset so recycle restores cleanly
+          obj._appliedDeltaH = (obj._appliedDeltaH || 0) + deltaH;
+          cutWorldY = obj.pos.y + cutH;
+        } else {
+          const dx = obj.pos.x - hitPos.x;
+          const dz = obj.pos.z - hitPos.z;
+          const l2 = Math.max(0.1, Math.hypot(dx, dz));
+          obj.vel.set((dx / l2) * Math.max(12, carSpeed * 0.65), 11 + Math.random() * 7, (dz / l2) * Math.max(12, carSpeed * 0.65));
           obj.spin.set((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9);
         }
         events.push({
-          pos: obj.pos.clone().add(new THREE.Vector3(0, 1.2, 0)),
+          pos: new THREE.Vector3(obj.pos.x, cutWorldY, obj.pos.z),
           kind: obj.kind,
           label: obj.label,
         });
