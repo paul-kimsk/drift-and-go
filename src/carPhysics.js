@@ -30,6 +30,7 @@ export class CarPhysics {
     this._drift180Done = false;
     this._drift360Done = false;
     this.steerAngle = 0;
+    this.crabSteerAngle = 0;
 
     // Telemetry
     this.speed = 0;          // m/s magnitude
@@ -155,6 +156,7 @@ export class CarPhysics {
     this._drift180Done = false;
     this._drift360Done = false;
     this.steerAngle = 0;
+    this.crabSteerAngle = 0;
     this.gear = 1;
     this.rpm = 950;
     this.nitro = 100;
@@ -640,11 +642,26 @@ export class CarPhysics {
         (Math.abs(this.steerAngle) > 0.22 && absFwd > 11 && throttleIn > 0) ||
         (this.slipAngleDeg > 11 && absFwd > 8));
 
+    // ☀️📐 Flat 6-Wheeled Solar Car Diagonal Crab-Walk Mode:
+    // Forward + Left/Right OR Backward + Left/Right glides cleanly at 45° diagonally with all 6 wheels turning!
+    const isFlatSolar = this.carModel.carType === 'flatsolar' && !this.flying && !this.jetMode && !this.engineOff;
+    const isFlatSolarCrab =
+      isFlatSolar &&
+      !isBurnout &&
+      !brakeQ &&
+      Math.abs(steerIn) > 0.05 &&
+      (throttleIn > 0 || brakeIn > 0);
+    const crabTargetAngle = isFlatSolarCrab
+      ? (throttleIn > 0 ? 1 : -1) * steerIn * (Math.PI / 4)
+      : 0;
+    this.crabSteerAngle = THREE.MathUtils.lerp(this.crabSteerAngle || 0, crabTargetAngle, Math.min(1, dt * 13));
+
     // Yaw turning mechanics (360° in-place pivot spin on RailCube tracks AND on the 2m Gold 1-Wheel Cube when stopped!)
     const isRailCubePivot =
       (this.carModel.carType === 'railcube' && !this.railCubeSkiMode) ||
       this.carModel.carType === 'onewheelcube';
     const railCubeFreeSpin = isRailCubePivot && !this.engineOff && (throttleIn === 0 || absFwd < 2.2);
+    const flatSolarTurnInPlace = isFlatSolar && throttleIn === 0 && brakeIn === 0 && Math.abs(steerIn) > 0.05;
     const speedTurnFactor = isRailCubePivot ? 1.0 : THREE.MathUtils.clamp(absFwd / 5.2, 0, 1);
     const dirSign = railCubeFreeSpin ? 1 : this.forwardSpeed >= -0.5 ? 1 : -1;
     const jetTurnMult = this.jetMode && this.carModel.jetSpec ? this.carModel.jetSpec.turnRate : 1.0;
@@ -653,10 +670,13 @@ export class CarPhysics {
       : isF1NoDrift
         ? THREE.MathUtils.clamp(0.92 - absFwd * 0.0032, 0.62, 0.92)
         : 1.0;
-    let targetYawRate =
-      railCubeFreeSpin
-        ? steerIn * 2.75
-        : this.steerAngle * (isOnWater ? 2.15 : isF1NoDrift ? 2.85 : 2.95) * highSpeedControl * speedTurnFactor * dirSign * jetTurnMult * modeYawMult;
+    let targetYawRate = isFlatSolarCrab
+      ? 0
+      : flatSolarTurnInPlace
+        ? steerIn * 2.35
+        : railCubeFreeSpin
+          ? steerIn * 2.75
+          : this.steerAngle * (isOnWater ? 2.15 : isF1NoDrift ? 2.85 : 2.95) * highSpeedControl * speedTurnFactor * dirSign * jetTurnMult * modeYawMult;
 
     if (this._stuntSpinRemaining > 0.001) {
       // 🌀 Instant 180° / 360° Stunt Drift Spin (smooth high-rate spin preserving forward slide momentum!)
@@ -711,17 +731,25 @@ export class CarPhysics {
       }
     }
 
-    // Apply lateral tire friction
-    newLatSpd *= Math.exp(-lateralGrip * dt);
-    if (isF1NoDrift) newLatSpd *= 0.25; // Zero sideways drift slip on F1 Formula car!
+    if (isFlatSolarCrab) {
+      // ☀️📐 45° Diagonal Crab-Walk: match lateral speed to forward/reverse speed along the steering direction!
+      const crabMag = Math.abs(newFwdSpd);
+      const targetCrabLat = steerIn * Math.max(crabMag, 2.5);
+      newLatSpd = THREE.MathUtils.lerp(newLatSpd, targetCrabLat, Math.min(1, dt * 14));
+    } else {
+      // Apply lateral tire friction
+      newLatSpd *= Math.exp(-lateralGrip * dt);
+      if (isF1NoDrift) newLatSpd *= 0.25; // Zero sideways drift slip on F1 Formula car!
+    }
 
     // Slight forward drift thrust when holding throttle through a land drift
-    if (!isOnWater && !isF1NoDrift && this.slipAngleDeg > 13 && throttleIn > 0 && absFwd > 12) {
+    if (!isOnWater && !isF1NoDrift && !isFlatSolarCrab && this.slipAngleDeg > 13 && throttleIn > 0 && absFwd > 12) {
       newFwdSpd += 3.5 * dt;
     }
 
-    // Clamp crazy lateral speed
-    newLatSpd = THREE.MathUtils.clamp(newLatSpd, -34, 34);
+    // Clamp crazy lateral speed (allow full diagonal speed during Flat Solar crab-walk!)
+    const maxLatCap = isFlatSolarCrab ? Math.max(34, Math.abs(newFwdSpd) + 2) : 34;
+    newLatSpd = THREE.MathUtils.clamp(newLatSpd, -maxLatCap, maxLatCap);
 
     // Reconstruct world velocity
     this.vel
@@ -781,11 +809,11 @@ export class CarPhysics {
     this.speed = Math.hypot(this.vel.x, this.vel.z);
     this.speedKmh = this.speed * 3.6 * dispScale;
     this.slipAngleDeg =
-      !isOnWater && !isF1NoDrift && this.speed > 4.5
+      !isOnWater && !isF1NoDrift && !isFlatSolarCrab && this.speed > 4.5
         ? THREE.MathUtils.radToDeg(Math.atan2(Math.abs(this.lateralSpeed), Math.max(3, Math.abs(this.forwardSpeed))))
         : 0;
 
-    this.isDrifting = !isOnWater && !isF1NoDrift && (this._stuntSpinRemaining > 0.001 || (this.speedKmh > 24 && (this.slipAngleDeg > 12 || (this.handbrake && this.speedKmh > 30))));
+    this.isDrifting = !isOnWater && !isF1NoDrift && !isFlatSolarCrab && (this._stuntSpinRemaining > 0.001 || (this.speedKmh > 24 && (this.slipAngleDeg > 12 || (this.handbrake && this.speedKmh > 30))));
     this.driftIntensity = this.isDrifting
       ? THREE.MathUtils.clamp((this.slipAngleDeg - 8) / 38 + (this.handbrake || this._stuntSpinRemaining > 0.001 ? 0.45 : 0), 0.25, 1.0)
       : 0;

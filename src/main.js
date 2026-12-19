@@ -118,6 +118,7 @@ const carOrder = [
   'flatsolar',
   'synthwave',
   'tractor',
+  'lawnmower',
   'thrustssc',
   'passengercar',
   'yamaha',
@@ -470,6 +471,19 @@ window.addEventListener('keydown', (e) => {
   const code = e.code;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
     e.preventDefault();
+  }
+  // 🔊🔇 Single Command Key (⌘ MetaLeft / MetaRight) toggles Sound ON/OFF instantly!
+  if (
+    (code === 'MetaLeft' || code === 'MetaRight') &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.altKey &&
+    !e.shiftKey &&
+    document.activeElement?.tagName !== 'INPUT'
+  ) {
+    toggleMute();
+    showToast(audio.muted ? '🔇 사운드 OFF (⌘ Command)' : '🔊 사운드 ON (⌘ Command)');
+    return;
   }
   // 🏠 Instant Main Menu Shortcut ([D], [Z], or [ESC]) — works ALWAYS right at top of keydown!
   if (
@@ -7015,6 +7029,7 @@ function animate() {
         speed: physics.speed,
         yawRate: physics.yawRate,
         steerAngle: physics.steerAngle,
+        crabSteerAngle: physics.crabSteerAngle || 0,
         policeSiren: policeSirenOn && carModel.carType === 'railcube',
         braking: physics.braking || !!physics.burnoutActive,
         handbrake: input.handbrake || physics.handbrake,
@@ -7244,6 +7259,13 @@ function animate() {
       }
 
       const fwdDir = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
+      // 🌿 Riding Lawnmower: Spray fresh green grass clippings out of the right side discharge chute while driving!
+      if (carModel.carType === 'lawnmower' && !physics.engineOff && !physics.airborne && !physics.flying && !physics.jetMode && physics.speed > 1.2) {
+        const rightDirLm = new THREE.Vector3(Math.cos(physics.yaw), 0, -Math.sin(physics.yaw));
+        const chutePos = physics.pos.clone().addScaledVector(rightDirLm, 1.02);
+        chutePos.y += 0.26;
+        particles.emitGrassClippings(dt, chutePos, rightDirLm, physics.vel, physics.speed);
+      }
       const exhaustPos = carModel.getExhaustWorldPositions();
       particles.emitNitroTrail(dt, exhaustPos, physics.vel, fwdDir, physics.boosting || physics.flying);
 

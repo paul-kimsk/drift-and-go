@@ -740,6 +740,34 @@ export class ParticleSystem {
   }
 
   /**
+   * 🌿 Emit bright fresh green grass clippings spraying out of the Riding Lawnmower's side discharge chute!
+   */
+  emitGrassClippings(dt, chutePos, rightDir, carVel, speed) {
+    if (!chutePos) return;
+    this.grassClipAccum = (this.grassClipAccum || 0) + dt * (18 + Math.min(34, speed * 1.4));
+    while (this.grassClipAccum >= 1) {
+      this.grassClipAccum -= 1;
+      const shade = Math.random();
+      const col = shade < 0.35 ? '#22c55e' : shade < 0.7 ? '#4ade80' : '#16a34a';
+      this._spawnSprite({
+        pos: chutePos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.25, 0.08 + Math.random() * 0.14, (Math.random() - 0.5) * 0.25)),
+        vel: new THREE.Vector3(
+          carVel.x * 0.25 + rightDir.x * (3.8 + Math.random() * 4.2) + (Math.random() - 0.5) * 1.6,
+          1.4 + Math.random() * 2.4,
+          carVel.z * 0.25 + rightDir.z * (3.8 + Math.random() * 4.2) + (Math.random() - 0.5) * 1.6
+        ),
+        color: col,
+        startSize: 0.22 + Math.random() * 0.16,
+        endSize: 0.34 + Math.random() * 0.18,
+        life: 0.65 + Math.random() * 0.35,
+        startOpacity: 0.92,
+        gravity: 9.5,
+        drag: 0.95,
+      });
+    }
+  }
+
+  /**
    * Emit warm rising smoke plumes above Campfires & Indoor Fireplaces!
    */
   emitCampfireSmoke(dt, firePos) {

@@ -367,6 +367,19 @@ export const CAR_SPECS = {
     gears: 5,
     gearMaxSpeeds: [0, 14, 28, 42, 56, 76],
   },
+  lawnmower: {
+    id: 'lawnmower',
+    nameKr: '🌿🚜 잔디깎이 (라이딩 모어)',
+    nameEn: 'RIDING LAWNMOWER • SPINNING BLADE & GRASS SPRAY',
+    defaultColor: '#dc2626',
+    canFly: false,
+    isArmored: false,
+    topSpeedNormal: 46,
+    topSpeedBoost: 72,
+    accelPower: 54,
+    gears: 4,
+    gearMaxSpeeds: [0, 14, 28, 46, 72],
+  },
   thrustssc: {
     id: 'thrustssc',
     nameKr: '🚀🔥 스러스트 SSC 세계최고속 제트카 (1,228km/h)',
@@ -1014,6 +1027,7 @@ export class SportsCarModel {
     this.flatSolarLightsGroup = null;
     this.synthwaveSpinner = null;
     this.tractorBeacon = null;
+    this.lawnmowerBlade = null;
 
     this._buildCurrentCar();
     this._buildDirtAndWaterOverlay();
@@ -1039,6 +1053,7 @@ export class SportsCarModel {
       this.carType === 'flatsolar' ||
       this.carType === 'synthwave' ||
       this.carType === 'tractor' ||
+      this.carType === 'lawnmower' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -1271,6 +1286,7 @@ export class SportsCarModel {
     this.flatSolarLightsGroup = null;
     this.synthwaveSpinner = null;
     this.tractorBeacon = null;
+    this.lawnmowerBlade = null;
     this.bodyGroup.position.set(0, 0, 0);
     this.bodyGroup.rotation.set(0, 0, 0);
     this.wheels = [];
@@ -2210,6 +2226,8 @@ export class SportsCarModel {
       this._buildSynthwaveRobotBody();
     } else if (this.carType === 'tractor') {
       this._buildFarmTractorBody();
+    } else if (this.carType === 'lawnmower') {
+      this._buildLawnmowerBody();
     } else if (this.carType === 'thrustssc') {
       this._buildThrustSSCBody();
     } else if (this.carType === 'solarcar') {
@@ -6196,6 +6214,88 @@ export class SportsCarModel {
     this.bodyGroup.add(g);
   }
 
+  // ==================== 🌿🚜 RIDING LAWNMOWER (RED ENGINE HOOD · YELLOW MOWER DECK · SPINNING BLADE · GRASS CATCHER BAG!) ====================
+  _buildLawnmowerBody() {
+    const mowerRed = this.paintMat; // Classic Bright Riding Lawnmower Red (#dc2626)!
+    const deckYellow = new THREE.MeshPhysicalMaterial({
+      color: '#facc15',
+      metalness: 0.35,
+      roughness: 0.25,
+      clearcoat: 0.8,
+    });
+    const darkMat = new THREE.MeshStandardMaterial({ color: '#1e293b', metalness: 0.65, roughness: 0.4 });
+    const seatMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.85, metalness: 0.05 });
+    const bagMat = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.92, metalness: 0.02 });
+    const chromeMat = this.chromeMat;
+    const hlMat = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#fef08a', emissiveIntensity: 5.0 });
+    const tlMat = new THREE.MeshStandardMaterial({ color: '#ef4444', emissive: '#ff1e42', emissiveIntensity: 3.2 });
+
+    const g = new THREE.Group();
+
+    const footDeck = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.14, 1.95), darkMat);
+    footDeck.position.set(0, 0.44, 0.05);
+
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.56, 1.15), mowerRed);
+    hood.position.set(0, 0.78, 0.68);
+    hood.castShadow = true;
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.42, 0.08), darkMat);
+    grille.position.set(0, 0.76, 1.26);
+    const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.1, 0.12), chromeMat);
+    frontBumper.position.set(0, 0.46, 1.32);
+    [-0.26, 0.26].forEach((hx) => {
+      const hl = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.06, 12), hlMat);
+      hl.rotation.x = Math.PI / 2;
+      hl.position.set(hx, 0.86, 1.28);
+      g.add(hl);
+    });
+
+    const muffler = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.42, 10), chromeMat);
+    muffler.rotation.z = Math.PI / 2;
+    muffler.position.set(-0.56, 0.62, 0.78);
+
+    const steerCol = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.68, 10), darkMat);
+    steerCol.position.set(0, 1.02, 0.18);
+    steerCol.rotation.x = -0.45;
+    const steerWheel = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.032, 8, 18), seatMat);
+    steerWheel.position.set(0, 1.3, 0.04);
+    steerWheel.rotation.x = 1.12;
+
+    const rearFenderBody = new THREE.Mesh(new THREE.BoxGeometry(1.26, 0.32, 0.92), mowerRed);
+    rearFenderBody.position.set(0, 0.68, -0.58);
+    rearFenderBody.castShadow = true;
+    const seatBase = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.14, 0.54), seatMat);
+    seatBase.position.set(0, 0.96, -0.48);
+    const seatBack = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.56, 0.12), seatMat);
+    seatBack.position.set(0, 1.24, -0.72);
+    seatBack.rotation.x = -0.14;
+
+    const bagFrame = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.66, 0.68), bagMat);
+    bagFrame.position.set(0, 0.92, -1.26);
+    const bagTop = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.08, 0.72), darkMat);
+    bagTop.position.set(0, 1.26, -1.26);
+    [-0.48, 0.48].forEach((tx) => {
+      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.06), tlMat);
+      tl.position.set(tx, 0.72, -1.06);
+      g.add(tl);
+    });
+
+    const mowerDeck = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.8, 0.22, 18), deckYellow);
+    mowerDeck.position.set(0, 0.25, 0.06);
+    const dischargeChute = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.42), darkMat);
+    dischargeChute.position.set(0.86, 0.26, 0.06);
+    dischargeChute.rotation.z = -0.22;
+
+    const bladePivot = new THREE.Group();
+    bladePivot.position.set(0, 0.16, 0.06);
+    const blade1 = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.035, 0.14), chromeMat);
+    const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.035, 1.42), chromeMat);
+    bladePivot.add(blade1, blade2);
+    this.lawnmowerBlade = bladePivot;
+
+    g.add(footDeck, hood, grille, frontBumper, muffler, steerCol, steerWheel, rearFenderBody, seatBase, seatBack, bagFrame, bagTop, mowerDeck, dischargeChute, bladePivot);
+    this.bodyGroup.add(g);
+  }
+
   // ==================== 🚀🔥 THRUST SSC — WORLD FASTEST LAND VEHICLE (1,228 KM/H · MACH 1.02 TWIN-JET CAR) ====================
   _buildThrustSSCBody() {
     const matteBlackMat = new THREE.MeshPhysicalMaterial({
@@ -8755,7 +8855,7 @@ export class SportsCarModel {
     const rimGeo = new THREE.CylinderGeometry(rimRadius, rimRadius, tireWidth + 0.02, 16);
     rimGeo.rotateZ(Math.PI / 2);
     const rimMat = new THREE.MeshStandardMaterial({
-      color: this.carType === 'tractor' ? '#facc15' : this.carType === 'synthwave' ? '#84cc16' : this.carType === 'rectmonster' ? '#2563eb' : isMonster ? '#f97316' : this.carType === 'yamaha' ? '#0047ab' : this.carType === 'tesla' ? '#1e293b' : '#e2e8f0',
+      color: this.carType === 'lawnmower' ? '#fef9c3' : this.carType === 'tractor' ? '#facc15' : this.carType === 'synthwave' ? '#84cc16' : this.carType === 'rectmonster' ? '#2563eb' : isMonster ? '#f97316' : this.carType === 'yamaha' ? '#0047ab' : this.carType === 'tesla' ? '#1e293b' : '#e2e8f0',
       metalness: 0.9,
       roughness: 0.18,
     });
@@ -8815,6 +8915,14 @@ export class SportsCarModel {
         { x: xPos, y: tireRadius, z: 0.0, front: false },
         { x: -xPos, y: tireRadius, z: -2.15, front: false },
         { x: xPos, y: tireRadius, z: -2.15, front: false },
+      ];
+    } else if (this.carType === 'lawnmower') {
+      // 🌿 Riding Lawnmower Wheels: 2 Small Front Turf Tires + 2 Wider Rear Turf Tires!
+      configs = [
+        { x: -0.62, y: 0.3, z: 0.92, front: true, r: 0.3, w: 0.24 },
+        { x: 0.62, y: 0.3, z: 0.92, front: true, r: 0.3, w: 0.24 },
+        { x: -0.74, y: 0.44, z: -0.66, front: false, r: 0.44, w: 0.36 },
+        { x: 0.74, y: 0.44, z: -0.66, front: false, r: 0.44, w: 0.36 },
       ];
     } else if (this.carType === 'tractor') {
       // 🚜 Authentic Heavy Farm Tractor Wheels: 2 SMALLER Front Steerable Tires + 2 MASSIVE Rear Lug Tires!
@@ -8976,6 +9084,7 @@ export class SportsCarModel {
       this.carType === 'flatsolar' ||
       this.carType === 'synthwave' ||
       this.carType === 'tractor' ||
+      this.carType === 'lawnmower' ||
       this.carType === 'railcar' ||
       this.carType === 'cybertruck' ||
       this.carType === 'monsterbus' ||
@@ -9344,6 +9453,7 @@ export class SportsCarModel {
       this.carType === 'flatsolar' ||
       this.carType === 'synthwave' ||
       this.carType === 'tractor' ||
+      this.carType === 'lawnmower' ||
       this.carType === 'railcar' ||
       this.carType === 'dragracer' ||
       (this.jetModeActive && this.jetType === 'privatejet')
@@ -9657,6 +9767,10 @@ export class SportsCarModel {
         new THREE.Vector3(-0.78, 1.66, -3.18).applyMatrix4(m),
         new THREE.Vector3(0.78, 1.66, -3.18).applyMatrix4(m),
       ];
+    }
+    if (this.carType === 'lawnmower') {
+      const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
+      return [new THREE.Vector3(-0.78, 0.62, 0.78).applyMatrix4(m)];
     }
     if (this.carType === 'tractor') {
       const m = this.bodyGroup ? this.bodyGroup.matrixWorld : this.root.matrixWorld;
@@ -10031,6 +10145,10 @@ export class SportsCarModel {
     if (this.tractorBeacon) {
       this.tractorBeacon.rotation.y += dt * 8.0;
     }
+    if (this.lawnmowerBlade) {
+      const bladeSpd = state.engineOff ? 0 : 38 + Math.min(24, (state.speed || 0) * 0.6);
+      this.lawnmowerBlade.rotation.y += bladeSpd * dt;
+    }
     // Spin Rideable Quadcopter Drone Rotors at high speed!
     if (this.droneRotors && this.droneRotors.length > 0) {
       const spinRate = state.flying || state.boosting ? 36 : 18;
@@ -10225,8 +10343,12 @@ export class SportsCarModel {
         w.spinGroup.rotation.x += wheelSpin;
       }
       w.spinGroup.scale.set(offW, offR, offR);
-      if (w.front) {
+      if (this.carType === 'flatsolar' && Math.abs(state.crabSteerAngle || 0) > 0.01) {
+        w.pivot.rotation.y = state.crabSteerAngle;
+      } else if (w.front) {
         w.pivot.rotation.y = state.steerAngle * 0.58;
+      } else {
+        w.pivot.rotation.y = 0;
       }
       // Tilt wheels horizontal in Flight Mode, OR tilt diagonally (~40°) in Amphibious Water Mode!
       const targetWheelTilt = state.flying
