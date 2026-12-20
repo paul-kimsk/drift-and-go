@@ -382,8 +382,8 @@ export const CAR_SPECS = {
   },
   synthcreative: {
     id: 'synthcreative',
-    nameKr: '⚡🔨 신스웨이브 플리퍼·해머 (톱 없음 · [8] 플리퍼 · [9] 플라즈마 해머)',
-    nameEn: 'SYNTHWAVE FLIPPER-HAMMER • NO SAW · [8] FLIPPER · [9] HAMMER',
+    nameKr: '⚡🚀 신스웨이브 플리퍼·펄스 (톱·해머 없음 · [8] 플리퍼 · [9] 충격파)',
+    nameEn: 'SYNTHWAVE FLIPPER-PULSE • NO SAW/HAMMER · [8] FLIPPER · [9] PULSE',
     defaultColor: '#0f172a',
     canFly: false,
     isArmored: true,
@@ -6272,31 +6272,26 @@ export class SportsCarModel {
     flipperPivot.add(flipperArm, flipperLip, piston);
     this.synthFlipperArm = flipperPivot;
 
-    // 3. 🔨⚡ GIANT GLOWING PLASMA SHOCKWAVE HAMMER ([9] — swings overhead to smash in front!)
-    const hammerPivot = new THREE.Group();
-    hammerPivot.position.set(0, 1.12, -0.55);
-    const hAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.84, 14), steelMat);
-    hAxle.rotation.z = Math.PI / 2;
-    const hShaft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.25, 0.22), carbonMat);
-    hShaft.position.set(0, 1.12, 0);
-    const hShaftGlow = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.9, 0.08), neonPinkMat);
-    hShaftGlow.position.set(0, 1.12, 0);
-    const hHead = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.66, 1.15), neonPinkMat);
-    hHead.position.set(0, 2.3, 0.15);
-    const hFaceF = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.18), cyanMat);
-    hFaceF.position.set(0, 2.3, 0.72);
-    const hSpikeB = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.68, 6), goldMat);
-    hSpikeB.rotation.x = -Math.PI / 2;
-    hSpikeB.position.set(0, 2.3, -0.68);
-    hammerPivot.add(hAxle, hShaft, hShaftGlow, hHead, hFaceF, hSpikeB);
-    hammerPivot.rotation.x = -0.65; // Cocked back ready to smash!
-    this.synthHammerArm = hammerPivot;
+    // 3. ⚡🔮 FLUSH PLASMA SHOCKWAVE REACTOR CORE ([9] — ZERO hammer, ZERO saw! Pulses glowing energy wave around the bot!)
+    const reactorPivot = new THREE.Group();
+    reactorPivot.position.set(0, 1.12, -0.35);
+    const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 10, 24), cyanMat);
+    coreRing.rotation.x = Math.PI / 2;
+    const coreDome = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), neonPinkMat);
+    const pulseWaveRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.15, 0.14, 10, 28),
+      new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.85 })
+    );
+    pulseWaveRing.rotation.x = Math.PI / 2;
+    pulseWaveRing.visible = false;
+    reactorPivot.add(coreRing, coreDome, pulseWaveRing);
+    this.synthHammerArm = pulseWaveRing;
 
     // Rear Neon Cyan Roll Bar & Twin Exhausts
     const rearBar = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.16, 0.26), cyanMat);
     rearBar.position.set(0, 0.9, -1.84);
 
-    g.add(mainChassis, topDeck, centerStripe, flipperPivot, hammerPivot, rearBar);
+    g.add(mainChassis, topDeck, centerStripe, flipperPivot, reactorPivot, rearBar);
     this.bodyGroup.add(g);
   }
 
@@ -10771,11 +10766,13 @@ export class SportsCarModel {
       if (this.synthHammerTimer > 0) {
         this.synthHammerTimer = Math.max(0, this.synthHammerTimer - dt);
         const u = 1 - this.synthHammerTimer / 0.62;
-        // Violent overhead smash forward to +1.48 rad, then smoothly cocks back to -0.65 rad!
-        const ang = u < 0.28 ? -0.65 + (u / 0.28) * 2.13 : 1.48 - ((u - 0.28) / 0.72) * 2.13;
-        this.synthHammerArm.rotation.x = ang;
+        this.synthHammerArm.visible = true;
+        const sc = 1 + u * 8.5;
+        this.synthHammerArm.scale.set(sc, sc, 1);
+        this.synthHammerArm.material.opacity = Math.max(0, 0.9 * (1 - u));
       } else {
-        this.synthHammerArm.rotation.x = THREE.MathUtils.lerp(this.synthHammerArm.rotation.x, -0.65, Math.min(1, dt * 8));
+        this.synthHammerArm.visible = false;
+        this.synthHammerArm.scale.set(1, 1, 1);
       }
     }
     if (this.tractorBeacon) {

@@ -908,7 +908,7 @@ window.addEventListener('keydown', (e) => {
           addCoins(smashed * 35);
           audio.playCoinEarn();
         }
-        showToast(smashed > 0 ? `🔨⚡💥 [9] 플라즈마 해머 충격파 (${smashed}개 격파)!!` : '🔨⚡ [9] 플라즈마 쇼크웨이브 해머 내려찍기!! 주변 차량과 장애물을 날려버립니다!');
+        showToast(smashed > 0 ? `⚡💥 [9] 플라즈마 충격파 펄스 (${smashed}개 격파)!!` : '⚡🔮 [9] 360° 플라즈마 충격파 펄스 발사!! 주변 차량과 장애물을 날려버립니다!');
       }
       return;
     }
