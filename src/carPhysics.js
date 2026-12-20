@@ -767,7 +767,7 @@ export class CarPhysics {
     // - Jet Mode / Custom Jet ALWAYS capped at controlled max speed (~240 km/h) so it never exceeds the jet speed limit while airborne
     // - Ground vehicles: [5] Unlimited Top Speed disables the 200 km/h Rail Cube & 50 km/h Hiking Mode speed limiters!
     const isJetCapped = this.jetMode || this.carModel.carType === 'policeplane';
-    const isSynth400 = !this.unlimitedTopSpeed && (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynth' || this.carModel.carType === 'railsynthpure');
+    const isSynth400 = !this.unlimitedTopSpeed && (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynth' || this.carModel.carType === 'railsynthpure' || this.carModel.carType === 'synthcreative');
     const maxCapSpd = isJetCapped
       ? 92.0 // Faster ~331 km/h jet max velocity while airborne!
       : this.crawl10Mode && this.carModel.carType === 'railcube'
@@ -1474,8 +1474,11 @@ export class CarPhysics {
           }
           continue;
         }
-        // 🤖⚡ SYNTHWAVE BATTLEBOT & PURE RAIL SYNTHWAVE SAW-BLADE UPPERCUT: Launches hit cars HIGH into the air in flames to tumble & CRASH!
-        if (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynthpure') {
+        // 🤖⚡ SYNTHWAVE BATTLEBOT & CREATIVE FLIPPER-HAMMER LAUNCH: Catapults hit cars HIGH into the air to tumble & CRASH!
+        if (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynthpure' || this.carModel.carType === 'synthcreative') {
+          if (this.carModel.carType === 'synthcreative' && typeof this.carModel.triggerSynthFlipper === 'function') {
+            this.carModel.triggerSynthFlipper();
+          }
           if (!tc._synthLaunch && !tc.crushed) {
             const launchDir = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
             if (launchDir.lengthSq() < 0.01) launchDir.set(0, 0, 1);

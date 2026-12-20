@@ -380,6 +380,19 @@ export const CAR_SPECS = {
     gears: 6,
     gearMaxSpeeds: [0, 18, 36, 54, 72, 92, 112],
   },
+  synthcreative: {
+    id: 'synthcreative',
+    nameKr: '⚡🔨 신스웨이브 플리퍼·해머 (톱 없음 · [8] 플리퍼 · [9] 플라즈마 해머)',
+    nameEn: 'SYNTHWAVE FLIPPER-HAMMER • NO SAW · [8] FLIPPER · [9] HAMMER',
+    defaultColor: '#0f172a',
+    canFly: false,
+    isArmored: true,
+    topSpeedNormal: 57,
+    topSpeedBoost: 57,
+    accelPower: 74,
+    gears: 6,
+    gearMaxSpeeds: [0, 18, 36, 54, 72, 92, 112],
+  },
   tractor: {
     id: 'tractor',
     nameKr: '🚜🌾 농장 대형 트랙터',
@@ -1057,6 +1070,10 @@ export class SportsCarModel {
     this.railSynthJoints = null;
     this.railFlameGunCones = [];
     this.railRearGunFlash = null;
+    this.synthFlipperArm = null;
+    this.synthHammerArm = null;
+    this.synthFlipperTimer = 0;
+    this.synthHammerTimer = 0;
     this.tractorBeacon = null;
     this.lawnmowerBlade = null;
 
@@ -1085,6 +1102,7 @@ export class SportsCarModel {
       this.carType === 'synthwave' ||
       this.carType === 'railsynth' ||
       this.carType === 'railsynthpure' ||
+      this.carType === 'synthcreative' ||
       this.carType === 'tractor' ||
       this.carType === 'lawnmower' ||
       this.carType === 'railcar' ||
@@ -1323,6 +1341,10 @@ export class SportsCarModel {
     this.railSynthJoints = null;
     this.railFlameGunCones = [];
     this.railRearGunFlash = null;
+    this.synthFlipperArm = null;
+    this.synthHammerArm = null;
+    this.synthFlipperTimer = 0;
+    this.synthHammerTimer = 0;
     this.railCubeCleats = [];
     this.railCubeRollers = [];
     this.tractorBeacon = null;
@@ -2268,6 +2290,8 @@ export class SportsCarModel {
       this._buildRailSynthBody(false);
     } else if (this.carType === 'railsynthpure') {
       this._buildRailSynthBody(true);
+    } else if (this.carType === 'synthcreative') {
+      this._buildSynthCreativeBody();
     } else if (this.carType === 'tractor') {
       this._buildFarmTractorBody();
     } else if (this.carType === 'lawnmower') {
@@ -6194,6 +6218,96 @@ export class SportsCarModel {
     this.bodyGroup.add(g);
   }
 
+  // ==================== ⚡🔨 CREATIVE SAW-FREE SYNTHWAVE FLIPPER-HAMMER ([8] PNEUMATIC FLIPPER · [9] PLASMA HAMMER!) ====================
+  _buildSynthCreativeBody() {
+    const carbonMat = new THREE.MeshPhysicalMaterial({ color: '#0f172a', metalness: 0.62, roughness: 0.22, clearcoat: 0.9 });
+    const violetMat = new THREE.MeshPhysicalMaterial({ color: '#7c3aed', emissive: '#6d28d9', emissiveIntensity: 0.6, metalness: 0.4, roughness: 0.18, clearcoat: 1.0 });
+    const neonPinkMat = new THREE.MeshPhysicalMaterial({ color: '#ec4899', emissive: '#db2777', emissiveIntensity: 0.72, metalness: 0.35, roughness: 0.18, clearcoat: 1.0 });
+    const cyanMat = new THREE.MeshStandardMaterial({ color: '#06b6d4', emissive: '#0891b2', emissiveIntensity: 0.95, metalness: 0.55 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: '#facc15', emissive: '#ca8a04', emissiveIntensity: 0.55, metalness: 0.9, roughness: 0.18 });
+    const steelMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', metalness: 0.94, roughness: 0.16 });
+
+    const g = new THREE.Group();
+
+    // 1. Sleek Low-Profile 4WD Synthwave Armored Chassis (ZERO Saw!)
+    const mainChassis = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.72, 3.45), carbonMat);
+    mainChassis.position.set(0, 0.62, -0.1);
+    mainChassis.castShadow = true;
+    const topDeck = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.18, 2.95), violetMat);
+    topDeck.position.set(0, 1.02, -0.2);
+    const centerStripe = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.21, 2.98), cyanMat);
+    centerStripe.position.set(0, 1.03, -0.2);
+
+    // Side Armor Guards with Neon Pink & Cyan Light Strips
+    [-1.24, 1.24].forEach((sx) => {
+      const sideGuard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.46, 3.32), neonPinkMat);
+      sideGuard.position.set(sx, 0.62, -0.1);
+      const cyanStrip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 2.92), cyanMat);
+      cyanStrip.position.set(sx, 0.8, -0.1);
+      g.add(sideGuard, cyanStrip);
+    });
+
+    // Twin Front Titanium Wedge Forks (flanking the Pneumatic Flipper instead of a saw!)
+    [-0.82, 0.82].forEach((fx) => {
+      const wedgeWall = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.48, 1.15), violetMat);
+      wedgeWall.position.set(fx, 0.46, 1.94);
+      wedgeWall.rotation.x = 0.34;
+      const tip = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.08, 0.92), steelMat);
+      tip.position.set(fx, 0.15, 2.38);
+      tip.rotation.x = 0.22;
+      g.add(wedgeWall, tip);
+    });
+
+    // 2. 🚀 PNEUMATIC BATTLEBOT FRONT FLIPPER RAMP ([8] — snaps up violently to launch cars sky-high!)
+    const flipperPivot = new THREE.Group();
+    flipperPivot.position.set(0, 0.72, 1.15);
+    const flipperArm = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.16, 1.52), cyanMat);
+    flipperArm.position.set(0, -0.18, 0.72);
+    flipperArm.rotation.x = 0.28;
+    const flipperLip = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.08, 0.56), goldMat);
+    flipperLip.position.set(0, -0.44, 1.48);
+    flipperLip.rotation.x = 0.14;
+    const piston = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.62, 12), steelMat);
+    piston.position.set(0, -0.22, 0.42);
+    flipperPivot.add(flipperArm, flipperLip, piston);
+    this.synthFlipperArm = flipperPivot;
+
+    // 3. 🔨⚡ GIANT GLOWING PLASMA SHOCKWAVE HAMMER ([9] — swings overhead to smash in front!)
+    const hammerPivot = new THREE.Group();
+    hammerPivot.position.set(0, 1.12, -0.55);
+    const hAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.84, 14), steelMat);
+    hAxle.rotation.z = Math.PI / 2;
+    const hShaft = new THREE.Mesh(new THREE.BoxGeometry(0.2, 2.25, 0.22), carbonMat);
+    hShaft.position.set(0, 1.12, 0);
+    const hShaftGlow = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.9, 0.08), neonPinkMat);
+    hShaftGlow.position.set(0, 1.12, 0);
+    const hHead = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.66, 1.15), neonPinkMat);
+    hHead.position.set(0, 2.3, 0.15);
+    const hFaceF = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.18), cyanMat);
+    hFaceF.position.set(0, 2.3, 0.72);
+    const hSpikeB = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.68, 6), goldMat);
+    hSpikeB.rotation.x = -Math.PI / 2;
+    hSpikeB.position.set(0, 2.3, -0.68);
+    hammerPivot.add(hAxle, hShaft, hShaftGlow, hHead, hFaceF, hSpikeB);
+    hammerPivot.rotation.x = -0.65; // Cocked back ready to smash!
+    this.synthHammerArm = hammerPivot;
+
+    // Rear Neon Cyan Roll Bar & Twin Exhausts
+    const rearBar = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.16, 0.26), cyanMat);
+    rearBar.position.set(0, 0.9, -1.84);
+
+    g.add(mainChassis, topDeck, centerStripe, flipperPivot, hammerPivot, rearBar);
+    this.bodyGroup.add(g);
+  }
+
+  triggerSynthFlipper() {
+    this.synthFlipperTimer = 0.55;
+  }
+
+  triggerSynthHammer() {
+    this.synthHammerTimer = 0.62;
+  }
+
   _createSynthwaveSawBlade(steelMat) {
     const spinnerPivot = new THREE.Group();
     const silverBladeMat = new THREE.MeshPhysicalMaterial({
@@ -9274,7 +9388,7 @@ export class SportsCarModel {
     const rimGeo = new THREE.CylinderGeometry(rimRadius, rimRadius, tireWidth + 0.02, 16);
     rimGeo.rotateZ(Math.PI / 2);
     const rimMat = new THREE.MeshStandardMaterial({
-      color: this.carType === 'lawnmower' ? '#fef9c3' : this.carType === 'tractor' ? '#facc15' : this.carType === 'synthwave' ? '#84cc16' : this.carType === 'rectmonster' ? '#2563eb' : isMonster ? '#f97316' : this.carType === 'yamaha' ? '#0047ab' : this.carType === 'tesla' ? '#1e293b' : '#e2e8f0',
+      color: this.carType === 'lawnmower' ? '#fef9c3' : this.carType === 'tractor' ? '#facc15' : this.carType === 'synthcreative' ? '#06b6d4' : this.carType === 'synthwave' ? '#84cc16' : this.carType === 'rectmonster' ? '#2563eb' : isMonster ? '#f97316' : this.carType === 'yamaha' ? '#0047ab' : this.carType === 'tesla' ? '#1e293b' : '#e2e8f0',
       metalness: 0.9,
       roughness: 0.18,
     });
@@ -9351,8 +9465,8 @@ export class SportsCarModel {
         { x: -1.32, y: 1.05, z: -1.18, front: false, r: 1.05, w: 0.68 },
         { x: 1.32, y: 1.05, z: -1.18, front: false, r: 1.05, w: 0.68 },
       ];
-    } else if (this.carType === 'synthwave') {
-      // 🤖⚡ Synthwave BattleBot: 4 Chunky Exposed 4WD Combat Wheels!
+    } else if (this.carType === 'synthwave' || this.carType === 'synthcreative') {
+      // 🤖⚡ Synthwave BattleBot & Creative Flipper-Hammer: 4 Chunky Exposed 4WD Combat Wheels!
       configs = [
         { x: -1.48, y: 0.56, z: 1.24, front: true, r: 0.56, w: 0.46 },
         { x: 1.48, y: 0.56, z: 1.24, front: true, r: 0.56, w: 0.46 },
@@ -9504,6 +9618,7 @@ export class SportsCarModel {
       this.carType === 'synthwave' ||
       this.carType === 'railsynth' ||
       this.carType === 'railsynthpure' ||
+      this.carType === 'synthcreative' ||
       this.carType === 'tractor' ||
       this.carType === 'lawnmower' ||
       this.carType === 'railcar' ||
@@ -9875,6 +9990,7 @@ export class SportsCarModel {
       this.carType === 'synthwave' ||
       this.carType === 'railsynth' ||
       this.carType === 'railsynthpure' ||
+      this.carType === 'synthcreative' ||
       this.carType === 'tractor' ||
       this.carType === 'lawnmower' ||
       this.carType === 'railcar' ||
@@ -10637,6 +10753,29 @@ export class SportsCarModel {
       if (this.railRearGunFlash.visible) {
         const s = 0.75 + Math.random() * 0.55;
         this.railRearGunFlash.scale.set(s, s, 0.8 + Math.random() * 0.6);
+      }
+    }
+    // 🚀🔨 Animate Creative Saw-Free Synthwave Flipper ([8]) & Plasma Hammer ([9])!
+    if (this.synthFlipperArm) {
+      if (this.synthFlipperTimer > 0) {
+        this.synthFlipperTimer = Math.max(0, this.synthFlipperTimer - dt);
+        const u = 1 - this.synthFlipperTimer / 0.55;
+        // Fast explosive flip upward, smooth hydraulic return!
+        const ang = u < 0.25 ? -(u / 0.25) * 1.42 : -1.42 * (1 - (u - 0.25) / 0.75);
+        this.synthFlipperArm.rotation.x = ang;
+      } else {
+        this.synthFlipperArm.rotation.x = THREE.MathUtils.lerp(this.synthFlipperArm.rotation.x, 0, Math.min(1, dt * 10));
+      }
+    }
+    if (this.synthHammerArm) {
+      if (this.synthHammerTimer > 0) {
+        this.synthHammerTimer = Math.max(0, this.synthHammerTimer - dt);
+        const u = 1 - this.synthHammerTimer / 0.62;
+        // Violent overhead smash forward to +1.48 rad, then smoothly cocks back to -0.65 rad!
+        const ang = u < 0.28 ? -0.65 + (u / 0.28) * 2.13 : 1.48 - ((u - 0.28) / 0.72) * 2.13;
+        this.synthHammerArm.rotation.x = ang;
+      } else {
+        this.synthHammerArm.rotation.x = THREE.MathUtils.lerp(this.synthHammerArm.rotation.x, -0.65, Math.min(1, dt * 8));
       }
     }
     if (this.tractorBeacon) {

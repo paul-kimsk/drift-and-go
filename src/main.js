@@ -121,6 +121,7 @@ const carOrder = [
   'synthwave',
   'railsynth',
   'railsynthpure',
+  'synthcreative',
   'tractor',
   'lawnmower',
   'thrustssc',
@@ -743,6 +744,57 @@ window.addEventListener('keydown', (e) => {
       }
       return;
     }
+    if (gameStarted && !isWalking && carModel.carType === 'synthcreative') {
+      if (!e.repeat) {
+        carModel.triggerSynthFlipper();
+        audio.playBoostPad();
+        audio.playCrash(0.8, true);
+        const fwdF = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
+        const flipPos = physics.pos.clone().addScaledVector(fwdF, 3.6);
+        let flipped = 0;
+        if (currentMap && Array.isArray(currentMap.trafficCars)) {
+          for (const tc of currentMap.trafficCars) {
+            if (!tc || !tc.pos || tc.crushed || tc._synthLaunch) continue;
+            if (Math.hypot(tc.pos.x - flipPos.x, tc.pos.z - flipPos.z) < 8.5) {
+              flipped++;
+              tc._synthLaunch = {
+                vx: fwdF.x * 16 + (Math.random() - 0.5) * 6,
+                vy: 38 + Math.random() * 8,
+                vz: fwdF.z * 16 + (Math.random() - 0.5) * 6,
+                pitchVel: 14,
+                rollVel: 10,
+                yawVel: 8,
+                floorY: tc.pos.y,
+                lastX: tc.pos.x,
+                lastZ: tc.pos.z,
+                crashed: false,
+              };
+              tc.knockTimer = 8.0;
+              tc.knockVel.set(0, 0, 0);
+              tc.knockSpin = 0;
+              particles.emitCrashBurst(tc.pos, new THREE.Vector3(0, 1, 0), 1.0, true);
+            }
+          }
+        }
+        if (thiefSystem && thiefSystem.active) {
+          const sEv = thiefSystem.sliceBySynthwave(flipPos, true);
+          if (sEv) {
+            flipped++;
+            spawnSlicedHalves(sEv.pos, sEv.color, sEv.isPlane);
+            addCoins(sEv.reward);
+          }
+        }
+        if (typeof particles.emitSparks === 'function') particles.emitSparks(flipPos.clone().add(new THREE.Vector3(0, 0.6, 0)), 28);
+        camShake = Math.min(0.85, camShake + 0.32);
+        if (flipped > 0) {
+          totalScore += flipped * 500;
+          addCoins(flipped * 40);
+          audio.playCoinEarn();
+        }
+        showToast(flipped > 0 ? `🚀💥 [8] 플리퍼 초대형 공중 발사 (${flipped}대)!!` : '🚀 [8] 신스웨이브 공압 플리퍼 작동!! 앞차를 하늘로 40m 띄워버립니다!');
+      }
+      return;
+    }
     const isMonsterBusNow = carModel.carType === 'monsterbus' || carModel.carType === 'trackedbus';
     // 🖤💥 On Monster Bus: [8] releases ONLY the smoke stored inside the bus!
     if (gameStarted && !isWalking && isMonsterBusNow && !e.repeat) {
@@ -800,6 +852,63 @@ window.addEventListener('keydown', (e) => {
       if (!e.repeat) {
         audio.playMissileLaunch();
         showToast('🔥🔫 [9] 후방 양쪽 화염방사기 발사!! 꾹 누르면 뒤쪽 적·차·나무를 불태워 버립니다!!');
+      }
+      return;
+    }
+    if (gameStarted && !isWalking && carModel.carType === 'synthcreative') {
+      if (!e.repeat) {
+        carModel.triggerSynthHammer();
+        audio.playCrash(1.0, true);
+        audio.playMissileLaunch();
+        const fwdH = new THREE.Vector3(Math.sin(physics.yaw), 0, Math.cos(physics.yaw));
+        const smashPos = physics.pos.clone().addScaledVector(fwdH, 3.8);
+        particles.emitCrashBurst(smashPos.clone().add(new THREE.Vector3(0, 0.8, 0)), new THREE.Vector3(0, 1, 0), 1.0, true);
+        if (typeof particles.emitSparks === 'function') particles.emitSparks(smashPos.clone().add(new THREE.Vector3(0, 0.8, 0)), 55);
+        let smashed = 0;
+        if (currentMap && Array.isArray(currentMap.trafficCars)) {
+          for (const tc of currentMap.trafficCars) {
+            if (!tc || !tc.pos || tc.crushed || tc._synthLaunch) continue;
+            if (Math.hypot(tc.pos.x - smashPos.x, tc.pos.z - smashPos.z) < 12.0) {
+              smashed++;
+              const push = tc.pos.clone().sub(smashPos).normalize();
+              tc._synthLaunch = {
+                vx: push.x * 26,
+                vy: 26 + Math.random() * 8,
+                vz: push.z * 26,
+                pitchVel: 11,
+                rollVel: 12,
+                yawVel: 9,
+                floorY: tc.pos.y,
+                lastX: tc.pos.x,
+                lastZ: tc.pos.z,
+                crashed: false,
+              };
+              tc.knockTimer = 7.5;
+              tc.knockVel.set(0, 0, 0);
+              tc.knockSpin = 0;
+            }
+          }
+        }
+        if (activeWorld === 'rainforest' && rainforestMap) {
+          const rfHits = rainforestMap.checkDestroyables(smashPos, 60, true, 2.8);
+          smashed += rfHits.length;
+          rfHits.forEach((ev) => particles.emitCrashBurst(ev.pos, new THREE.Vector3(0, 1, 0), 0.9, true));
+        }
+        if (thiefSystem && thiefSystem.active) {
+          const sEv = thiefSystem.sliceBySynthwave(smashPos, true);
+          if (sEv) {
+            smashed++;
+            spawnSlicedHalves(sEv.pos, sEv.color, sEv.isPlane);
+            addCoins(sEv.reward);
+          }
+        }
+        camShake = Math.min(0.95, camShake + 0.48);
+        if (smashed > 0) {
+          totalScore += smashed * 450;
+          addCoins(smashed * 35);
+          audio.playCoinEarn();
+        }
+        showToast(smashed > 0 ? `🔨⚡💥 [9] 플라즈마 해머 충격파 (${smashed}개 격파)!!` : '🔨⚡ [9] 플라즈마 쇼크웨이브 해머 내려찍기!! 주변 차량과 장애물을 날려버립니다!');
       }
       return;
     }
