@@ -6179,11 +6179,11 @@ export class SportsCarModel {
     mainChassis.position.set(0, 0.62, -0.1);
     mainChassis.castShadow = true;
 
-    // Angled Synthwave Top Armor Deck with Neon Pink & Electric Green Racing Stripes!
-    const topArmor = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.2, 2.86), neonPinkMat);
-    topArmor.position.set(0, 1.02, -0.22);
-    const greenCenterStripe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.23, 2.9), neonGreenMat);
-    greenCenterStripe.position.set(0, 1.03, -0.22);
+    // 100% Flush Flat Synthwave Top Stripes (ZERO raised bump on top!)
+    const topArmor = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.014, 3.24), neonPinkMat);
+    topArmor.position.set(0, 0.987, -0.1);
+    const greenCenterStripe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.018, 3.26), neonGreenMat);
+    greenCenterStripe.position.set(0, 0.989, -0.1);
 
     // Side Armor Rails & Wheel Guards
     [-1.22, 1.22].forEach((sx) => {
@@ -6229,14 +6229,14 @@ export class SportsCarModel {
 
     const g = new THREE.Group();
 
-    // 1. Sleek Low-Profile 4WD Synthwave Armored Chassis (ZERO Saw!)
+    // 1. Sleek 100% Flat-Top 4WD Synthwave Armored Chassis (ZERO Saw, ZERO Hammer, ZERO Top Bump!)
     const mainChassis = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.72, 3.45), carbonMat);
     mainChassis.position.set(0, 0.62, -0.1);
     mainChassis.castShadow = true;
-    const topDeck = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.18, 2.95), violetMat);
-    topDeck.position.set(0, 1.02, -0.2);
-    const centerStripe = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.21, 2.98), cyanMat);
-    centerStripe.position.set(0, 1.03, -0.2);
+    const topDeck = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.014, 3.34), violetMat);
+    topDeck.position.set(0, 0.987, -0.1);
+    const centerStripe = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.018, 3.36), cyanMat);
+    centerStripe.position.set(0, 0.989, -0.1);
 
     // Side Armor Guards with Neon Pink & Cyan Light Strips
     [-1.24, 1.24].forEach((sx) => {
@@ -6272,19 +6272,19 @@ export class SportsCarModel {
     flipperPivot.add(flipperArm, flipperLip, piston);
     this.synthFlipperArm = flipperPivot;
 
-    // 3. ⚡🔮 FLUSH PLASMA SHOCKWAVE REACTOR CORE ([9] — ZERO hammer, ZERO saw! Pulses glowing energy wave around the bot!)
+    // 3. ⚡ FLUSH FLAT PLASMA PULSE RING ([9] — 100% flat top deck, ZERO bump/dome, ZERO hammer, ZERO saw!)
     const reactorPivot = new THREE.Group();
-    reactorPivot.position.set(0, 1.12, -0.35);
-    const coreRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.09, 10, 24), cyanMat);
-    coreRing.rotation.x = Math.PI / 2;
-    const coreDome = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), neonPinkMat);
+    reactorPivot.position.set(0, 0.995, -0.3);
+    const coreRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.62, 24), cyanMat);
+    coreRing.rotation.x = -Math.PI / 2;
+    coreRing.position.y = 0.015;
     const pulseWaveRing = new THREE.Mesh(
       new THREE.TorusGeometry(1.15, 0.14, 10, 28),
       new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity: 0.85 })
     );
     pulseWaveRing.rotation.x = Math.PI / 2;
     pulseWaveRing.visible = false;
-    reactorPivot.add(coreRing, coreDome, pulseWaveRing);
+    reactorPivot.add(coreRing, pulseWaveRing);
     this.synthHammerArm = pulseWaveRing;
 
     // Rear Neon Cyan Roll Bar & Twin Exhausts

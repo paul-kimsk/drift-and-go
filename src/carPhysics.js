@@ -1474,11 +1474,9 @@ export class CarPhysics {
           }
           continue;
         }
-        // 🤖⚡ SYNTHWAVE BATTLEBOT & CREATIVE FLIPPER-HAMMER LAUNCH: Catapults hit cars HIGH into the air to tumble & CRASH!
-        if (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynthpure' || this.carModel.carType === 'synthcreative') {
-          if (this.carModel.carType === 'synthcreative' && typeof this.carModel.triggerSynthFlipper === 'function') {
-            this.carModel.triggerSynthFlipper();
-          }
+        // 🤖⚡ SYNTHWAVE BATTLEBOT & RAIL SYNTHWAVE FLAME BOT UPPERCUT: Launches hit cars HIGH into the air!
+        // (Note: Synthwave Flipper-Pulse only lifts cars when player actively presses [8] Flipper — NOT on casual touch!)
+        if (this.carModel.carType === 'synthwave' || this.carModel.carType === 'railsynthpure') {
           if (!tc._synthLaunch && !tc.crushed) {
             const launchDir = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
             if (launchDir.lengthSq() < 0.01) launchDir.set(0, 0, 1);

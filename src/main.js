@@ -755,7 +755,7 @@ window.addEventListener('keydown', (e) => {
         if (currentMap && Array.isArray(currentMap.trafficCars)) {
           for (const tc of currentMap.trafficCars) {
             if (!tc || !tc.pos || tc.crushed || tc._synthLaunch) continue;
-            if (Math.hypot(tc.pos.x - flipPos.x, tc.pos.z - flipPos.z) < 8.5) {
+            if (Math.hypot(tc.pos.x - flipPos.x, tc.pos.z - flipPos.z) < 10.5) {
               flipped++;
               tc._synthLaunch = {
                 vx: fwdF.x * 16 + (Math.random() - 0.5) * 6,
